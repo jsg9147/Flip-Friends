@@ -140,9 +140,8 @@ public sealed class OfflineSetupScreen : NavigableScreen
     private void Update()
     {
         if (!IsVisible || flow == null || flow.IsBusy || Navigator != null && Navigator.IsModalOpen) return;
-        var pad = Gamepad.current;
-        if (pad == null) return;
-        int direction = pad.rightShoulder.wasPressedThisFrame ? 1 : pad.leftShoulder.wasPressedThisFrame ? -1 : 0;
+        int direction = AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) ? 1 :
+            AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) ? -1 : 0;
         if (direction == 0) return;
 
         var selected = EventSystem.current?.currentSelectedGameObject;

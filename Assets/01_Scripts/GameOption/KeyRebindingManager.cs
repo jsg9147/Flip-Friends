@@ -22,6 +22,8 @@ public class KeyRebindingManager : MonoBehaviour
     private Gamepad gamepad;
     private Dictionary<string, InputAction> _actions = new Dictionary<string, InputAction>();
     private InputActionRebindingExtensions.RebindingOperation _rebindingOperation;
+    private bool isUiNavigationBlocked;
+    private bool wasNavigationEnabled = true;
 
     private void Start()
     {
@@ -153,9 +155,27 @@ public class KeyRebindingManager : MonoBehaviour
         selectController.InsertSelectable(selectController.tagetButtonList.Count - 1, row);
     }
 
+    // 지정할 키로 방향키·확인을 누르면 UI 탐색도 같이 일어나므로, 지정하는 동안 탐색 이벤트를 막는다.
+    private void SetUiNavigationBlocked(bool isBlocked)
+    {
+        var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+        if (eventSystem == null) return;
+        if (isBlocked)
+        {
+            if (!isUiNavigationBlocked) wasNavigationEnabled = eventSystem.sendNavigationEvents;
+            eventSystem.sendNavigationEvents = false;
+        }
+        else if (isUiNavigationBlocked)
+        {
+            eventSystem.sendNavigationEvents = wasNavigationEnabled;
+        }
+        isUiNavigationBlocked = isBlocked;
+    }
+
     private void StartRebinding(InputAction action, TMP_Text bindingText, int bindingIndex)
     {
         action.Disable();
+        SetUiNavigationBlocked(true);
 
         bindingText.text = "Press a control...";
         foreach (Transform child in keyboardRebindUIContainer.transform)
@@ -187,6 +207,7 @@ public class KeyRebindingManager : MonoBehaviour
     {
         _rebindingOperation.Dispose();
         action.Enable();
+        SetUiNavigationBlocked(false);
 
         SaveBindings();
         UpdateBindingText(action, bindingText, action.bindings[bindingIndex]);
@@ -214,6 +235,7 @@ public class KeyRebindingManager : MonoBehaviour
     {
         _rebindingOperation.Dispose();
         action.Enable();
+        SetUiNavigationBlocked(false);
 
         UpdateBindingText(action, bindingText, action.bindings[bindingIndex]);
 

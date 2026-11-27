@@ -19,7 +19,8 @@ public class ScreenNavigator : MonoBehaviour
     [SerializeField] private LeaveRoomDialog leaveRoomDialog;
 
     private readonly Dictionary<string, UIScreen> screenLookup = new();
-    private readonly Stack<UIScreen> history = new();
+    // 화면과 함께 떠날 때의 선택을 기억해 두어, 뒤로 오면 들어갔던 버튼에 포커스가 돌아온다.
+    private readonly Stack<(UIScreen screen, GameObject selected)> history = new();
     private CanvasGroup modalBackground;
     private Selectable modalOpener;
     private Action hideModal;
@@ -215,7 +216,7 @@ public class ScreenNavigator : MonoBehaviour
         {
             if (rememberCurrent)
             {
-                history.Push(CurrentScreen);
+                history.Push((CurrentScreen, EventSystem.current?.currentSelectedGameObject));
             }
 
             CurrentScreen.Hide();
@@ -230,7 +231,7 @@ public class ScreenNavigator : MonoBehaviour
         if (TryCancelModalInput()) return true;
         while (history.Count > 0)
         {
-            UIScreen previousScreen = history.Pop();
+            var (previousScreen, previousSelection) = history.Pop();
 
             if (previousScreen == null)
             {
@@ -238,6 +239,10 @@ public class ScreenNavigator : MonoBehaviour
             }
 
             Open(previousScreen, false);
+            if (previousSelection != null && previousSelection.activeInHierarchy &&
+                previousSelection.transform.IsChildOf(previousScreen.transform) &&
+                previousSelection.TryGetComponent(out Selectable selectable) && selectable.IsInteractable())
+                UIInputModeController.RequestSelection(previousSelection);
             return true;
         }
 

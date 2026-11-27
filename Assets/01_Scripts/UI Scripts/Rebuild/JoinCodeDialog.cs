@@ -73,7 +73,9 @@ public sealed class JoinCodeDialog : MonoBehaviour
     {
         if (owner == null || owner.IsPending) return;
         codeField.text = GUIUtility.systemCopyBuffer.Trim();
-        UIInputModeController.RequestSelection(codeField.gameObject);
+        // 패드는 붙여넣기가 유일한 입력 수단이라, 코드가 들어오면 바로 참가를 누를 수 있게 한다.
+        var next = joinButton.Button.IsInteractable() ? joinButton.gameObject : codeField.gameObject;
+        UIInputModeController.RequestSelection(next);
     }
 
     private void Submit()

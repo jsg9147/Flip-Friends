@@ -256,12 +256,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
     {
         if (flow == null) return;
         // 패드 LB/RB로 모달 어디서든 공식/저장 탭을 즉시 전환한다.
-        var pad = Gamepad.current;
-        if (pad != null)
-        {
-            if (pad.leftShoulder.wasPressedThisFrame && isShowingSaved) ShowTab(false);
-            else if (pad.rightShoulder.wasPressedThisFrame && !isShowingSaved) ShowTab(true);
-        }
+        if (AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) && isShowingSaved) ShowTab(false);
+        else if (AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) && !isShowingSaved) ShowTab(true);
     }
 
     private void LateUpdate()

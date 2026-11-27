@@ -20,7 +20,7 @@
 - 온라인 입장은 타이틀 로고/메뉴를 숨기고 도트 패널을 표시한다. 온라인 입장의 첫 포커스는 방 만들기다. 코드 창을 열면 입력란으로, 취소하면 코드 창을 연 버튼으로 포커스가 돌아간다.
 - 오프라인 준비와 온라인 방장은 `맵 선택`에서 공통 모달을 열고 공식·저장 맵을 직접 고른다. 지형 미리보기와 검증 사유를 표시하고, 취소 시 확정 맵·로비 준비를 유지하며 호출 버튼으로 포커스를 복원한다. 사용례 6종과 공식 시험 맵 8종은 에디터 회귀 검사에서 선택한다. [콘텐츠·검증](QUANTUM_MIGRATION.md).
 - 오프라인 준비에서 참가 슬롯을 1~4명까지 추가·제거하고, 키보드 최대 두 개 키맵과 게임패드를 슬롯별로 배정한다. 맵이나 인원·장치 조건이 부족하면 시작을 차단하고 이유를 표시한다. 연결 순서가 바뀌어도 배정된 패드는 같은 슬롯을 유지한다.
-- `InputManager`가 공통 `UIInputModeController`를 생성한다. 마우스 이동(3px 누적)·클릭·휠은 포인터 모드, 기존 Move/Navigate·Submit·Cancel·Menu 액션은 탐색 모드로 전환한다(방향 입력 임계값 0.5). 포인터 모드는 버튼 포커스를 해제하고 텍스트 입력 포커스는 유지하며, 탐색 모드는 커서와 uGUI 포인터 판정을 쉬고 마지막 유효 선택을 복원한다. 화면 기본 선택과 `ButtonSelectController` 자동 복원도 모드를 따른다. 확정 맵·열린 탭의 표시는 변경하지 않는다.
+- `InputManager`가 공통 `UIInputModeController`를 생성한다. 마우스 이동(3px 누적)·클릭·휠은 포인터 모드, 기존 Move/Navigate·Submit·Cancel·Menu 액션은 탐색 모드로 전환한다(방향 입력 임계값 0.5). 포인터 모드는 버튼 포커스를 해제하고 텍스트 입력 포커스는 유지하며, 탐색 모드는 커서와 uGUI 포인터 판정을 쉬고 마지막 유효 선택을 복원한다. 화면 기본 선택과 `ButtonSelectController` 자동 복원도 모드를 따른다. 탐색 모드로 바꾼 첫 입력은 선택만 복원하고 이동하지 않는다(복원을 LateUpdate로 미룸). 뒤로 가면 `ScreenNavigator` 기록에 남긴, 그 화면을 연 버튼이 다시 선택된다. 확정 맵·열린 탭의 표시는 변경하지 않는다.
 - 키 설정은 높이 100의 2열 목록이다. 행 이름(동작)은 한국어 단조, 입력값(키 이름)은 기호를 포함한 CC0 Kenney Mini 도트 글꼴이며 둘 다 짙은 청록색을 쓴다. 옅은 배경 위 입력 버튼은 기존 StageControlFrame의 하늘색 프레임이며 호버·선택 시 연두색으로 바뀐다. 스크롤바는 각진 청록 손잡이·옅은 트랙을 쓴다. 한 줄 표시·자동 크기 조절을 유지하며 이동 위/아래/왼쪽/오른쪽, 확인, 뒤로, 들기/던지기, 점프, 이전/다음 카메라, 달리기, 리스폰, 메뉴로 표시한다. 저장값은 바인딩 ID로 행을 찾고, 그룹이 비어 있는 게임패드 Respawn/Menu도 장치 경로로 분류한다.
 - 타이틀 메뉴는 온라인 → 오프라인 → 설정 → 맵 에디터 → 종료 순서로 배치와 `ButtonSelectController` 선택 목록을 맞춘다.
 - Main의 `오프라인`은 맵 선택 → 최대 4인 → QuantumPlay → 완료/메뉴 종료 → 오프라인 준비로 복귀한다. 맵을 선택하기 전에는 시작 버튼을 비활성화한다. 복귀한 준비 화면 또는 `온라인`으로 열린 입장에서 뒤로 가면 Main 메뉴로 돌아간다. 준비 화면은 기존 취소 입력을 사용하며 미지원 콘텐츠 위치·원인과 출시 설정 실패를 표시한다.
@@ -39,7 +39,7 @@
 - 수치 설정의 `PlayerPrefs` 저장 형식은 0~1 float으로 통일했다. 키는 `BGMVolume`, `SFXVolume`, `Red`, `Green`, `Blue`이고(`SavedResolution`·`ScreenMode`는 문자열), 값을 읽는 `SoundManager`·`PlayerSound`·`PlayerController2D`·`CustomRoomPlayer`와 형식이 같다. 이전 빌드가 같은 키에 정수로 저장한 값은 처음 불러올 때 변환해서 다시 쓴다.
 - `SoundManager`는 `ApplyBGMVolume`과 `ApplySFXVolume`로 적용만 하고 저장은 하지 않는다. `ValueAdjuster.ValueChanged`를 `SettingManager`가 받아 호출하며, UI 클릭음도 효과음 설정을 따른다.
 - `MainUIManager`는 화면 전환을 하지 않는다. Main 씬 진입 시 BGM 재생, 커서 잠금, 목표 프레임만 적용한다. `instance`, 화면별 `GameObject` 필드, `UIReset`, `*UIOpen`, `GameQuit`은 제거됐다.
-- 레거시 `ButtonNavigation`·`ButtonNav`도 씬과 스크립트에서 제거됐고 `UI Scripts/Delete` 폴더는 없다. 방향키·게임패드 선택은 각 화면의 `ButtonSelectController` 하나가 맡고, Cancel 처리는 `NavigableScreen`만 구독한다.
+- 레거시 `ButtonNavigation`·`ButtonNav`도 씬과 스크립트에서 제거됐고 `UI Scripts/Delete` 폴더는 없다. 방향키·게임패드 이동은 세 씬 EventSystem의 `Assets/UIInputActions`(Unity 기본 UI 맵 복사본, Navigate만 Value 타입)가 맡는다. 기본 PassThrough는 정지한 패드의 스틱 노이즈가 매 프레임 이동값을 0으로 덮어 D-pad·방향키가 먹지 않았다. `ButtonSelectController`는 목록 순서대로 위아래를 순환 Explicit로 잇기만 하고, 패드 단축 버튼(LB/RB 등)은 `Gamepad.current` 대신 `AnyGamepad`로 모든 패드를 본다. 입력란은 `GamepadInputFieldExit`가 패드 방향 입력으로 편집을 끝내고 옆 항목으로 옮긴다. 키 재지정 중에는 `KeyRebindingManager`가 UI 탐색 이벤트를 막는다. Cancel 처리는 `NavigableScreen`만 구독한다.
 - `ScrollViewController`는 키 바인딩 창 2개가 쓴다. 선택이 바뀐 순간에만, 선택 항목(Content 바로 아래 자식)이 보이는 영역을 벗어났을 때 필요한 만큼만 스크롤한다. 매 프레임 가운데로 맞추던 이전 방식은 마우스 휠 스크롤을 되돌려서 바꿨다.
 
 ## 핵심 흐름
@@ -62,7 +62,7 @@ SettingsScreen.OnShow 또는 OnHide
 ## 검증
 
 - 2026-11-26 UX 개선: 지정 SDK 런타임·에디터 빌드 오류 0, Unity Edit Mode 102개 통과. 새 Main Play에서 오프라인 제품 검사와 슬롯별 고정·재설정 키 안내 검사를 통과했다. 개발 Photon 로비에서 메뉴 키로 조작 모드 전환, 준비 초기화 안내의 게스트 전파와 방장 UI 표시, 저장 맵 플레이·복귀를 확인했다. 실제 패드·출시 Steam·해상도별 가독성은 미실행이다.
-
+- 2026-11-27 패드 전용 조작: 지정 SDK 런타임·에디터 빌드 오류 0, Edit Mode 102개 통과(2회). 실물 DualShock4가 연결된 에디터에서 가상 게임패드의 D-pad·A·B·Start·LB/RB 입력만으로 메인(순환)→설정 6창(스테퍼 좌우 값 변경, 뒤로 시 연 버튼 복원, 재지정 중 탐색 차단)→오프라인 준비→맵 선택 모달→오프라인 플레이→Start 복귀, 온라인 입장→코드 창(입력란 탈출·붙여넣기)→개발 Photon 대기실(메뉴 모드·맵 선택·준비·시작·플레이·복귀·나가기 확인)→MapEditor HUD(불러오기·저장 확인·테스트 플레이·나가기)를 돌았다. 화면마다 상호작용 가능한 버튼은 모두 방향 탐색으로 닿았다. 실물 패드 손 조작·맵 편집 영역의 패드 조작은 미실행이다.
 - 2026-11-24 전체 플레이어 UI 개선: 지정 SDK(`6000.6.3f1`) `Assembly-CSharp.csproj`·`Assembly-CSharp-Editor.csproj` 빌드 오류 0, Unity 재컴파일 오류 0. 새 Main Play에서 `QuantumProductChecks.RunOffline`(Unity 오류 0), `QuantumLobbyChecks.Run`(10/10 PASS), `QuantumLobbyChecks.RunDevelopment`(PASS)을 모두 통과했다. 5개 해상도(`1280×720`·`1600×900`·`1920×1080`·`1680×1050`·`2560×1080`)에서 실제 버튼 순회·TMP overflow 0·모달 닫힘 후 호출 버튼 포커스 복원을 확인하고 `Temp/UiPolishCaptures/`에 캡처했다. 실계정 Steam·별도 PC·실물 패드·배포 빌드는 미실행이며 S6 통합 검증은 별도 대기다.
 - 2026-11-24 S1~S5 단계별 검증(오프라인 준비·공통 맵 선택·온라인 입장·대기실 프리팹, 5해상도 및 모의 Steam/실제 개발 Photon) 완료. [세부 검증](UI_PLAY_REDESIGN.md#검증).
 - 2026-11-20 에디터에서 개발 Photon 방을 만들고 방장 단독 이동·점프 중 화면 갱신 1,893프레임을 기록했다(중앙값 16.6ms, 최대 49.5ms). CPU에서 26ms 이상 걸린 표본 65개 모두에서 Profiler 창 갱신이 가장 오래 걸린 작업이었다. 측정 중 Profiler를 켰으므로 사용자 최초 증상의 원인은 미확정이다. 새 Main Play 오프라인 제품 검사를 통과했다.
@@ -96,5 +96,5 @@ SettingsScreen.OnShow 또는 OnHide
 ## 다음 작업
 
 - [S6 통합·정리](UI_PLAY_REDESIGN.md#세션별-구현-순서)(대기)에서 이번 전체 UI 변경분의 Inspector 참조, 단일 클릭 콜백, `KeyBindingScreen` 뒤로 버튼 이름·잔존 호환 경로, `MapEditor` 하단 `StatusBar` 9-slice 코너 여백을 최종 점검한다.
-- 실제 패드로 포커스 링·화살표, B 한 번 뒤로, 설정 값 행 좌우 조작, 맵 에디터 HUD 세 구역 이동·팝업을 확인한다.
+- 맵 에디터 편집 영역(오브젝트 배치·삭제·카메라 이동)은 `ObjectTransformEditor`·`MapEditorCamera`가 `Mouse.current`만 읽어 패드로 할 수 없다. 패드 커서와 버튼 배치를 정해 추가한다. 실물 패드 손 조작으로 전체 흐름을 한 번 더 확인한다.
 - 별도 PC와 출시 Steam 앱에서 Steam 초대·코드 참가, 커스텀 맵 수신·실패 뒤 복귀와 창 크기 변경 가독성을 검증한다.

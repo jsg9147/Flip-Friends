@@ -16,6 +16,7 @@ public class UIInputModeController : MonoBehaviour
     private GameObject lastSelectedObject;
     private Vector2 mouseAnchor;
     private bool hasMousePosition;
+    private bool isSelectionRestorePending;
 
     public static bool IsPointerMode => instance == null || instance.isPointerMode;
     private bool isPointerMode = true;
@@ -89,6 +90,16 @@ public class UIInputModeController : MonoBehaviour
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null) return;
         GameObject selected = eventSystem.currentSelectedGameObject;
+        if (isSelectionRestorePending)
+        {
+            isSelectionRestorePending = false;
+            if (!isPointerMode && selected == null && lastSelectedObject != null && lastSelectedObject.activeInHierarchy &&
+                lastSelectedObject.TryGetComponent(out Selectable selectable) && selectable.IsInteractable())
+            {
+                eventSystem.SetSelectedGameObject(lastSelectedObject);
+                selected = lastSelectedObject;
+            }
+        }
         if (selected != null) lastSelectedObject = selected;
 
         // 텍스트 입력 포커스는 유지해야 마우스로 연 참가 코드 입력을 계속 쓸 수 있다.
@@ -114,10 +125,9 @@ public class UIInputModeController : MonoBehaviour
         else
         {
             SuppressRaycasters();
-            if (eventSystem != null && eventSystem.currentSelectedGameObject == null && lastSelectedObject != null &&
-                lastSelectedObject.activeInHierarchy && lastSelectedObject.TryGetComponent(out Selectable selectable) &&
-                selectable.IsInteractable())
-                eventSystem.SetSelectedGameObject(lastSelectedObject);
+            // 바로 선택하면 탐색 모드로 바꾼 그 방향 입력이 같은 프레임에 한 칸 이동까지 해서 두 번째 항목에서 시작한다.
+            // UI 모듈이 이번 프레임 이동을 처리한 뒤(LateUpdate)에 복원해 첫 입력은 포커스만 보여 준다.
+            isSelectionRestorePending = true;
         }
     }
 

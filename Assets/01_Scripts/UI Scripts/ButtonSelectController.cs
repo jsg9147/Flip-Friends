@@ -3,13 +3,13 @@ using UnityEngine.UI;
 using System.Collections.Generic;
 using UnityEngine.EventSystems;
 
+// 세로 목록의 위아래 탐색을 목록 순서대로 잇는다. 이동 자체는 EventSystem의 Navigate가 맡아서,
+// 이 컴포넌트가 없는 화면(오프라인 준비·온라인·모달)과 같은 입력 경로로 키보드·패드가 동작한다.
 public class ButtonSelectController : MonoBehaviour
 {
     public List<Selectable> tagetButtonList;
     private int currentIndex = 0;
-
-    public float inputDelay = 0.2f;
-    private float lastInputTime = 0f;
+    private readonly List<Selectable> usableItems = new();
 
     private void OnEnable()
     {
@@ -24,43 +24,53 @@ public class ButtonSelectController : MonoBehaviour
         GameObject selected = EventSystem.current.currentSelectedGameObject;
         int selectedIndex = tagetButtonList.FindIndex(item => item != null && item.gameObject == selected);
         if (selectedIndex >= 0) currentIndex = selectedIndex;
-        if (UIInputModeController.IsPointerMode) return;
 
-        if (InputManager.instance != null && Time.unscaledTime - lastInputTime > inputDelay)
-        {
-            if (InputManager.instance.dir.y > 0)
-            {
-                SelectPreviousButton();
-                lastInputTime = Time.unscaledTime;
-            }
-            else if (InputManager.instance.dir.y < 0)
-            {
-                SelectNextButton();
-                lastInputTime = Time.unscaledTime;
-            }
-        }
+        // 항목의 표시·활성 상태가 바뀌어도 꺼진 항목을 건너뛰도록 매 프레임 다시 잇는다
+        WireNavigation();
+    }
+
+    // UIInputModeController의 선택 복원(LateUpdate, 실행 순서 -200) 뒤에 확인해야 첫 방향 입력이 이동으로 겹치지 않는다
+    private void LateUpdate()
+    {
+        if (EventSystem.current == null || tagetButtonList.Count == 0 || UIInputModeController.IsPointerMode) return;
 
         if (!IsAnyButtonSelected())
         {
-            SelectButton(1);
+            SelectNearest();
         }
     }
 
-    private void SelectPreviousButton()
+    // 끝에서 처음으로 순환하게 잇고, 좌우는 비워 설정 값 행의 좌우 조작과 겹치지 않게 한다
+    private void WireNavigation()
     {
-        SelectButton(-1);
-    }
+        usableItems.Clear();
+        foreach (var item in tagetButtonList)
+            if (item != null && item.IsActive() && item.IsInteractable()) usableItems.Add(item);
 
-    private void SelectNextButton()
-    {
-        SelectButton(1);
-    }
-
-    private void SelectButton(int direction)
-    {
-        for (int offset = 1; offset <= tagetButtonList.Count; offset++)
+        int count = usableItems.Count;
+        for (int i = 0; i < count; i++)
         {
-            int index = (currentIndex + direction * offset + tagetButtonList.Count) % tagetButtonList.Count;
+            var navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = count > 1 ? usableItems[(i - 1 + count) % count] : null,
+                selectOnDown = count > 1 ? usableItems[(i + 1) % count] : null,
+            };
+            if (!IsSameNavigation(usableItems[i].navigation, navigation)) usableItems[i].navigation = navigation;
+        }
+    }
+
+    private static bool IsSameNavigation(Navigation a, Navigation b)
+    {
+        return a.mode == b.mode && a.selectOnUp == b.selectOnUp && a.selectOnDown == b.selectOnDown &&
+            a.selectOnLeft == b.selectOnLeft && a.selectOnRight == b.selectOnRight;
+    }
+
+    private void SelectNearest()
+    {
+        for (int offset = 0; offset < tagetButtonList.Count; offset++)
+        {
+            int index = (currentIndex + offset) % tagetButtonList.Count;
             var selectable = tagetButtonList[index];
             if (selectable == null || !selectable.IsActive() || !selectable.IsInteractable()) continue;
             currentIndex = index;
