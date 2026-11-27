@@ -1,4 +1,4 @@
-# 저장소 가이드라인 (Codex)
+# 저장소 가이드라인 (Codex · Antigravity)
 
 **Flip Friends**는 Unity 6 기반 2D 멀티플레이 협동 플랫포머다. 최대 4명이 레벨을 오르고 퍼즐을 풀며, 오브젝트나 다른 플레이어를 들어 옮겨 도착 지점에 도달한다. 에디터 버전과 Quantum 전환 현황(Mirror는 2026-11-15 제거)은 아래 공통 지침·기능 문서에서 확인한다.
 
@@ -21,7 +21,7 @@
 | 커스텀 맵 로비 선택·전송·런타임 생성 | `Docs/CUSTOM_MAP_NETWORK.md` |
 | `Assets/Tests` | `.claude/rules/tests.md` |
 
-`.claude/` 폴더는 Claude Code 설정 폴더지만, 그 안의 규칙 파일은 도구와 무관한 일반 마크다운이다. Codex도 그대로 읽으면 된다.
+`.claude/` 폴더는 Claude Code 설정 폴더지만, 그 안의 규칙 파일은 도구와 무관한 일반 마크다운이다. Codex와 Antigravity도 그대로 읽으면 된다.
 
 ## 기록 위치
 
