@@ -21,23 +21,27 @@ public sealed class SteamLobbyMatchmaking : IDisposable
     public CSteamID CurrentLobbyId { get; private set; }
 
     public event Action LobbyCreateFailed;
-    public event Action LobbyJoinFailed;
-    public event Action<CSteamID> LobbyEntered;
+    public event Action<bool> LobbyJoinFailed;
+    public event Action<CSteamID, bool> LobbyEntered;
+    public event Action RequestChanged;
 
     private bool isCreating;
     private bool isJoining;
     private bool isFindingLobby;
+    private bool isCanceled;
+    private bool isExternalJoin;
+    private TaskCompletionSource<CSteamID> pendingLookup;
     public bool IsPending => isCreating || isJoining || isFindingLobby;
 
-    private Callback<LobbyCreated_t> lobbyCreated;
+    private CallResult<LobbyCreated_t> lobbyCreated;
     private Callback<GameLobbyJoinRequested_t> gameLobbyJoinRequested;
-    private Callback<LobbyEnter_t> lobbyEntered;
+    private CallResult<LobbyEnter_t> lobbyEntered;
 
     public void Initialize()
     {
-        lobbyCreated = Callback<LobbyCreated_t>.Create(OnLobbyCreated);
+        lobbyCreated = CallResult<LobbyCreated_t>.Create(OnLobbyCreated);
         gameLobbyJoinRequested = Callback<GameLobbyJoinRequested_t>.Create(OnGameLobbyJoinRequested);
-        lobbyEntered = Callback<LobbyEnter_t>.Create(OnLobbyEntered);
+        lobbyEntered = CallResult<LobbyEnter_t>.Create(OnLobbyEntered);
     }
 
     // 코드 검색이 목록 조회로 로비를 찾으므로 비공개 방도 Steam에서는 공개 로비로 만든다. 코드를 모르면 찾을 수 없다.
@@ -45,21 +49,31 @@ public sealed class SteamLobbyMatchmaking : IDisposable
     {
         if (IsPending || CurrentLobbyId != CSteamID.Nil) return;
         isCreating = true;
-        SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePublic, maxPlayer);
+        isCanceled = false;
+        lobbyCreated.Set(SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePublic, maxPlayer));
+        if (!lobbyCreated.IsActive()) OnLobbyCreated(default, true);
     }
 
-    public void JoinLobby(CSteamID joinId)
+    public void JoinLobby(CSteamID joinId) => JoinLobby(joinId, isExternal: true);
+
+    private void JoinLobby(CSteamID joinId, bool isExternal)
     {
         if (IsPending || CurrentLobbyId != CSteamID.Nil) return;
         isJoining = true;
-        SteamMatchmaking.JoinLobby(joinId);
+        isCanceled = false;
+        isExternalJoin = isExternal;
+        lobbyEntered.Set(SteamMatchmaking.JoinLobby(joinId));
+        if (!lobbyEntered.IsActive()) OnLobbyEntered(default, true);
+        else if (isExternal) RequestChanged?.Invoke();
     }
 
     public async Task JoinQuantumLobbyByCodeAsync(string code)
     {
         if (IsPending || CurrentLobbyId != CSteamID.Nil) return;
         isFindingLobby = true;
+        isCanceled = false;
         var match = new TaskCompletionSource<CSteamID>(TaskCreationOptions.RunContinuationsAsynchronously);
+        pendingLookup = match;
         using var result = CallResult<LobbyMatchList_t>.Create((value, failed) =>
             match.TrySetResult(!failed && value.m_nLobbiesMatching > 0 ? SteamMatchmaking.GetLobbyByIndex(0) : CSteamID.Nil));
         CSteamID target = CSteamID.Nil;
@@ -69,16 +83,30 @@ public sealed class SteamLobbyMatchmaking : IDisposable
             SteamMatchmaking.AddRequestLobbyListStringFilter(LobbyCodeKey, code, ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter.k_ELobbyDistanceFilterWorldwide);
             result.Set(SteamMatchmaking.RequestLobbyList());
-            if (await Task.WhenAny(match.Task, Task.Delay(TimeSpan.FromSeconds(LobbyListTimeoutSeconds))) == match.Task)
+            if (result.IsActive() &&
+                await Task.WhenAny(match.Task, Task.Delay(TimeSpan.FromSeconds(LobbyListTimeoutSeconds))) == match.Task)
                 target = await match.Task;
         }
         finally
         {
+            pendingLookup = null;
             isFindingLobby = false;
         }
 
-        if (target == CSteamID.Nil) LobbyJoinFailed?.Invoke();
-        else JoinLobby(target);
+        if (!isCanceled)
+        {
+            if (target == CSteamID.Nil) LobbyJoinFailed?.Invoke(false);
+            else JoinLobby(target, isExternal: false);
+        }
+        RequestChanged?.Invoke();
+    }
+
+    public void CancelRequest()
+    {
+        if (!IsPending) return;
+        // 이미 보낸 Steam 요청은 응답을 받아야 늦게 만들어지거나 참가한 방을 나갈 수 있다.
+        isCanceled = true;
+        pendingLookup?.TrySetResult(CSteamID.Nil);
     }
 
     public void LeaveLobby()
@@ -95,21 +123,26 @@ public sealed class SteamLobbyMatchmaking : IDisposable
         LobbyKey = null;
     }
 
-    private void OnLobbyCreated(LobbyCreated_t callback)
+    private void OnLobbyCreated(LobbyCreated_t callback, bool ioFailure)
     {
         if (!isCreating) return;
         isCreating = false;
-        if (callback.m_eResult != EResult.k_EResultOK)
+        bool succeeded = !ioFailure && callback.m_eResult == EResult.k_EResultOK;
+        var id = new CSteamID(callback.m_ulSteamIDLobby);
+        if (isCanceled)
         {
-            Debug.LogError($"Steam 로비 생성 실패: {callback.m_eResult}");
-            LobbyCreateFailed?.Invoke();
-            return;
+            if (succeeded) SteamMatchmaking.LeaveLobby(id);
         }
-
-        ApplyCreatedLobbyData(new CSteamID(callback.m_ulSteamIDLobby));
+        else if (!succeeded)
+        {
+            Debug.LogWarning($"Steam 로비 생성 실패: {callback.m_eResult}");
+            LobbyCreateFailed?.Invoke();
+        }
+        else if (ApplyCreatedLobbyData(id)) LobbyEntered?.Invoke(id, false);
+        RequestChanged?.Invoke();
     }
 
-    private void ApplyCreatedLobbyData(CSteamID lobbyId)
+    private bool ApplyCreatedLobbyData(CSteamID lobbyId)
     {
         LobbyKey = GenerateLobbyKey();
         CurrentLobbyId = lobbyId;
@@ -118,10 +151,11 @@ public sealed class SteamLobbyMatchmaking : IDisposable
         {
             LeaveLobby();
             LobbyCreateFailed?.Invoke();
-            return;
+            return false;
         }
         SteamMatchmaking.SetLobbyData(CurrentLobbyId, LobbyCodeKey, LobbyKey);
         SteamMatchmaking.SetLobbyData(CurrentLobbyId, LobbyNameKey, SteamFriends.GetFriendPersonaName(SteamUser.GetSteamID()));
+        return true;
     }
 
     private void OnGameLobbyJoinRequested(GameLobbyJoinRequested_t callback)
@@ -129,19 +163,25 @@ public sealed class SteamLobbyMatchmaking : IDisposable
         JoinLobby(callback.m_steamIDLobby);
     }
 
-    private void OnLobbyEntered(LobbyEnter_t callback)
+    private void OnLobbyEntered(LobbyEnter_t callback, bool ioFailure)
     {
         var enteredId = new CSteamID(callback.m_ulSteamIDLobby);
-        if (!isJoining && enteredId != CurrentLobbyId) return;
+        if (!isJoining) return;
         isJoining = false;
-        if (callback.m_EChatRoomEnterResponse != (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
+        bool succeeded = !ioFailure &&
+            callback.m_EChatRoomEnterResponse == (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess;
+        if (isCanceled)
         {
-            LobbyJoinFailed?.Invoke();
-            return;
+            if (succeeded) SteamMatchmaking.LeaveLobby(enteredId);
         }
-        CurrentLobbyId = enteredId;
-        LobbyKey = SteamMatchmaking.GetLobbyData(CurrentLobbyId, LobbyCodeKey);
-        LobbyEntered?.Invoke(CurrentLobbyId);
+        else if (!succeeded) LobbyJoinFailed?.Invoke(isExternalJoin);
+        else
+        {
+            CurrentLobbyId = enteredId;
+            LobbyKey = SteamMatchmaking.GetLobbyData(CurrentLobbyId, LobbyCodeKey);
+            LobbyEntered?.Invoke(CurrentLobbyId, isExternalJoin);
+        }
+        RequestChanged?.Invoke();
     }
 
     private static string GenerateLobbyKey()
@@ -161,6 +201,7 @@ public sealed class SteamLobbyMatchmaking : IDisposable
 
     public void Dispose()
     {
+        CancelRequest();
         lobbyCreated?.Dispose();
         gameLobbyJoinRequested?.Dispose();
         lobbyEntered?.Dispose();

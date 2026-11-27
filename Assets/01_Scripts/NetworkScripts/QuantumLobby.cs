@@ -52,6 +52,9 @@ namespace FlipFriends.Network
         public string Region;
         public string[] Members;
         public string Notice;
+        public string WaitingRoom;
+        public string WaitingRegion;
+        public string Preview;
 
         public bool HasAttempt => !string.IsNullOrEmpty(Attempt);
         public string Room => "ff-lobby-" + Attempt;
@@ -75,6 +78,7 @@ namespace FlipFriends.Network
     internal sealed class QuantumLobby
     {
         private const double StartTimeout = 75;
+        private const string MapReselectionNotice = "맵을 다시 선택해 준비 상태가 초기화됐어요.";
         private readonly IQuantumLobby lobby;
         private readonly IQuantumLobbyGame flow;
         private readonly Func<double> clock;
@@ -84,6 +88,7 @@ namespace FlipFriends.Network
         private MapSessionSnapshot source;
         private string selectedMap;
         private string selectedName;
+        private string selectedPreview;
         private double deadline;
         private bool hasStarted;
         private bool isLeaving;
@@ -104,7 +109,29 @@ namespace FlipFriends.Network
         public bool IsLocked => state == null || state.HasAttempt || active != null || isReturning || flow.IsBusy;
         public bool IsReady => state != null && lobby.ReadReady(lobby.LocalId) == state.Epoch;
         public string Code => lobby.Code;
-        public string MapName => state?.Name;
+        public bool CanInvite => !isDevelopment;
+        public string MapName => string.IsNullOrEmpty(state?.Name) ? null : state.Name;
+        public string Preview => state?.Preview;
+        public string Notice => state?.Notice;
+        public bool WasReadinessResetByMapSelection => Notice == MapReselectionNotice;
+        public string WaitingRoom => !IsLocked && Guid.TryParseExact(state.WaitingRoom, "N", out _) ? state.WaitingRoom : null;
+        public string WaitingRegion => state?.WaitingRegion;
+        public bool IsDevelopment => isDevelopment;
+        public string LocalId => lobby.LocalId;
+        public bool HasStartAttempt => active != null || state?.HasAttempt == true;
+
+        public string CharacterLabel(string id)
+        {
+            if (string.IsNullOrEmpty(id) || state == null || !state.Members.Contains(id)) return null;
+            return LobbyDisplayName(id) + "\n" + (lobby.ReadReady(id) == state.Epoch ? "준비 완료" : "준비 전");
+        }
+
+        public void PublishWaitingRegion(string room, string region)
+        {
+            if (!IsOwner || WaitingRoom != room || state.WaitingRegion == region) return;
+            state.WaitingRegion = region;
+            if (!lobby.WriteState(JsonUtility.ToJson(state))) state.WaitingRegion = null;
+        }
         public string Status => state == null ? "로비 정보 대기 중…" :
             string.Join("\n", state.Members.Select(id =>
                 $"{(id == state.Owner ? "[방장] " : "")}{LobbyDisplayName(id)}   {(lobby.ReadReady(id) == state.Epoch ? "준비 완료" : "준비 전")}")
@@ -139,13 +166,18 @@ namespace FlipFriends.Network
 
         public void Invite() { if (!IsLocked) lobby.Invite(); }
 
-        public void Select(string map, string name, MapSessionSnapshot snapshot = null)
+        public bool Select(string map, string name, MapSessionSnapshot snapshot = null, string preview = null)
         {
-            if (!IsOwner || IsLocked) return;
+            if (!IsOwner || IsLocked) return false;
+            var previous = (selectedMap, selectedName, selectedPreview, source);
             selectedMap = map;
             selectedName = name;
+            selectedPreview = preview;
             source = snapshot;
-            PublishIdle(lobby.Members, null);
+            string notice = MapName == null ? null : MapReselectionNotice;
+            if (PublishIdle(lobby.Members, notice)) return true;
+            (selectedMap, selectedName, selectedPreview, source) = previous;
+            return false;
         }
 
         public void ToggleReady()
@@ -173,13 +205,13 @@ namespace FlipFriends.Network
             }
             if (!lobby.SetJoinable(false))
             {
-                flow.ReportLobby("Steam 로비 입장을 닫을 수 없습니다.");
+                flow.ReportLobby("로비 입장을 닫을 수 없습니다.");
                 return;
             }
             var start = new QuantumLobbyState
             {
                 Owner = state.Owner, Epoch = state.Epoch, Map = state.Map, Name = state.Name,
-                Members = state.Members, Attempt = Guid.NewGuid().ToString("N")
+                Members = state.Members, Attempt = Guid.NewGuid().ToString("N"), Preview = state.Preview
             };
             if (lobby.WriteState(JsonUtility.ToJson(start)))
             {
@@ -189,7 +221,7 @@ namespace FlipFriends.Network
             else
             {
                 ReopenLobby();
-                flow.ReportLobby("Steam에 시작 정보를 게시할 수 없습니다.");
+                flow.ReportLobby("로비에 시작 정보를 게시할 수 없습니다.");
             }
         }
 
@@ -200,7 +232,7 @@ namespace FlipFriends.Network
             var members = lobby.Members;
             if (string.IsNullOrEmpty(owner) || !members.Contains(lobby.LocalId))
             {
-                Leave("Steam 로비가 사라졌거나 연결이 끊겼습니다.");
+                Leave("로비가 사라졌거나 연결이 끊겼습니다.");
                 return;
             }
             var published = QuantumLobbyState.Read(lobby.ReadState());
@@ -224,14 +256,14 @@ namespace FlipFriends.Network
                     HasEveryoneReady(published))
                     Begin(published);
                 else if (IsOwner && (published == null || !published.Members.SequenceEqual(members) || published.HasAttempt))
-                    PublishIdle(members, "로비 참가 상태가 바뀌었습니다. 다시 준비하세요.");
+                    PublishIdle(members, published == null ? null : "로비 참가자 구성이 바뀌었습니다.");
                 else if (IsOwner && needsReopen)
                     ReopenLobby();
             }
 
             var latest = QuantumLobbyState.Read(lobby.ReadState());
             state = latest?.Members != null && latest.Owner == owner ? latest : null;
-            string uiState = state == null ? null : $"{state.Epoch}:{state.Attempt}:{Status}";
+            string uiState = state == null ? null : $"{state.Epoch}:{state.Attempt}:{state.WaitingRegion}:{Status}";
             if (lastUiState != uiState)
             {
                 lastUiState = uiState;
@@ -245,7 +277,7 @@ namespace FlipFriends.Network
             {
                 active = start;
                 deadline = clock() + StartTimeout;
-                flow.ReportLobby("Steam 참가자를 확정했습니다. Quantum 연결 대기 중…");
+                flow.ReportLobby("참가자를 확정했습니다. Quantum 연결 대기 중…");
             }
             if (hasStarted || (!IsOwner && string.IsNullOrEmpty(start.Region))) return;
             hasStarted = true;
@@ -258,7 +290,7 @@ namespace FlipFriends.Network
             {
                 start.Region = region;
                 if (!lobby.WriteState(JsonUtility.ToJson(start)))
-                    throw new InvalidOperationException("Steam에 Photon 지역을 게시할 수 없습니다.");
+                    throw new InvalidOperationException("로비에 Photon 지역을 게시할 수 없습니다.");
             });
             if (active == start || active?.Attempt == start.Attempt)
             {
@@ -305,16 +337,22 @@ namespace FlipFriends.Network
         private QuantumLobbyState NewState(string[] members, string epoch, string notice) => new()
         {
             Owner = lobby.LocalId, Epoch = epoch, Map = selectedMap, Name = selectedName,
-            Members = members, Notice = notice
+            Members = members, Notice = notice, Preview = selectedPreview,
+            WaitingRoom = CanKeepWaitingRoom ? state.WaitingRoom : Guid.NewGuid().ToString("N"),
+            WaitingRegion = CanKeepWaitingRoom ? state.WaitingRegion : null
         };
 
-        private void PublishIdle(string[] members, string notice)
+        private bool CanKeepWaitingRoom => state?.Owner == lobby.LocalId && !state.HasAttempt &&
+            Guid.TryParseExact(state.WaitingRoom, "N", out _);
+
+        private bool PublishIdle(string[] members, string notice)
         {
             var idle = NewState(members, Guid.NewGuid().ToString("N"), notice);
-            if (!lobby.WriteState(JsonUtility.ToJson(idle))) return;
+            if (!lobby.WriteState(JsonUtility.ToJson(idle))) return false;
             state = idle;
             ReopenLobby();
             Notify();
+            return true;
         }
 
         private void ReopenLobby() => needsReopen = !lobby.SetJoinable(true);

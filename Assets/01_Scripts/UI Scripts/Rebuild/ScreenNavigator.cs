@@ -1,17 +1,160 @@
+using System;
 using System.Collections.Generic;
+using FlipFriends.Network;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public class ScreenNavigator : MonoBehaviour
 {
+    private const string OnlineLobbyScreenId = "online-lobby";
+    private const string OfflineSetupScreenId = "offline-setup";
+    private const string OnlineEntryScreenId = "online-entry";
     [SerializeField] private UIScreen initialScreen;
     [SerializeField] private List<UIScreen> screens = new();
     [SerializeField] private bool autoDiscoverScreens = true;
+    [SerializeField] private MapSelectionDialog mapSelectionDialog;
+    [SerializeField] private JoinCodeDialog joinCodeDialog;
+    [SerializeField] private LeaveRoomDialog leaveRoomDialog;
 
     private readonly Dictionary<string, UIScreen> screenLookup = new();
     private readonly Stack<UIScreen> history = new();
+    private CanvasGroup modalBackground;
+    private Selectable modalOpener;
+    private Action hideModal;
+    private Action cancelModal;
+    private bool wasBackgroundInteractable;
+    private bool didBackgroundBlockRaycasts;
+    private int modalCancelFrame = -1;
 
     public UIScreen CurrentScreen { get; private set; }
+    internal bool IsModalOpen => modalBackground != null;
+
+    internal void OpenMapSelection(UIScreen owner, Selectable opener, QuantumGameFlow flow)
+    {
+        if (!flow.CanChooseMap || mapSelectionDialog == null ||
+            !BeginModal(owner, opener, mapSelectionDialog.Hide, () => CloseModal(true))) return;
+        mapSelectionDialog.Show(flow, CloseModal);
+    }
+
+    internal void OpenJoinCode(OnlineEntryScreen owner, Selectable opener)
+    {
+        if (joinCodeDialog == null || !BeginModal(owner, opener, joinCodeDialog.Hide, joinCodeDialog.Cancel)) return;
+        joinCodeDialog.Show(owner, CloseModal);
+    }
+
+    internal void OpenLeaveRoom(OnlineLobbyScreen owner, Selectable opener, Func<bool> canRemainOpen, Action leave)
+    {
+        if (leaveRoomDialog == null || !BeginModal(owner, opener, leaveRoomDialog.Hide, leaveRoomDialog.Cancel)) return;
+        leaveRoomDialog.Show(canRemainOpen, leave, CloseModal);
+    }
+
+    internal void ValidateLeaveRoom()
+    {
+        if (IsModalOpen && leaveRoomDialog != null && leaveRoomDialog.isActiveAndEnabled && !leaveRoomDialog.CanRemainOpen)
+            CloseModal(false);
+    }
+
+    private bool BeginModal(UIScreen owner, Selectable opener, Action hide, Action cancel)
+    {
+        if (IsModalOpen || CurrentScreen != owner || !opener.IsInteractable()) return false;
+        if (!owner.TryGetComponent(out CanvasGroup background))
+        {
+            Debug.LogError("모달 아래 화면에 CanvasGroup이 연결되지 않았습니다.", this);
+            return false;
+        }
+
+        modalBackground = background;
+        modalOpener = opener;
+        hideModal = hide;
+        cancelModal = cancel;
+        wasBackgroundInteractable = background.interactable;
+        didBackgroundBlockRaycasts = background.blocksRaycasts;
+        background.interactable = false;
+        background.blocksRaycasts = false;
+        EventSystem.current?.SetSelectedGameObject(null);
+        return true;
+    }
+
+    internal void ValidateMapSelection()
+    {
+        if (IsModalOpen && mapSelectionDialog != null && mapSelectionDialog.isActiveAndEnabled && !mapSelectionDialog.CanRemainOpen)
+            CloseModal(false);
+    }
+
+    private void CloseModal(bool restoreFocus)
+    {
+        if (!IsModalOpen) return;
+        EventSystem.current?.SetSelectedGameObject(null);
+        hideModal();
+        hideModal = cancelModal = null;
+        modalBackground.interactable = wasBackgroundInteractable;
+        modalBackground.blocksRaycasts = didBackgroundBlockRaycasts;
+        modalBackground = null;
+        if (restoreFocus && modalOpener != null && modalOpener.IsActive() && modalOpener.IsInteractable())
+            UIInputModeController.RequestSelection(modalOpener.gameObject);
+        modalOpener = null;
+    }
+
+    internal bool TryCancelModalInput()
+    {
+        if (modalCancelFrame == Time.frameCount) return true;
+        if (!IsModalOpen) return false;
+        modalCancelFrame = Time.frameCount;
+        cancelModal();
+        return true;
+    }
+
+    public void OpenOfflineSetup() => OpenOfflineSetup(true);
+
+    internal void OpenOfflineSetup(bool rememberCurrent)
+    {
+        if (screenLookup.TryGetValue(OfflineSetupScreenId, out var offlineScreen) && offlineScreen != null)
+        {
+            if (!rememberCurrent) ClearHistory();
+            Open(offlineScreen, rememberCurrent);
+            return;
+        }
+        Debug.LogError("Main에 오프라인 준비 화면이 연결되지 않았습니다.", this);
+    }
+
+    public void OpenOnlineEntry() => OpenOnlineEntry(true);
+
+    internal bool OpenOnlineEntry(bool rememberCurrent, bool showNotice = false)
+    {
+        if (!screenLookup.TryGetValue(OnlineEntryScreenId, out var screen) || screen is not OnlineEntryScreen entry)
+        {
+            Debug.LogError("Main에 온라인 입장 화면이 연결되지 않았습니다.", this);
+            return false;
+        }
+        if (!rememberCurrent) ClearHistory();
+        entry.SetEntryNotice(showNotice);
+        if (CurrentScreen != entry) Open(entry, rememberCurrent);
+        return true;
+    }
+
+    internal bool OpenOnlineLobby()
+    {
+        if (!screenLookup.TryGetValue(OnlineLobbyScreenId, out var screen) || screen is not OnlineLobbyScreen)
+        {
+            Debug.LogError("Main에 대기실 화면이 연결되지 않았습니다.", this);
+            return false;
+        }
+        ClearHistory();
+        if (CurrentScreen != screen) Open(screen, false);
+        return true;
+    }
+
+    internal bool OpenPendingOnlineScreen(QuantumGameFlow flow)
+    {
+        if (flow == null || !flow.HasPendingOnlineScreen) return false;
+        bool opened = flow.Lobby != null
+            ? OpenOnlineLobby()
+            : OpenOnlineEntry(rememberCurrent: false, showNotice: true);
+        if (opened) flow.AcknowledgeOnlineScreen();
+        return opened;
+    }
 
     private void Awake()
     {
@@ -21,11 +164,9 @@ public class ScreenNavigator : MonoBehaviour
 
     private void Start()
     {
-        if (FlipFriends.Network.QuantumGameFlow.Instance?.ShouldShowLobbyScreen == true && screenLookup.ContainsKey("quantum-prepare"))
-        {
-            Open("quantum-prepare", false);
-            return;
-        }
+        // Main 로드 완료 콜백이 Start보다 먼저 대기실을 열 수 있다.
+        if (CurrentScreen != null) return;
+        if (OpenPendingOnlineScreen(QuantumGameFlow.Instance)) return;
         if (initialScreen != null)
         {
             Open(initialScreen, false);
@@ -34,6 +175,12 @@ public class ScreenNavigator : MonoBehaviour
 
     public void Open(string screenId, bool rememberCurrent = true)
     {
+        if (screenId == OnlineEntryScreenId)
+        {
+            OpenOnlineEntry(rememberCurrent);
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(screenId))
         {
             Debug.LogWarning("ScreenNavigator.Open called with an empty screen id.", this);
@@ -57,6 +204,7 @@ public class ScreenNavigator : MonoBehaviour
             return;
         }
 
+        CloseModal(false);
         if (CurrentScreen == targetScreen)
         {
             targetScreen.SelectDefault();
@@ -79,6 +227,7 @@ public class ScreenNavigator : MonoBehaviour
 
     public bool Back()
     {
+        if (TryCancelModalInput()) return true;
         while (history.Count > 0)
         {
             UIScreen previousScreen = history.Pop();
@@ -129,7 +278,7 @@ public class ScreenNavigator : MonoBehaviour
 
         if (autoDiscoverScreens)
         {
-            UIScreen[] discoveredScreens = Object.FindObjectsByType<UIScreen>(FindObjectsInactive.Include);
+            UIScreen[] discoveredScreens = UnityEngine.Object.FindObjectsByType<UIScreen>(FindObjectsInactive.Include);
 
             foreach (UIScreen screen in discoveredScreens)
             {

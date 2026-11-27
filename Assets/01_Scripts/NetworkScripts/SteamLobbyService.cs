@@ -50,6 +50,7 @@ public sealed class SteamLobbyService : MonoBehaviour
 
         instance = this;
         DontDestroyOnLoad(gameObject);
+        if (QuantumGameFlow.UseDevelopmentLobby) return;
         if (!SteamManager.Initialized)
         {
             Debug.LogWarning("Steam이 초기화되지 않아 로비 기능을 사용할 수 없습니다.", this);
@@ -60,13 +61,14 @@ public sealed class SteamLobbyService : MonoBehaviour
         matchmaking.LobbyCreateFailed += HandleLobbyCreateFailed;
         matchmaking.LobbyEntered += HandleLobbyEntered;
         matchmaking.LobbyJoinFailed += HandleLobbyJoinFailed;
+        matchmaking.RequestChanged += HandleRequestChanged;
         matchmaking.Initialize();
         PlayerName = SteamFriends.GetFriendPersonaName(SteamUser.GetSteamID());
     }
 
     private void Start()
     {
-        if (instance != this || !SteamManager.Initialized) return;
+        if (instance != this || QuantumGameFlow.UseDevelopmentLobby || !SteamManager.Initialized) return;
         string[] args = Environment.GetCommandLineArgs();
         int invite = Array.IndexOf(args, ConnectLobbyArgument);
         if (invite >= 0 && invite + 1 < args.Length && ulong.TryParse(args[invite + 1], out ulong lobbyId))
@@ -78,7 +80,7 @@ public sealed class SteamLobbyService : MonoBehaviour
         var flow = QuantumGameFlow.Instance;
         if (flow == null || flow.IsBusy || !flow.CheckLobbyRelease() || !CanCreateLobby) return;
         matchmaking.CreateLobby(maxPlayer);
-        flow.ReportLobby("Steam 로비를 만드는 중…");
+        if (matchmaking.IsPending) flow.ReportLobby("Steam 로비를 만드는 중…");
     }
 
     public Task JoinQuantumLobbyByCodeAsync(string code)
@@ -88,7 +90,7 @@ public sealed class SteamLobbyService : MonoBehaviour
             return Task.CompletedTask;
 
         var join = matchmaking.JoinQuantumLobbyByCodeAsync(code);
-        flow.ReportLobby("방을 찾는 중…");
+        if (matchmaking.IsPending) flow.ReportLobby("방을 찾는 중…");
         return join;
     }
 
@@ -96,13 +98,23 @@ public sealed class SteamLobbyService : MonoBehaviour
 
     public void LeaveLobby() => matchmaking.LeaveLobby();
 
+    internal void CancelLobbyRequest() => matchmaking.CancelRequest();
+    private void HandleRequestChanged() => QuantumGameFlow.Instance?.RefreshLobby();
+
     private void HandleLobbyCreateFailed() =>
         QuantumGameFlow.Instance?.ReportLobby("Steam 로비를 만들 수 없습니다. 다시 시도하세요.");
 
-    private void HandleLobbyJoinFailed() =>
-        QuantumGameFlow.Instance?.ShowLobbyNotice("방에 들어갈 수 없어요. 방 코드와 방이 열려 있는지 확인해 주세요.");
+    private void HandleLobbyJoinFailed(bool isExternal) =>
+        ReportJoinFailure("방에 들어갈 수 없어요. 방 코드와 방이 열려 있는지 확인해 주세요.", isExternal);
 
-    private void HandleLobbyEntered(CSteamID lobbyId)
+    private static void ReportJoinFailure(string message, bool isExternal)
+    {
+        var flow = QuantumGameFlow.Instance;
+        if (isExternal) flow?.ShowLobbyNotice(message);
+        else flow?.ReportLobby(message);
+    }
+
+    private void HandleLobbyEntered(CSteamID lobbyId, bool isExternal)
     {
         // 이전 Mirror 빌드가 만든 로비나 다른 형식의 로비는 Quantum 세션으로 이어 붙일 수 없다.
         bool isQuantum = SteamMatchmaking.GetLobbyData(lobbyId, SteamLobbyMatchmaking.QuantumModeKey) == SteamLobbyMatchmaking.QuantumMode;
@@ -110,7 +122,7 @@ public sealed class SteamLobbyService : MonoBehaviour
         {
             Debug.LogWarning($"Quantum 로비가 아니어서 나갑니다: lobby={lobbyId}", this);
             matchmaking.LeaveLobby();
-            QuantumGameFlow.Instance?.ShowLobbyNotice("지원하지 않는 방입니다. 게임을 최신 버전으로 업데이트했는지 확인해 주세요.");
+            ReportJoinFailure("지원하지 않는 방입니다. 게임을 최신 버전으로 업데이트했는지 확인해 주세요.", isExternal);
             return;
         }
 
@@ -118,7 +130,7 @@ public sealed class SteamLobbyService : MonoBehaviour
         if (flow == null || flow.IsBusy || !flow.CheckLobbyRelease())
         {
             matchmaking.LeaveLobby();
-            if (flow != null && !flow.IsBusy) flow.ShowLobbyNotice(flow.Message);
+            if (flow != null && !flow.IsBusy) ReportJoinFailure(flow.Message, isExternal);
             return;
         }
         flow.AttachLobby(new SteamQuantumLobby(this, lobbyId));
@@ -130,6 +142,7 @@ public sealed class SteamLobbyService : MonoBehaviour
         matchmaking.LobbyCreateFailed -= HandleLobbyCreateFailed;
         matchmaking.LobbyEntered -= HandleLobbyEntered;
         matchmaking.LobbyJoinFailed -= HandleLobbyJoinFailed;
+        matchmaking.RequestChanged -= HandleRequestChanged;
         matchmaking.Dispose();
         instance = null;
     }

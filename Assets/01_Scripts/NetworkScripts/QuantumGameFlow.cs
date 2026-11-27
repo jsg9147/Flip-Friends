@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+using System.Threading;
+#endif
 using System.Threading.Tasks;
 using FlipFriends.Maps;
 using Photon.Realtime;
@@ -29,9 +32,11 @@ namespace FlipFriends.Network
         public IReadOnlyList<QuantumOfficialStageAsset> OfficialStages { get; private set; } = Array.Empty<QuantumOfficialStageAsset>();
         public int MapCount => supportedMaps.Length + OfficialStages.Count;
         public int OfficialMapIndex(int stage) => supportedMaps.Length + stage;
-        public IQuantumMapContent SelectedContent => SelectedMap < supportedMaps.Length ? supportedMaps[SelectedMap] : OfficialStages[SelectedMap - supportedMaps.Length];
+        public IQuantumMapContent SelectedContent => SelectedMap < 0 ? null
+            : SelectedMap < supportedMaps.Length ? supportedMaps[SelectedMap] : OfficialStages[SelectedMap - supportedMaps.Length];
         public string SavedMapName { get; private set; }
         private string savedFileName;
+        private string savedContentHash;
         private string catalogCursor;
         private MapEditorPalette SavedMapPalette => supportedMaps.FirstOrDefault(map => map != null && map.Palette != null)?.Palette;
         private const string SavedRoomPrefix = "ff-saved-";
@@ -42,11 +47,25 @@ namespace FlipFriends.Network
         public bool CanInviteSavedMapFriends => State == QuantumGameState.Starting && hostRoomCode != null;
         public bool HasSteamInvite => pendingSteamInvite != null;
         public bool HasRejectedSavedMap { get; private set; }
-        public int SelectedMap { get; private set; }
-        public int PlayerCount { get; private set; } = 2;
-        public int KeyboardSlots { get; private set; } = 2;
-        public bool HasLocalDevices => (KeyboardSlots == 0 || Keyboard.current != null) &&
-            Gamepad.all.Count >= PlayerCount - KeyboardSlots;
+        public int SelectedMap { get; private set; } = -1;
+        private readonly List<LocalInputDeviceKind> localSlots = new()
+        {
+            LocalInputDeviceKind.Keyboard1,
+            LocalInputDeviceKind.Keyboard2
+        };
+        private readonly Gamepad[] localGamepads = new Gamepad[QuantumGameContent.MaxPlayers];
+        private string selectedMapPreview;
+        public IReadOnlyList<LocalInputDeviceKind> LocalSlots => localSlots;
+        public int PlayerCount => localSlots.Count;
+        public int KeyboardSlots => localSlots.Count(QuantumPlayerInput.IsKeyboardKind);
+        public bool CanAddLocalSlot => !IsBusy && localSlots.Count < QuantumGameContent.MaxPlayers;
+        public bool CanRemoveLocalSlot => !IsBusy && localSlots.Count > 1;
+        public bool HasLocalDevices => localSlots.Count > 0 && Enumerable.Range(0, localSlots.Count).All(IsLocalSlotConnected);
+        internal bool HasSelectedPlayableMap => !HasRejectedSavedMap && (SavedMapName != null || SelectedContent != null);
+        internal int SelectedMapMinimumPlayers => SavedMapName != null ? 1 : SelectedContent?.MinimumPlayers ?? 1;
+        internal string SelectedMapDisplayName => HasRejectedSavedMap ? "선택할 수 없음" : SavedMapName ?? SelectedContent?.DisplayName ?? "선택 안 함";
+        internal string SelectedMapSourceLabel => !HasSelectedPlayableMap ? "미선택" : SavedMapName != null ? "저장 맵" : "공식 맵";
+        internal string SelectedMapPreview => selectedMapPreview ??= ComputeSelectedMapPreview();
         public QuantumGameSession Session { get; private set; }
         public QuantumMapConversion Content { get; private set; }
         public event Action Changed;
@@ -55,40 +74,221 @@ namespace FlipFriends.Network
         private Task operation;
         private Task returning;
         private string editorReturnScene;
+        internal bool IsEditorTest => !string.IsNullOrEmpty(editorReturnScene);
         internal QuantumLobby Lobby { get; private set; }
-        public bool ShouldShowLobbyScreen { get; private set; }
+        internal bool HasPendingOnlineScreen { get; private set; }
         private double nextLobbyPoll;
+        private double nextWaitingRetry;
+        private string waitingRoom;
+        private QuantumGameSession waitingSession;
+        private Task waitingStart;
+        private bool? previousRunInBackground;
+        internal QuantumGameSession WaitingSession => waitingSession;
+        internal string WaitingMessage { get; private set; }
+
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+        private CancellationTokenSource developmentLobbyRequest;
+#if UNITY_EDITOR
+        internal static bool UseDevelopmentLobby => true;
+#else
+        internal static bool UseDevelopmentLobby => Debug.isDebugBuild;
+#endif
+        internal bool IsDevelopmentLobbyPending => developmentLobbyRequest != null;
+
+        internal async Task OpenDevelopmentLobbyAsync(string input = null)
+        {
+            if (!UseDevelopmentLobby || IsBusy || Lobby != null || IsDevelopmentLobbyPending) return;
+            string code = null;
+            if (input != null && !QuantumDevelopmentLobby.TryParseCode(input, out code))
+            {
+                ReportLobby("DEV-ASIA-로 시작하는 개발 방 코드를 확인하세요.");
+                return;
+            }
+
+            using var request = new CancellationTokenSource();
+            developmentLobbyRequest = request;
+            ReportLobby(input == null ? "개발 Photon 방을 만드는 중…" : "개발 Photon 방에 참가하는 중…");
+            try
+            {
+                var transport = await QuantumDevelopmentLobby.ConnectAsync(code, request.Token);
+                if (isDestroyed || request.IsCancellationRequested) transport.Leave();
+                else AttachLobby(transport, isDevelopment: true);
+            }
+            catch (Exception) when (request.IsCancellationRequested)
+            {
+                if (!isDestroyed) ReportLobby("개발 방 연결을 취소했습니다.");
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning($"개발 Photon 방 연결 실패: {error}", this);
+                if (!isDestroyed) ReportLobby("개발 방에 연결하지 못했습니다. 방 코드와 연결을 확인한 뒤 다시 시도하세요.");
+            }
+            finally
+            {
+                developmentLobbyRequest = null;
+                if (!isDestroyed) RefreshLobby();
+            }
+        }
+
+        internal void CancelDevelopmentLobbyRequest() => developmentLobbyRequest?.Cancel();
+#else
+        internal static bool UseDevelopmentLobby => false;
+        internal bool IsDevelopmentLobbyPending => false;
+#endif
+
+        internal bool IsOnlineEntryPending => IsBusy || IsDevelopmentLobbyPending ||
+            SteamLobbyService.Current?.IsLobbyRequestPending == true;
+
+        internal Task HostOnlineLobbyAsync()
+        {
+            if (IsOnlineEntryPending || Lobby != null) return Task.CompletedTask;
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+            if (UseDevelopmentLobby) return OpenDevelopmentLobbyAsync();
+#endif
+            SteamLobbyService.Instance.HostQuantumLobby(QuantumGameContent.MaxPlayers);
+            return Task.CompletedTask;
+        }
+
+        internal Task JoinOnlineLobbyAsync(string code, bool fromInvite = false)
+        {
+            if (IsOnlineEntryPending || Lobby != null) return Task.CompletedTask;
+            if (fromInvite) return JoinSavedMapAsync(null);
+            code = code.Trim();
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+            if (UseDevelopmentLobby) return OpenDevelopmentLobbyAsync(code);
+#endif
+            if (code.Contains(':')) return JoinSavedMapAsync(code);
+            if (code.Length == 8 && code.All(character => character >= '0' && character <= '9'))
+                return SteamLobbyService.Instance.JoinQuantumLobbyByCodeAsync(code);
+            ReportLobby("방 코드 숫자 8자리를 확인해 주세요.");
+            return Task.CompletedTask;
+        }
+
+        internal void CancelOnlineEntryRequest()
+        {
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+            if (IsDevelopmentLobbyPending)
+            {
+                CancelDevelopmentLobbyRequest();
+                ReportLobby("연결을 취소하는 중…");
+                return;
+            }
+#endif
+            if (SteamLobbyService.Current is { IsLobbyRequestPending: true } steam)
+            {
+                steam.CancelLobbyRequest();
+                ReportLobby("방 요청을 취소했습니다.");
+                return;
+            }
+            if (State == QuantumGameState.Starting && Lobby == null)
+                _ = ReturnFromLobbyAsync("방 참가를 취소했습니다.");
+        }
 
         internal void AttachLobby(IQuantumLobby transport, bool isDevelopment = false, Func<double> clock = null)
         {
+            previousRunInBackground ??= Application.runInBackground;
+            Application.runInBackground = true;
             Lobby = new QuantumLobby(transport, this, isDevelopment, clock);
-            ReportLobby("Steam 로비에 참가했습니다.");
+            ReportLobby(isDevelopment ? "개발 Photon 로비에 참가했습니다." : "Steam 로비에 참가했습니다.");
             Lobby.Tick();
-            if (Lobby.IsOwner && Lobby.MapName == null && OfficialStages.Count > 0)
-                SelectMap(SelectedMap >= supportedMaps.Length ? SelectedMap : OfficialMapIndex(0));
-            ShowLobbyScreen();
+            if (Lobby.IsOwner && Lobby.MapName == null)
+            {
+                int map = SelectedContent is QuantumOfficialStageAsset stage && IsPlayerStage(stage)
+                    ? SelectedMap : FirstPlayerStageIndex();
+                if (map >= 0) SelectMap(map);
+            }
+            RequestOnlineScreen();
         }
 
         internal void DetachLobby(QuantumLobby lobby)
         {
-            if (Lobby == lobby) Lobby = null;
-            ShowLobbyScreen();
+            if (Lobby != lobby) return;
+            Lobby = null;
+            RestoreRunInBackground();
+            RequestOnlineScreen();
         }
 
-        private void ShowLobbyScreen()
+        private void RestoreRunInBackground()
         {
-            ShouldShowLobbyScreen = true;
-            if (SceneManager.GetActiveScene().name == "Main")
-                FindAnyObjectByType<ScreenNavigator>()?.Open("quantum-prepare", false);
+            if (previousRunInBackground is not bool wasRunning) return;
+            Application.runInBackground = wasRunning;
+            previousRunInBackground = null;
         }
 
-        public void AcknowledgeLobbyScreen() => ShouldShowLobbyScreen = false;
+        private void RequestOnlineScreen()
+        {
+            HasPendingOnlineScreen = true;
+            if (SceneManager.GetActiveScene().name == "Main")
+                FindAnyObjectByType<ScreenNavigator>()?.OpenPendingOnlineScreen(this);
+        }
+
+        internal void AcknowledgeOnlineScreen() => HasPendingOnlineScreen = false;
 
         private void Update()
         {
             if (Lobby == null || Time.realtimeSinceStartupAsDouble < nextLobbyPoll) return;
             nextLobbyPoll = Time.realtimeSinceStartupAsDouble + 0.1;
             Lobby.Tick();
+            UpdateWaitingRoom();
+        }
+
+        private void UpdateWaitingRoom()
+        {
+            var lobby = Lobby;
+            string room = lobby?.WaitingRoom;
+            if (SceneManager.GetActiveScene().name != "Main") room = null;
+            if (waitingSession != null && (waitingRoom != room ||
+                (waitingStart.IsCompleted && (waitingSession.Runner?.IsRunning != true || waitingSession.Client?.InRoom != true))))
+            {
+                _ = StopWaitingRoomAsync();
+                return;
+            }
+            if (waitingSession != null || room == null || Time.realtimeSinceStartupAsDouble < nextWaitingRetry) return;
+            if (!lobby.IsDevelopment && !lobby.IsOwner && string.IsNullOrEmpty(lobby.WaitingRegion)) return;
+            if (!lobby.IsDevelopment && !CheckLobbyRelease())
+            {
+                nextWaitingRetry = Time.realtimeSinceStartupAsDouble + 5;
+                return;
+            }
+            waitingRoom = room;
+            waitingSession = new QuantumGameSession { KeyboardCount = 1, IsInputEnabled = false };
+            waitingStart = EnterWaitingRoomAsync(waitingSession, lobby, room);
+        }
+
+        private async Task EnterWaitingRoomAsync(QuantumGameSession session, QuantumLobby lobby, string room)
+        {
+            WaitingMessage = "대기실 연결 중…";
+            try
+            {
+                var settings = new AppSettings(PhotonServerSettings.Global.AppSettings) { AppIdQuantum = releasePhotonAppId };
+                await session.StartWaitingRoomAsync(settings, steamAppId, "ff-wait-" + room, lobby.WaitingRegion,
+                    lobby.LocalId, lobby.IsOwner, lobby.IsDevelopment, region => lobby.PublishWaitingRegion(room, region));
+                WaitingMessage = null;
+            }
+            catch (Exception error)
+            {
+                if (Lobby != lobby || lobby.WaitingRoom != room) return;
+                WaitingMessage = "대기실 연결이 끊겼습니다. 다시 연결하는 중…";
+                Debug.LogWarning("[Quantum] 대기실 연결 실패: " + error.GetType().Name, this);
+            }
+        }
+
+        private async Task StopWaitingRoomAsync()
+        {
+            var session = waitingSession;
+            if (session == null) return;
+            try { await session.StopAsync(); }
+            catch (Exception error) { Debug.LogException(error, this); }
+            finally
+            {
+                if (waitingSession == session)
+                {
+                    waitingSession = null;
+                    waitingStart = null;
+                    waitingRoom = null;
+                    nextWaitingRetry = Time.realtimeSinceStartupAsDouble + 1;
+                }
+            }
         }
 
         bool IQuantumLobbyGame.CheckLobbyRelease() => CheckLobbyRelease();
@@ -112,11 +312,12 @@ namespace FlipFriends.Network
         {
             if (IsBusy) return;
             ReportLobby(message);
-            ShowLobbyScreen();
+            RequestOnlineScreen();
         }
 
         internal bool CheckLobbyRelease()
         {
+            if (UseDevelopmentLobby) return false;
             string reason = !QuantumGameSession.IsReleaseApp(releasePhotonAppId) || steamAppId == 0 || steamAppId == 480
                 ? "출시 Steam 앱과 별도 출시 Photon 소유권 인증 설정이 필요합니다."
                 : !SteamManager.Initialized || !SteamUser.BLoggedOn() || SteamUtils.GetAppID().m_AppId != steamAppId
@@ -156,14 +357,17 @@ namespace FlipFriends.Network
             if (tilemap != null && !supportedMaps.Contains(tilemap)) supportedMaps = supportedMaps.Concat(new[] { tilemap }).ToArray();
             try { OfficialStages = QuantumOfficialStageCatalog.LoadStages(); }
             catch (InvalidOperationException error) { Debug.LogException(error, this); }
+            SelectedMap = FirstPlayerStageIndex();
             DontDestroyOnLoad(gameObject);
             SceneManager.sceneLoaded += OnSceneLoaded;
+            RefreshLocalGamepads();
+            InputSystem.onDeviceChange += OnLocalDeviceChange;
             Application.runInBackground = true;
         }
 
         private void Start()
         {
-            if (!QuantumGameSession.IsReleaseApp(releasePhotonAppId) || steamAppId == 0 || steamAppId == 480 ||
+            if (UseDevelopmentLobby || !QuantumGameSession.IsReleaseApp(releasePhotonAppId) || steamAppId == 0 || steamAppId == 480 ||
                 !SteamManager.Initialized || SteamUtils.GetAppID().m_AppId != steamAppId) return;
 
             steamInvite = Callback<GameRichPresenceJoinRequested_t>.Create(invite =>
@@ -183,6 +387,7 @@ namespace FlipFriends.Network
             if (IsBusy || !TryParseRoomCode(code, out _, out _)) return;
             pendingSteamInvite = code;
             SetState(QuantumGameState.Ready, "Steam 초대가 도착했습니다. 준비 화면에서 참가할 수 있습니다.");
+            RequestOnlineScreen();
         }
 
         public void InviteSavedMapFriends()
@@ -196,19 +401,103 @@ namespace FlipFriends.Network
             SteamFriends.ActivateGameOverlayInviteDialogConnectString(SteamInviteArgument + " " + hostRoomCode);
         }
 
+        internal static bool IsPlayerStage(QuantumOfficialStageAsset stage) =>
+            !string.IsNullOrEmpty(stage?.StageId) && !stage.StageId.EndsWith("-test", StringComparison.Ordinal);
+
+        private int FirstPlayerStageIndex()
+        {
+            for (int i = 0; i < OfficialStages.Count; i++)
+                if (IsPlayerStage(OfficialStages[i])) return OfficialMapIndex(i);
+            return -1;
+        }
+
         public void SelectMap(int index)
         {
-            if (State == QuantumGameState.Starting || State == QuantumGameState.Playing || State == QuantumGameState.Stopping) return;
-            if (index < 0 || index >= MapCount) return;
-            if (Lobby != null && (!Lobby.IsOwner || Lobby.IsLocked || index < supportedMaps.Length)) return;
-            ClearSavedSelection();
-            SelectedMap = index;
-            if (Lobby != null)
+            if (!TrySelectMap(index, out string error) && error != null)
+                SetState(QuantumGameState.Failed, error);
+        }
+
+        internal bool CanChooseMap => !IsBusy && (Lobby == null || Lobby.IsOwner && !Lobby.IsLocked);
+
+        internal bool TrySelectMap(int index, out string error)
+        {
+            error = null;
+            if (!CanChooseMap || index < 0 || index >= MapCount || Lobby != null && index < supportedMaps.Length)
+                return false;
+
+            string encodedPreview = null;
+            if (index >= supportedMaps.Length)
             {
                 var stage = OfficialStages[index - supportedMaps.Length];
-                Lobby.Select("official:" + stage.StageId, stage.DisplayName);
+                try
+                {
+                    var conversion = stage.ValidateAndApply(new RuntimeConfig());
+                    encodedPreview = QuantumLobbyPreview.Encode(conversion);
+                    if (Lobby != null && !Lobby.Select("official:" + stage.StageId, stage.DisplayName,
+                        preview: encodedPreview))
+                    {
+                        error = "로비에 맵을 확정하지 못했습니다. 다시 시도하세요.";
+                        return false;
+                    }
+                }
+                catch (InvalidOperationException exception)
+                {
+                    Debug.LogWarning(exception.Message, this);
+                    error = exception.Message;
+                    return false;
+                }
             }
+            ClearSavedSelection();
+            SelectedMap = index;
+            selectedMapPreview = encodedPreview;
             SetState(QuantumGameState.Ready, "선택: " + SelectedContent.DisplayName);
+            return true;
+        }
+
+        internal string SelectedSavedFileName => savedFileName;
+
+        internal IReadOnlyList<SavedMapListEntry> GetSavedMapEntries() =>
+            SavedMapPalette is { } palette ? new SavedMapCatalog(palette).GetEntries() : Array.Empty<SavedMapListEntry>();
+
+        internal string PreviewSavedMap(SavedMapListEntry entry)
+        {
+            ReadSavedMap(entry, SavedMapPalette, out var conversion);
+            return QuantumLobbyPreview.Encode(conversion);
+        }
+
+        internal bool TrySelectSavedMap(SavedMapListEntry expected, out string error)
+        {
+            error = null;
+            if (!CanChooseMap) return false;
+            try
+            {
+                var current = GetSavedMapEntries().FirstOrDefault(entry => entry.FileName == expected.FileName);
+                if (current?.CanSelect == true && !string.Equals(current.Json, expected.Json, StringComparison.Ordinal))
+                    throw new InvalidOperationException("저장 맵이 변경되었습니다. 목록을 다시 열어 확인하세요.");
+                CommitSavedMap(current);
+                return true;
+            }
+            catch (InvalidOperationException exception)
+            {
+                Debug.LogWarning(exception.Message, this);
+                error = exception.Message;
+                return false;
+            }
+        }
+
+        private void CommitSavedMap(SavedMapListEntry entry)
+        {
+            var snapshot = ReadSavedMap(entry, SavedMapPalette, out var conversion);
+            string encodedPreview = QuantumLobbyPreview.Encode(conversion);
+            if (Lobby != null && !Lobby.Select("saved:" + snapshot.ContentHash, entry.MapName, snapshot,
+                encodedPreview))
+                throw new InvalidOperationException("로비에 맵을 확정하지 못했습니다. 다시 시도하세요.");
+            HasRejectedSavedMap = false;
+            savedFileName = entry.FileName;
+            savedContentHash = snapshot.ContentHash;
+            SavedMapName = entry.MapName;
+            selectedMapPreview = encodedPreview;
+            SetState(QuantumGameState.Ready, "선택: " + SavedMapName);
         }
 
         public void SelectNextSavedMap()
@@ -224,18 +513,14 @@ namespace FlipFriends.Network
                 int current = entries.ToList().FindIndex(entry => entry.FileName == catalogCursor);
                 var selected = entries[(current + 1) % entries.Count];
                 catalogCursor = selected.FileName;
-                var snapshot = ReadSavedMap(selected, palette, out _);
-                HasRejectedSavedMap = false;
-                savedFileName = selected.FileName;
-                SavedMapName = selected.MapName;
-                Lobby?.Select("saved:" + snapshot.ContentHash, SavedMapName, snapshot);
-                SetState(QuantumGameState.Ready, "선택: " + SavedMapName);
+                CommitSavedMap(selected);
             }
             catch (InvalidOperationException error)
             {
                 Lobby?.Select(null, null);
                 HasRejectedSavedMap = true;
                 savedFileName = null;
+                savedContentHash = null;
                 SavedMapName = null;
                 Debug.LogWarning(error.Message, this);
                 SetState(QuantumGameState.Failed, error.Message);
@@ -257,7 +542,7 @@ namespace FlipFriends.Network
         {
             if (Lobby != null) return Task.CompletedTask;
             if (IsBusy) return operation ?? Task.CompletedTask;
-            if (!TryParseRoomCode(pendingSteamInvite ?? code, out string region, out var roomId))
+            if (!TryParseRoomCode(code ?? pendingSteamInvite, out string region, out var roomId))
             {
                 SetState(QuantumGameState.Failed, "친구가 보낸 방 코드를 확인해 주세요.");
                 return Task.CompletedTask;
@@ -281,20 +566,177 @@ namespace FlipFriends.Network
         public void ClearSavedSelection()
         {
             savedFileName = null;
+            savedContentHash = null;
             SavedMapName = null;
             catalogCursor = null;
             HasRejectedSavedMap = false;
+            selectedMapPreview = null;
         }
+
+        private string ComputeSelectedMapPreview()
+        {
+            if (HasRejectedSavedMap || SavedMapName != null || SelectedContent == null) return null;
+            try
+            {
+                var conversion = SelectedContent.ValidateAndApply(new RuntimeConfig());
+                return QuantumLobbyPreview.Encode(conversion);
+            }
+            catch (InvalidOperationException error)
+            {
+                Debug.LogWarning("선택한 맵 미리보기를 생성하지 못했습니다: " + error.Message, this);
+                return null;
+            }
+        }
+
+        public bool IsLocalSlotConnected(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= localSlots.Count) return false;
+            var kind = localSlots[slotIndex];
+            return IsLocalDeviceConnected(kind);
+        }
+
+        internal Gamepad GetLocalGamepad(LocalInputDeviceKind kind)
+        {
+            int index = QuantumPlayerInput.GamepadSlotIndex(kind);
+            return index >= 0 && index < localGamepads.Length ? localGamepads[index] : null;
+        }
+
+        private bool IsLocalDeviceConnected(LocalInputDeviceKind kind) =>
+            QuantumPlayerInput.IsKeyboardKind(kind)
+                ? Keyboard.current is { added: true, enabled: true }
+                : QuantumPlayerInput.IsConnected(GetLocalGamepad(kind));
+
+        private void OnLocalDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (device is not Gamepad && device is not Keyboard) return;
+            if (device is Gamepad) RefreshLocalGamepads();
+            Changed?.Invoke();
+        }
+
+        private void RefreshLocalGamepads()
+        {
+            // 연결 순서가 줄어들어도 배정된 패드의 자리를 당기지 않는다.
+            foreach (var pad in Gamepad.all)
+            {
+                if (!QuantumPlayerInput.IsConnected(pad) || Array.IndexOf(localGamepads, pad) >= 0) continue;
+                int index = Array.IndexOf(localGamepads, null);
+                if (index < 0)
+                {
+                    for (int i = 0; i < localGamepads.Length; i++)
+                    {
+                        if (QuantumPlayerInput.IsConnected(localGamepads[i]) ||
+                            localSlots.Contains(LocalInputDeviceKind.Gamepad1 + i)) continue;
+                        index = i;
+                        break;
+                    }
+                }
+                if (index >= 0) localGamepads[index] = pad;
+            }
+        }
+
+        public bool AddLocalSlot()
+        {
+            if (!CanAddLocalSlot) return false;
+            var available = AllLocalDeviceKinds.Where(kind => !localSlots.Contains(kind))
+                .OrderByDescending(IsLocalDeviceConnected);
+            localSlots.Add(available.First());
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool RemoveLocalSlot(int slotIndex)
+        {
+            if (!CanRemoveLocalSlot || slotIndex < 0 || slotIndex >= localSlots.Count) return false;
+            localSlots.RemoveAt(slotIndex);
+            RefreshLocalGamepads();
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool CycleLocalSlotDevice(int slotIndex, int direction = 1)
+        {
+            if (IsBusy || slotIndex < 0 || slotIndex >= localSlots.Count) return false;
+            int step = direction < 0 ? -1 : 1;
+            int count = AllLocalDeviceKinds.Length;
+            int start = Array.IndexOf(AllLocalDeviceKinds, localSlots[slotIndex]);
+            for (int offset = 1; offset < count; offset++)
+            {
+                var candidate = AllLocalDeviceKinds[(start + offset * step + count) % count];
+                if (SetLocalSlotDevice(slotIndex, candidate)) return true;
+            }
+            return false;
+        }
+
+        public bool SetLocalSlotDevice(int slotIndex, LocalInputDeviceKind kind)
+        {
+            if (IsBusy || slotIndex < 0 || slotIndex >= localSlots.Count ||
+                Array.IndexOf(AllLocalDeviceKinds, kind) < 0 || localSlots.Contains(kind)) return false;
+            localSlots[slotIndex] = kind;
+            RefreshLocalGamepads();
+            Changed?.Invoke();
+            return true;
+        }
+
+        internal string GetOfflineStartBlockReason()
+        {
+            if (HasRejectedSavedMap) return "선택한 맵을 불러올 수 없습니다.";
+            if (!HasSelectedPlayableMap) return "플레이할 맵을 선택하세요.";
+            int minimum = SelectedMapMinimumPlayers;
+            if (PlayerCount < minimum) return $"이 맵은 최소 {minimum}명이 필요합니다. (현재 {PlayerCount}명)";
+            for (int i = 0; i < localSlots.Count; i++)
+                if (!IsLocalSlotConnected(i))
+                    return $"{i + 1}P의 {FormatLocalDeviceLabel(localSlots[i])} 장치를 연결하거나 배정을 변경하세요.";
+            return null;
+        }
+
+        internal static string FormatLocalDeviceLabel(LocalInputDeviceKind kind) => kind switch
+        {
+            LocalInputDeviceKind.Keyboard1 => "키보드 1P",
+            LocalInputDeviceKind.Keyboard2 => "키보드 2P",
+            _ => $"패드 {QuantumPlayerInput.GamepadSlotIndex(kind) + 1}"
+        };
+
+        internal string FormatLocalDeviceHint(LocalInputDeviceKind kind, bool isConnected)
+        {
+            if (kind == LocalInputDeviceKind.Keyboard1)
+                return isConnected ? "설정된 키 배치" : "키보드 연결 안 됨";
+            if (kind == LocalInputDeviceKind.Keyboard2)
+                return isConnected ? "방향키 / RCtrl / Enter" : "키보드 연결 안 됨";
+            if (!isConnected) return "장치가 분리됨 — 재연결 또는 제거";
+            string displayName = GetLocalGamepad(kind)?.displayName;
+            return string.IsNullOrWhiteSpace(displayName) ? "연결됨" : $"연결됨 ({displayName})";
+        }
+
+        private static readonly LocalInputDeviceKind[] AllLocalDeviceKinds =
+        {
+            LocalInputDeviceKind.Keyboard1,
+            LocalInputDeviceKind.Keyboard2,
+            LocalInputDeviceKind.Gamepad1,
+            LocalInputDeviceKind.Gamepad2,
+            LocalInputDeviceKind.Gamepad3,
+            LocalInputDeviceKind.Gamepad4
+        };
 
         public void CycleParticipants()
         {
             if (State == QuantumGameState.Starting || State == QuantumGameState.Playing || State == QuantumGameState.Stopping) return;
-            if (KeyboardSlots > 0) KeyboardSlots--;
+            int nextCount = PlayerCount;
+            int nextKeyboards = KeyboardSlots;
+            if (nextKeyboards > 0) nextKeyboards--;
             else
             {
-                PlayerCount = PlayerCount % QuantumGameContent.MaxPlayers + 1;
-                KeyboardSlots = Math.Min(2, PlayerCount);
+                nextCount = nextCount % QuantumGameContent.MaxPlayers + 1;
+                nextKeyboards = Math.Min(2, nextCount);
             }
+            localSlots.Clear();
+            int padIndex = 0;
+            for (int i = 0; i < nextCount; i++)
+            {
+                if (i < nextKeyboards && i == 0) localSlots.Add(LocalInputDeviceKind.Keyboard1);
+                else if (i < nextKeyboards && i == 1) localSlots.Add(LocalInputDeviceKind.Keyboard2);
+                else localSlots.Add(LocalInputDeviceKind.Gamepad1 + Math.Min(padIndex++, 3));
+            }
+            RefreshLocalGamepads();
             Changed?.Invoke();
         }
 
@@ -304,6 +746,11 @@ namespace FlipFriends.Network
             if (IsBusy)
                 return operation ?? Task.CompletedTask;
             if (HasRejectedSavedMap) return Task.CompletedTask;
+            if (!isOnline && GetOfflineStartBlockReason() is { } reason)
+            {
+                SetState(QuantumGameState.Failed, reason);
+                return Task.CompletedTask;
+            }
             pendingSteamInvite = null;
             SetState(QuantumGameState.Starting, isOnline ? "Steam 인증 및 Photon 연결 중… 취소할 수 있습니다." : "콘텐츠 검증 및 Quantum 시작 중…");
             return operation = StartCoreAsync(isOnline);
@@ -322,6 +769,11 @@ namespace FlipFriends.Network
         {
             try
             {
+                if (lobbyStart != null)
+                {
+                    await StopWaitingRoomAsync();
+                    if (isDestroyed || State != QuantumGameState.Starting) return;
+                }
                 bool isEditorTest = editorContent != null;
                 var config = new RuntimeConfig { FlipFriendsPlayerCount = lobbyStart?.Members.Length ?? (isEditorTest ? 1 : PlayerCount) };
                 var palette = SavedMapPalette;
@@ -342,6 +794,8 @@ namespace FlipFriends.Network
                         var entry = new SavedMapCatalog(palette).GetEntries()
                             .FirstOrDefault(item => item.FileName == savedFileName);
                         snapshot = ReadSavedMap(entry, palette, out var savedConversion);
+                        if (snapshot.ContentHash != savedContentHash)
+                            throw new InvalidOperationException("저장 맵이 변경되었습니다. 맵 선택에서 다시 확정하세요.");
                         Content = savedConversion;
                     }
                 }
@@ -354,7 +808,13 @@ namespace FlipFriends.Network
                 int keyboards = isEditorTest || lobbyStart != null ? (Keyboard.current != null ? 1 : 0) : KeyboardSlots;
                 bool hasDevices = isEditorTest ? keyboards == 1 || Gamepad.all.Count > 0 : HasLocalDevices;
                 if (!isOnline && !hasDevices) throw new InvalidOperationException("배정할 키보드 또는 게임패드를 연결하세요.");
-                Session = new QuantumGameSession { KeyboardCount = keyboards, IsInputEnabled = false };
+                Session = new QuantumGameSession
+                {
+                    KeyboardCount = keyboards,
+                    LocalSlotDevices = !isOnline && !isEditorTest ? localSlots.ToArray() : null,
+                    LocalGamepads = !isOnline && !isEditorTest ? (Gamepad[])localGamepads.Clone() : null,
+                    IsInputEnabled = false
+                };
                 if (isEditorTest)
                     await Session.StartEditorTestAsync(config, editorContent);
                 else if (isSavedMap && !isOnline)
@@ -433,11 +893,15 @@ namespace FlipFriends.Network
 
         private async Task ReturnCoreAsync(string message)
         {
+            bool playedGame = State == QuantumGameState.Playing && Session != null;
+            bool playedOnline = playedGame && Session.Client != null;
+            bool isEditorTest = editorReturnScene != null;
             hostRoomCode = null;
             pendingSteamInvite = null;
             SetState(QuantumGameState.Stopping, "세션 정리 중…");
             var previous = operation;
             var session = Session;
+            await StopWaitingRoomAsync();
             if (session != null) await session.StopAsync();
             if (previous != null) await previous;
             Session = null;
@@ -456,7 +920,9 @@ namespace FlipFriends.Network
             }
             ClearSavedSelection();
             SetState(QuantumGameState.Ready, message);
-            if (Lobby != null) ShowLobbyScreen();
+            if (Lobby != null || playedOnline) RequestOnlineScreen();
+            else if (playedGame && !isEditorTest && SceneManager.GetActiveScene().name == "Main")
+                FindAnyObjectByType<ScreenNavigator>()?.OpenOfflineSetup(rememberCurrent: false);
         }
 
         private async Task RestoreEditorAsync()
@@ -488,15 +954,24 @@ namespace FlipFriends.Network
         private async void OnDestroy()
         {
             if (Instance != this) return;
+            InputSystem.onDeviceChange -= OnLocalDeviceChange;
             isDestroyed = true;
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+            CancelDevelopmentLobbyRequest();
+#endif
             SceneManager.sceneLoaded -= OnSceneLoaded;
             Instance = null;
             Changed = null;
             Lobby?.Close();
             Lobby = null;
+            RestoreRunInBackground();
             steamInvite?.Dispose();
             steamInvite = null;
-            try { if (Session != null) await Session.StopAsync(); }
+            try
+            {
+                await StopWaitingRoomAsync();
+                if (Session != null) await Session.StopAsync();
+            }
             catch (Exception error) { Debug.LogException(error); }
         }
     }

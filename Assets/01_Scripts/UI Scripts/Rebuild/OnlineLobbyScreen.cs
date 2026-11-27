@@ -1,0 +1,251 @@
+using System;
+using FlipFriends.Network;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+public sealed class OnlineLobbyScreen : NavigableScreen
+{
+    [SerializeField] private QuantumWaitingRoomView waitingRoomView;
+    [SerializeField] private TMP_Text roomCode;
+    [SerializeField] private TMP_Text status;
+    [SerializeField] private PixelButton selectMap;
+    [SerializeField] private PixelButton ready;
+    [SerializeField] private PixelButton start;
+    [SerializeField] private PixelButton copy;
+    [SerializeField] private PixelButton invite;
+    [SerializeField] private PixelButton leave;
+    [SerializeField] private PixelButton mode;
+
+    private PixelButton[] controls;
+    private QuantumGameFlow flow;
+    private InputManager input;
+    private EventSystem navigationSystem;
+    private bool previousNavigationEvents;
+    private bool isMenuMode;
+    private string menuBindingHint;
+    private int lastCancelFrame = -1;
+    private float copiedUntil;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        controls = new[] { selectMap, ready, start, copy, invite, leave, mode };
+        selectMap.Button.onClick.AddListener(() => UseMenu(selectMap, _ => Navigator.OpenMapSelection(this, selectMap.Button, flow)));
+        ready.Button.onClick.AddListener(() => UseMenu(ready, lobby => lobby.ToggleReady()));
+        start.Button.onClick.AddListener(() => UseMenu(start, lobby => lobby.Start()));
+        copy.Button.onClick.AddListener(() => UseMenu(copy, CopyCode));
+        invite.Button.onClick.AddListener(() => UseMenu(invite, lobby => lobby.Invite()));
+        leave.Button.onClick.AddListener(OnLeaveClicked);
+        mode.Button.onClick.AddListener(ToggleMode);
+    }
+
+    protected override void OnShow()
+    {
+        flow = QuantumGameFlow.Instance;
+        flow.Changed += Refresh;
+        input = InputManager.instance;
+        menuBindingHint = input?.GetMenuBindingHint() ?? "메뉴 키";
+        if (input != null) input.OnMenuEvent += HandleMenuInput;
+        Refresh();
+    }
+
+    protected override void OnHide() => StopViewing();
+
+    protected override void OnDisable()
+    {
+        StopViewing();
+        base.OnDisable();
+    }
+
+    private void StopViewing()
+    {
+        if (input != null) input.OnMenuEvent -= HandleMenuInput;
+        input = null;
+        if (flow != null)
+        {
+            flow.Changed -= Refresh;
+            flow.WaitingSession?.SetWaitingInput(false);
+            flow = null;
+        }
+        if (navigationSystem != null) navigationSystem.sendNavigationEvents = previousNavigationEvents;
+        navigationSystem = null;
+        isMenuMode = false;
+        copiedUntil = 0;
+    }
+
+    private void HandleMenuInput()
+    {
+        if (IsVisible && !Navigator.TryCancelModalInput()) OnCancel();
+    }
+
+    protected override void OnCancel()
+    {
+        if (flow?.Lobby is not { } lobby || lastCancelFrame == Time.frameCount) return;
+        lastCancelFrame = Time.frameCount;
+        if (lobby.HasStartAttempt) CancelStart();
+        else ToggleMode();
+    }
+
+    private void ToggleMode()
+    {
+        if (flow?.Lobby is not { HasStartAttempt: false } || Navigator.IsModalOpen) return;
+        isMenuMode = !isMenuMode;
+        Refresh();
+    }
+
+    private void UseMenu(PixelButton button, Action<QuantumLobby> action)
+    {
+        if (flow?.Lobby is not { } lobby || !button.Button.IsInteractable() || Navigator.IsModalOpen) return;
+        isMenuMode = true;
+        ApplyInputMode(lobby);
+        action(lobby);
+        if (IsVisible) Refresh();
+    }
+
+    private void CopyCode(QuantumLobby lobby)
+    {
+        GUIUtility.systemCopyBuffer = lobby.Code;
+        copiedUntil = Time.unscaledTime + 1.5f;
+    }
+
+    private void OnLeaveClicked()
+    {
+        if (flow?.Lobby is not { } lobby || !leave.Button.IsInteractable()) return;
+        if (lobby.HasStartAttempt)
+        {
+            CancelStart();
+            return;
+        }
+        UseMenu(leave, room => Navigator.OpenLeaveRoom(this, leave.Button,
+            () => IsVisible && flow?.Lobby == room && !room.HasStartAttempt,
+            () => room.Leave("로비를 나갔습니다.")));
+    }
+
+    private async void CancelStart()
+    {
+        if (flow == null || flow.State == QuantumGameState.Stopping) return;
+        try { await flow.ReturnAsync("로비 시작을 취소했습니다."); }
+        catch (Exception error) { Debug.LogException(error, this); }
+    }
+
+    private void ApplyInputMode(QuantumLobby lobby)
+    {
+        bool isNavigating = isMenuMode || lobby.HasStartAttempt;
+        if (navigationSystem == null && EventSystem.current != null)
+        {
+            navigationSystem = EventSystem.current;
+            previousNavigationEvents = navigationSystem.sendNavigationEvents;
+        }
+        if (navigationSystem != null)
+        {
+            navigationSystem.sendNavigationEvents = isNavigating && previousNavigationEvents;
+            if (!isNavigating && navigationSystem.currentSelectedGameObject != null)
+                navigationSystem.SetSelectedGameObject(null);
+        }
+        flow.WaitingSession?.SetWaitingInput(!isNavigating && !Navigator.IsModalOpen && !lobby.IsLocked);
+    }
+
+    private void Update()
+    {
+        if (flow?.Lobby is not { } lobby) return;
+        ApplyInputMode(lobby);
+        if (copiedUntil <= 0 || Time.unscaledTime < copiedUntil) return;
+        copiedUntil = 0;
+        copy.Text = "코드 복사";
+    }
+
+    private void LateUpdate()
+    {
+        // Quantum의 예측 프레임 계산이 끝난 뒤 슬라임을 그린다.
+        if (flow?.Lobby is not { } lobby) return;
+        waitingRoomView.UpdateLayout();
+        waitingRoomView.Draw(flow.WaitingSession, lobby,
+            lobby.HasStartAttempt ? "게임으로 이동 중…" : flow.WaitingMessage);
+    }
+
+    private void Refresh()
+    {
+        Navigator.ValidateMapSelection();
+        Navigator.ValidateLeaveRoom();
+        if (flow?.Lobby is not { } lobby) return;
+        ApplyInputMode(lobby);
+        bool starting = lobby.HasStartAttempt;
+        selectMap.gameObject.SetActive(lobby.IsOwner && !starting);
+        start.gameObject.SetActive(lobby.IsOwner && !starting);
+        ready.gameObject.SetActive(!starting);
+        copy.gameObject.SetActive(!starting);
+        invite.gameObject.SetActive(lobby.CanInvite && !starting);
+        mode.gameObject.SetActive(!starting);
+        selectMap.Button.interactable = lobby.IsOwner && !lobby.IsLocked;
+        ready.Button.interactable = lobby.MapName != null && !lobby.IsLocked;
+        start.Button.interactable = lobby.CanStart;
+        copy.Button.interactable = !string.IsNullOrEmpty(lobby.Code);
+        invite.Button.interactable = !lobby.IsLocked;
+        leave.Button.interactable = flow.State != QuantumGameState.Stopping;
+        ready.Text = lobby.IsReady ? "준비 해제" : lobby.WasReadinessResetByMapSelection ? "다시 준비" : "준비";
+        copy.Text = copiedUntil > Time.unscaledTime ? "복사됨" : "코드 복사";
+        leave.Text = starting ? "시작 취소" : "나가기";
+        mode.Text = isMenuMode ? "캐릭터 조작" : "메뉴 조작";
+        roomCode.text = "방 코드  " + (lobby.Code ?? "발급 중…");
+        status.text = StatusMessage(lobby);
+        waitingRoomView.RefreshMap(lobby.MapName, lobby.Preview);
+        WireNavigation();
+        SelectDefault();
+    }
+
+    private string StatusMessage(QuantumLobby lobby)
+    {
+        if (flow.State is QuantumGameState.Failed or QuantumGameState.Stopping || lobby.HasStartAttempt) return flow.Message;
+        string instruction = lobby.IsOwner ? lobby.StartBlockReason ?? "모두 준비했어요." :
+            lobby.MapName == null ? "방장이 맵을 고르는 중이에요." :
+            lobby.IsReady ? "방장이 시작하기를 기다려요." : "맵을 확인하고 준비하세요.";
+        string inputMode = isMenuMode
+            ? $"메뉴 조작 중 · {menuBindingHint}로 캐릭터 조작"
+            : $"캐릭터 조작 중 · {menuBindingHint}로 메뉴 열기";
+        string guidance = instruction + "\n" + inputMode;
+        return string.IsNullOrEmpty(lobby.Notice) ? guidance : lobby.Notice + "\n" + guidance;
+    }
+
+    private void WireNavigation()
+    {
+        Button first = null;
+        Button previous = null;
+        foreach (var control in controls)
+        {
+            var button = control.Button;
+            if (!button.IsActive() || !button.interactable) continue;
+            first ??= button;
+            button.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = previous };
+            if (previous != null) SetRight(previous, button);
+            previous = button;
+        }
+        if (first == null || first == previous) return;
+        var firstNav = first.navigation;
+        firstNav.selectOnLeft = previous;
+        first.navigation = firstNav;
+        SetRight(previous, first);
+    }
+
+    private static void SetRight(Button button, Button right)
+    {
+        var navigation = button.navigation;
+        navigation.selectOnRight = right;
+        button.navigation = navigation;
+    }
+
+    public override void SelectDefault()
+    {
+        if (flow?.Lobby is not { } lobby || !(isMenuMode || lobby.HasStartAttempt) || Navigator.IsModalOpen) return;
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        GameObject first = null;
+        foreach (var control in controls)
+        {
+            if (!control.Button.IsActive() || !control.Button.IsInteractable()) continue;
+            if (control.gameObject == selected) return;
+            first ??= control.gameObject;
+        }
+        if (first != null) UIInputModeController.RequestSelection(first);
+    }
+}

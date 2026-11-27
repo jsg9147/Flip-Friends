@@ -35,6 +35,10 @@ namespace FlipFriends.Network
                     view = new GameObject($"Quantum 플레이어 {player.Player}");
                     view.transform.SetParent(parent, false);
                     var renderer = view.AddComponent<SpriteRenderer>();
+#if !UNITY_EDITOR
+                    // 플레이어 빌드에서는 비레거시 클립의 스프라이트를 샘플링할 때 Animator가 필요하다.
+                    if (clips?.Length == 7) view.AddComponent<Animator>();
+#endif
                     renderer.sprite = sprite;
                     renderer.color = Colors[(int)player.Player % Colors.Length];
                     renderer.sortingOrder = 10;
@@ -57,6 +61,7 @@ namespace FlipFriends.Network
                         clip.SampleAnimation(view, time);
                     }
                 }
+                if (body.sprite == null) body.sprite = sprite;
                 var size = body.sprite.bounds.size;
                 view.transform.localScale = new Vector3(0.8f / size.x, (player.ShrinkTicks > 0 ? 0.5f : 1f) / size.y, 1);
                 if (player.ShrinkTicks > 0) view.transform.position += Vector3.down * 0.25f;

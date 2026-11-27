@@ -30,7 +30,7 @@ public static class QuantumMovementChecks
     {
         var config = new RuntimeConfig();
         QuantumGameContent.Prepare(AssetDatabase.LoadAssetAtPath<QuantumCustomMapAsset>(QuantumRopeTestSetup.ManifestPath), config);
-        Require(config.CustomMapAgreement.Contains(":제품15:") && QuantumGameContent.NetworkVersion == "ff-product-15", "새 이동 규칙 버전");
+        Require(config.CustomMapAgreement.Contains(":제품15:") && QuantumGameContent.NetworkVersion == "ff-product-16", "새 이동 규칙 버전");
         bool hasRejectedOldRules = false;
         try { QuantumMapAgreement.RequireMatch(config.CustomMapAgreement, config.CustomMapAgreement.Replace(":제품15:", ":제품1:")); }
         catch (InvalidOperationException) { hasRejectedOldRules = true; }
@@ -212,6 +212,8 @@ public static class QuantumMovementChecks
     private static void CheckKeyboard()
     {
         var original = UnityEngine.InputSystem.Keyboard.current;
+        var pairedDevices = UnityEngine.InputSystem.PlayerInput.all.Select(input =>
+            (User: input.user, Devices: input.devices.ToArray())).ToArray();
         var keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
         try
         {
@@ -234,6 +236,11 @@ public static class QuantumMovementChecks
         finally
         {
             UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
+            // 가상 키보드로 자동 전환된 UI 입력을 검사 전 장치에 다시 연결한다.
+            foreach (var paired in pairedDevices)
+                if (paired.User.valid)
+                    foreach (var device in paired.Devices.Where(device => device.added))
+                        UnityEngine.InputSystem.Users.InputUser.PerformPairingWithDevice(device, paired.User);
             if (original != null) original.MakeCurrent();
         }
     }

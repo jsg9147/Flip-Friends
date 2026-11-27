@@ -11,6 +11,8 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Button = UnityEngine.UI.Button;
 using LogType = UnityEngine.LogType;
 
@@ -42,7 +44,7 @@ public static class QuantumProductChecks
             await CheckRespawnMain();
             await CheckDeviceMain();
             Require(errorCount == 0, "제품 오프라인 실행 중 Unity 오류/예외 없음");
-            Status = "통과: 장치 상태/경계·새 재생20개·Main 체크포인트/구간운반대기/소환실패·성공/전원도착/재진입, 복귀 경계/관계·재생20개·Main 복귀 맵 리셋/운반/상자/추락·전원 도착/재진입, 상호작용 전이·재생12개·Main 새 맵 플레이/도착, 이동 재생8개·정적/로프 재생6/8개, 실패/취소/중복/씬 왕복·잔존·Unity 오류0";
+            Status = "통과: 1~4인 오프라인 슬롯·키 재설정·2P 고정 키·패드 분리/재연결, 장치 상태/경계·새 재생20개·Main 체크포인트/구간운반대기/소환실패·성공/전원도착/재진입, 복귀 경계/관계·재생20개·Main 복귀 맵 리셋/운반/상자/추락·전원 도착/재진입, 상호작용 전이·재생12개·Main 새 맵 플레이/도착, 이동 재생8개·정적/로프 재생6/8개, 실패/취소/중복/씬 왕복·잔존·Unity 오류0";
         }
         catch (Exception error) { Status = "실패: " + error; Debug.LogException(error); }
         finally
@@ -215,8 +217,50 @@ public static class QuantumProductChecks
     private static async Task CheckMain()
     {
         var flow = QuantumGameFlow.Instance;
+        var navigator = UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>();
         await Click("Start Button");
-        Require(UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen.ScreenId == "quantum-prepare", "Start 실제 Quantum 연결");
+        Require(navigator.CurrentScreen is OnlineEntryScreen && !navigator.IsModalOpen,
+            "Main 온라인 버튼은 전용 입장 화면을 열고 코드 창은 닫혀 있음");
+        await Click("Online Back Button");
+        Require(navigator.CurrentScreen.ScreenId == "main-menu", "온라인 기본 진입의 뒤로는 Main 복귀");
+        const string inviteFailure = "초대받은 방에 들어갈 수 없어요.";
+        flow.ShowLobbyNotice(inviteFailure);
+        Require(navigator.CurrentScreen is OnlineEntryScreen &&
+            UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.text == inviteFailure),
+            "초대 참가 실패는 온라인 입장을 열고 실패 사유 표시");
+        await Click("Online Back Button");
+        Require(navigator.CurrentScreen is MainMenuScreen, "초대 실패 안내에서 뒤로 한 번으로 Main 복귀");
+        await Click("Offline Button");
+        RequireOfflineSetup();
+        if (!flow.OfficialStages.Any(QuantumGameFlow.IsPlayerStage))
+        {
+            var buttons = UnityEngine.Object.FindObjectsByType<Button>();
+            Require(flow.SelectedContent == null && !buttons.Any(button => button.name == "Official Map Button") &&
+                !buttons.Single(button => button.name == "Start Offline Button").interactable &&
+                UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.name == "StartReasonLabel" && label.text.Contains("맵을 선택")),
+                "시험 공식 맵만 등록되어 있으면 공식 맵 버튼과 초기 선택 없이 시작 차단 및 1줄 사유 표시");
+        }
+        // 명시적 로컬 슬롯 추가·장치 전환·제거 검증
+        int initialCount = flow.PlayerCount;
+        await Click($"Slot {initialCount + 1} Add Button");
+        Require(flow.PlayerCount == initialCount + 1, "오프라인 준비 슬롯 명시 추가");
+        await Click("Slot 4 Add Button");
+        Require(flow.PlayerCount == 4 && !flow.CanAddLocalSlot, "오프라인 인원 최대 네 명");
+        await Click("Slot 4 Remove Button");
+        var prevDevice = flow.LocalSlots[0];
+        await Click("Slot 1 Device Button");
+        Require(flow.LocalSlots[0] != prevDevice, "오프라인 준비 슬롯 장치 변경");
+        await Click($"Slot {flow.PlayerCount} Remove Button");
+        Require(flow.PlayerCount == initialCount, "오프라인 준비 슬롯 명시 제거");
+        while (flow.LocalSlots[0] != LocalInputDeviceKind.Keyboard1) flow.CycleLocalSlotDevice(0);
+        if (flow.PlayerCount > 1)
+            while (flow.LocalSlots[1] != LocalInputDeviceKind.Keyboard2) flow.CycleLocalSlotDevice(1);
+        await Click("Slot 2 Remove Button");
+        Require(flow.PlayerCount == 1 && !flow.CanRemoveLocalSlot, "오프라인 인원 최소 한 명");
+        await Click("Slot 2 Add Button");
+        CheckExplicitLocalInput(flow);
+
+        flow.SelectMap(0);
         var valid = flow.SupportedMaps[0];
         var invalid = UnityEngine.Object.Instantiate(valid);
         var data = JsonUtility.FromJson<MapData>(AssetDatabase.LoadAssetAtPath<TextAsset>(QuantumCustomMapSetup.SourcePath).text);
@@ -228,7 +272,7 @@ public static class QuantumProductChecks
             serialized.FindProperty("source").objectReferenceValue = badSource;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             flow.SupportedMaps[0] = invalid;
-            await Click("오프라인 시작");
+            await Click("Start Offline Button");
             await Wait(() => flow.State == QuantumGameState.Failed, "미지원 콘텐츠 시작 전 거부");
             Require(flow.Message.Contains("위치=") && flow.Session == null, "미지원 위치·원인 UI 표시 및 부분 시작 없음");
         }
@@ -238,19 +282,27 @@ public static class QuantumProductChecks
             UnityEngine.Object.Destroy(invalid);
             UnityEngine.Object.Destroy(badSource);
         }
-        await Click("온라인 시작");
+        await Click("Back Button");
+        await Click("Start Button");
+        await Click("Open Join Code Button");
         TMPro.TMP_InputField codeField = null;
         await Wait(() => (codeField = UnityEngine.Object.FindObjectsByType<TMPro.TMP_InputField>()
-            .SingleOrDefault(field => field.name == "방 코드 입력")) != null && codeField.IsInteractable(), "방 코드 입력란 표시");
+            .SingleOrDefault(field => field.name == "Join Code Field")) != null && codeField.IsInteractable(), "방 코드 입력란 표시");
+        Require(navigator.IsModalOpen && !navigator.CurrentScreen.GetComponent<CanvasGroup>().interactable,
+            "코드 창이 배경 조작을 차단함");
         codeField.text = "1234";
-        await Click("참가");
-        Require(codeField.text == "1234" && flow.Message.Contains("8자리"), "잘못된 코드 안내 및 입력 유지");
-        await Click("방 만들기");
-        await Wait(() => flow.State == QuantumGameState.Failed, "출시 설정 실패 표시");
-        Require(flow.Session == null && flow.Message.Contains("출시 Photon"), "출시 익명 폴백 없음");
-        await Click("취소");
-        await Click("로프 맵 선택");
-        await Click("오프라인 시작");
+        await Click("Join Code Submit Button");
+        Require(navigator.IsModalOpen && codeField.text == "1234" && flow.Message.Contains("DEV-ASIA-") && flow.Session == null,
+            "잘못된 개발 코드 안내 및 코드 창과 입력 유지");
+        await Click("Join Code Cancel Button");
+        Require(!navigator.IsModalOpen && navigator.CurrentScreen is OnlineEntryScreen, "코드 창만 취소");
+        await Click("Open Join Code Button");
+        Require(codeField.text == "1234", "다시 열어도 방 코드 유지");
+        await Click("Join Code Cancel Button");
+        await Click("Online Back Button");
+        await Click("Offline Button");
+        flow.SelectMap(1);
+        await Click("Start Offline Button");
         var duplicate = flow.StartAsync(false);
         await Wait(() => flow.State == QuantumGameState.Playing, "오프라인 재시도");
         Require(flow.SelectedMap == 1 && UnityEngine.Object.FindObjectsByType<QuantumGameView>().Length == 1, "로프 선택·표시 단일 생성");
@@ -262,15 +314,19 @@ public static class QuantumProductChecks
         await Wait(() => SceneManager.GetActiveScene().name == "Main" && flow.State == QuantumGameState.Ready, "위 입력·전원 도착·정상 종료", 15000);
         Require(flow.Message.Contains("전원 도착") && !first.HasInputSubscription && first.Runner == null, "정상 종료 콜백 해제");
         await AssertNoResidue();
-        await Click("Start Button");
-        await Click("정적 맵 선택");
-        await Click("오프라인 시작");
+        RequireOfflineSetup();
+        flow.SelectMap(0);
+        await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "종료 후 재진입");
-        await Click("플레이 종료");
+        await Click("Exit Play Button");
         await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "메뉴 종료");
         await AssertNoResidue();
-        await Click("Start Button");
-        await Click("오프라인 시작");
+        RequireOfflineSetup();
+        await Click("Back Button");
+        Require(UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen is MainMenuScreen,
+            "복귀한 오프라인 준비에서 뒤로 한 번으로 Main 메뉴 이동");
+        await Click("Offline Button");
+        await Click("Start Offline Button");
         await flow.ReturnAsync("검사 취소");
         Require(flow.State == QuantumGameState.Ready, "시작 중 취소");
         await AssertNoResidue();
@@ -281,12 +337,77 @@ public static class QuantumProductChecks
         await AssertNoResidue();
     }
 
+    private static void CheckExplicitLocalInput(QuantumGameFlow flow)
+    {
+        const string bindingKey = "bindings";
+        bool hadBindings = PlayerPrefs.HasKey(bindingKey);
+        string previousBindings = PlayerPrefs.GetString(bindingKey);
+        var previousKeyboard = Keyboard.current;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var firstPad = InputSystem.AddDevice<Gamepad>();
+        var secondPad = InputSystem.AddDevice<Gamepad>();
+        var bindings = UnityEngine.Object.Instantiate(InputSystem.actions);
+        try
+        {
+            keyboard.MakeCurrent();
+            bindings.RemoveAllBindingOverrides();
+            var jump = bindings.FindAction("Player/Jump", true);
+            int keyboardBinding = jump.bindings.ToList().FindIndex(binding =>
+                binding.path.StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase));
+            Require(keyboardBinding >= 0, "기존 키보드 점프 바인딩");
+            jump.ApplyBindingOverride(keyboardBinding, "<Keyboard>/x");
+            PlayerPrefs.SetString(bindingKey, bindings.SaveBindingOverridesAsJson());
+
+            var slots = new[] { LocalInputDeviceKind.Keyboard2, LocalInputDeviceKind.Gamepad2,
+                LocalInputDeviceKind.Keyboard1, LocalInputDeviceKind.Gamepad1 };
+            using var input = new QuantumPlayerInput(slots, false, new[] { firstPad, secondPad });
+            Require(input.GetPlayHints(0).Jump == "Right Ctrl" &&
+                string.Equals(input.GetPlayHints(2).Jump, "X", StringComparison.OrdinalIgnoreCase),
+                "플레이 안내에서도 슬롯별 고정 키와 재설정된 점프 키 표시");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X, Key.RightCtrl, Key.LeftArrow));
+            InputSystem.QueueStateEvent(firstPad, new GamepadState { leftStick = Vector2.left });
+            InputSystem.QueueStateEvent(secondPad, new GamepadState { leftStick = Vector2.right });
+            InputSystem.Update();
+            Require(input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal < FP._0 &&
+                input.ReadSlot(2).Jump && input.ReadSlot(2).Horizontal == FP._0, "임의 슬롯의 고정 2P 및 저장된 1P 키 배치");
+            Require(input.ReadSlot(1).Horizontal > FP._0 && input.ReadSlot(3).Horizontal < FP._0, "배정한 실제 패드가 각 슬롯에 입력");
+
+            var registered = Enumerable.Range(0, QuantumGameContent.MaxPlayers)
+                .Select(i => LocalInputDeviceKind.Gamepad1 + i)
+                .Where(kind => flow.GetLocalGamepad(kind) == firstPad || flow.GetLocalGamepad(kind) == secondPad)
+                .ToArray();
+            InputSystem.RemoveDevice(firstPad);
+            InputSystem.Update();
+            Require(input.ReadSlot(3).Horizontal == FP._0 && input.ReadSlot(1).Horizontal > FP._0,
+                "패드 분리 시 해당 슬롯만 중립 및 다른 슬롯 유지");
+            if (registered.Length == 2)
+                Require(registered.All(kind => flow.GetLocalGamepad(kind) == firstPad || flow.GetLocalGamepad(kind) == secondPad) &&
+                    flow.GetLocalGamepad(registered[0]) != flow.GetLocalGamepad(registered[1]), "준비 화면도 패드 번호를 유지");
+
+            InputSystem.AddDevice(firstPad);
+            InputSystem.QueueStateEvent(firstPad, new GamepadState { leftStick = Vector2.left });
+            InputSystem.Update();
+            Require(input.ReadSlot(3).Horizontal < FP._0 && input.ReadSlot(1).Horizontal > FP._0,
+                "동일한 패드가 연결되면 원래 슬롯에서 입력 재개");
+        }
+        finally
+        {
+            if (hadBindings) PlayerPrefs.SetString(bindingKey, previousBindings);
+            else PlayerPrefs.DeleteKey(bindingKey);
+            UnityEngine.Object.Destroy(bindings);
+            if (firstPad.added) InputSystem.RemoveDevice(firstPad);
+            if (secondPad.added) InputSystem.RemoveDevice(secondPad);
+            InputSystem.RemoveDevice(keyboard);
+            if (previousKeyboard is { added: true }) previousKeyboard.MakeCurrent();
+        }
+    }
+
     private static async Task CheckInteractionMain()
     {
         var flow = QuantumGameFlow.Instance;
-        await Click("Start Button");
-        await Click("상호작용 맵 선택");
-        await Click("오프라인 시작");
+        RequireOfflineSetup();
+        flow.SelectMap(2);
+        await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "상호작용 맵 Main 진입");
         Require(flow.SelectedMap == 2 && flow.Content.MovableBoxes.Count == 1, "상자 맵 선택");
         var session = flow.Session;
@@ -303,9 +424,9 @@ public static class QuantumProductChecks
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "상자 맵 전원 도착", 20000);
         }
         await AssertNoResidue();
-        await Click("Start Button"); await Click("상호작용 맵 선택"); await Click("오프라인 시작");
+        flow.SelectMap(2); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "상호작용 맵 재진입");
-        await Click("플레이 종료");
+        await Click("Exit Play Button");
         await Wait(() => flow.State == QuantumGameState.Ready, "상호작용 재진입 종료");
         await AssertNoResidue();
     }
@@ -313,7 +434,7 @@ public static class QuantumProductChecks
     private static async Task CheckRespawnMain()
     {
         var flow = QuantumGameFlow.Instance;
-        await Click("Start Button"); await Click("복귀 맵 선택"); await Click("오프라인 시작");
+        flow.SelectMap(3); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "복귀 맵 Main 진입");
         Require(flow.SelectedMap == 3 && flow.Content.Version == 4, "새 복귀 콘텐츠 선택");
         var session = flow.Session;
@@ -331,16 +452,16 @@ public static class QuantumProductChecks
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "복귀 맵 전원 도착", 25000);
         }
         await AssertNoResidue();
-        await Click("Start Button"); await Click("복귀 맵 선택"); await Click("오프라인 시작");
+        flow.SelectMap(3); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "복귀 맵 재진입");
-        await Click("플레이 종료"); await Wait(() => flow.State == QuantumGameState.Ready, "복귀 맵 메뉴 종료");
+        await Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, "복귀 맵 메뉴 종료");
         await AssertNoResidue();
     }
 
     private static async Task CheckDeviceMain()
     {
         var flow = QuantumGameFlow.Instance;
-        await Click("Start Button"); await Click("장치 맵 선택"); await Click("오프라인 시작");
+        flow.SelectMap(4); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "장치 맵 Main 진입");
         Require(flow.SelectedMap == 4 && flow.Content.Version == 5, "새 장치 콘텐츠 선택");
         var session = flow.Session;
@@ -358,10 +479,26 @@ public static class QuantumProductChecks
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "장치 맵 전원 도착", 25000);
         }
         await AssertNoResidue();
-        await Click("Start Button"); await Click("장치 맵 선택"); await Click("오프라인 시작");
+        flow.SelectMap(4); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "장치 맵 재진입");
-        await Click("플레이 종료"); await Wait(() => flow.State == QuantumGameState.Ready, "장치 맵 메뉴 종료");
+        await Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, "장치 맵 메뉴 종료");
         await AssertNoResidue();
+        await Click("Back Button");
+    }
+
+    private static void RequireOfflineSetup()
+    {
+        var buttons = UnityEngine.Object.FindObjectsByType<Button>();
+        Require(UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen is OfflineSetupScreen &&
+            buttons.Any(button => button.name == "Start Offline Button") &&
+            buttons.Any(button => button.name == "Map Selection Button") &&
+            buttons.Any(button => button.name == "Back Button"),
+            "오프라인 준비 화면과 맵 선택·시작·뒤로 버튼 표시");
+        Require(!buttons.Any(button => button.name is "온라인 시작" or "코드로 참가" or "Copy Room Code Button"),
+            "오프라인 준비에 중복 온라인 버튼이 없음");
+        Require(!buttons.Any(button => button.name is "정적 맵 선택" or "로프 맵 선택" or "상호작용 맵 선택"
+            or "복귀 맵 선택" or "장치 맵 선택" or "Tilemap 사용례 선택" or "공식 스테이지 선택"),
+            "사용례와 시험 맵 버튼이 플레이어 화면에 노출되지 않음");
     }
 
     private static async Task AssertNoResidue()
@@ -515,12 +652,21 @@ public static class QuantumProductChecks
     }
 
     // 준비 화면은 화면 전환 중 CanvasGroup으로 입력을 막고 그동안의 클릭을 버린다. 실제로 누를 수 있을 때까지 기다린다.
-    private static async Task Click(string name)
+    internal static async Task Click(string name)
     {
         Button button = null;
         await Wait(() => (button = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsInactive.Exclude)
             .SingleOrDefault(x => x.name == name)) != null && button.IsInteractable(), "버튼 활성: " + name);
         button.onClick.Invoke();
+    }
+
+    internal static async Task ClickMapRow(string label)
+    {
+        PixelButton row = null;
+        await Wait(() => (row = UnityEngine.Object.FindObjectsByType<PixelButton>()
+            .SingleOrDefault(button => button.name == "Map Row" && button.Text == label)) != null &&
+            row.Button.IsInteractable(), "맵 항목 활성: " + label);
+        row.Button.onClick.Invoke();
     }
 
     [MenuItem("Tools/Flip Friends/Quantum/Check Saved Map Sharing")]
@@ -552,10 +698,66 @@ public static class QuantumProductChecks
             Require(MapSessionSnapshot.TryCreate(0, MapDataRepository.ToJson(data), MapSessionSnapshot.MaximumContentBytes,
                 palette, out var source, out _), "전송 스냅샷 생성");
 
-            flow.SelectNextSavedMap();
+            if (UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen is MainMenuScreen)
+                await Click("Offline Button");
+            var other = MapDataRepository.FromJson(MapDataRepository.ToJson(data));
+            other.mapId = Guid.NewGuid().ToString("N");
+            other.mapName = "가나다 순으로 앞선 맵";
+            Require(MapDataRepository.TryCreate(other, false, out _), "목록의 두 번째 검사 파일 생성");
+            string otherPath = Directory.GetFiles(directory, "*.json").Single(file => file != path);
+
+            await Click("Map Selection Button");
+            var navigator = UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>();
+            Require(navigator.IsModalOpen && navigator.CurrentScreen.IsVisible &&
+                !navigator.CurrentScreen.GetComponent<CanvasGroup>().interactable, "준비 화면을 보존하고 배경 입력 차단");
+            if (!flow.OfficialStages.Any(QuantumGameFlow.IsPlayerStage))
+            {
+                await Click("Official Maps Tab");
+                Require(!UnityEngine.Object.FindObjectsByType<PixelButton>().Any(button => button.name == "Map Row"),
+                    "공식 탭의 빈 목록과 회귀 맵 제외");
+                await Click("Saved Maps Tab");
+            }
+            await ClickMapRow(data.mapName);
+            Require(flow.SavedMapName == null, "목록 탐색 중 확정 맵 유지");
+            await Click("Confirm Map Selection Button");
             Require(flow.SavedMapName == data.mapName, "저장 맵 선택");
+            int playerCount = flow.PlayerCount;
+            int keyboardSlots = flow.KeyboardSlots;
+
+            await Click("Map Selection Button");
+            await ClickMapRow(other.mapName);
+            if (Application.isFocused)
+            {
+                await QuantumLobbyChecks.PressRoomMenu();
+                Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject?.name == "Map Selection Button",
+                    "Esc로 창을 닫은 뒤 호출 버튼에 포커스 복원");
+            }
+            else await Click("Cancel Map Selection Button");
+            Require(!navigator.IsModalOpen && flow.SavedMapName == data.mapName && flow.PlayerCount == playerCount &&
+                flow.KeyboardSlots == keyboardSlots && navigator.CurrentScreen.IsVisible, "취소 시 확정 맵과 로컬 배정 유지");
+
+            await Click("Map Selection Button");
+            await ClickMapRow(other.mapName);
+            File.Delete(otherPath);
+            await Click("Confirm Map Selection Button");
+            Require(navigator.IsModalOpen && flow.SavedMapName == data.mapName, "삭제된 파일 확정 실패와 이전 맵 보존");
+            await Click("Cancel Map Selection Button");
+
+            Require(MapDataRepository.TryCreate(other, false, out _), "변경 확인용 파일 생성");
+            otherPath = Directory.GetFiles(directory, "*.json").Single(file => file != path);
+            await Click("Map Selection Button");
+            await ClickMapRow(other.mapName);
+            other.mapName = "열어 둔 동안 변경한 맵";
+            File.WriteAllText(otherPath, MapDataRepository.ToJson(other));
+            await Click("Confirm Map Selection Button");
+            Require(navigator.IsModalOpen && flow.SavedMapName == data.mapName, "변경된 파일 확정 실패와 이전 맵 보존");
+            await Click("Cancel Map Selection Button");
+            File.Delete(otherPath);
+            evidence.Add("맵 선택 모달: 공식 빈 목록·저장 목록 직접 선택·배경 입력 차단·취소·삭제/변경 뒤 이전 맵 유지");
             if (flow.PlayerCount != flow.KeyboardSlots)
                 while (flow.PlayerCount != flow.KeyboardSlots) flow.CycleParticipants();
+            await Click("Start Offline Button");
+            Require(flow.IsBusy, "저장 맵을 오프라인 시작 버튼으로 실행");
             var localStart = flow.StartAsync(false);
             Require(ReferenceEquals(localStart, flow.StartAsync(false)), "중복 시작 공유");
             await localStart;

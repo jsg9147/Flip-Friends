@@ -7,15 +7,13 @@ using UnityEngine.UI;
 public class MainMenuScreen : UIScreen
 {
     private const string MapEditorSceneName = "MapEditor";
-    private const string MapEditorButtonName = "Map Editor Button";
-
     [SerializeField] private GameObject titleLogo;
     private GameObject transitionBackdrop;
 
     protected override void Awake()
     {
         base.Awake();
-        CreateMapEditorButton();
+        CreateMenuButtons();
         CreateTransitionBackdrop();
     }
 
@@ -50,8 +48,8 @@ public class MainMenuScreen : UIScreen
         AddPixel(0.48f, 0.74f, 12, 12, new Color32(232, 242, 209, 255));
         AddPixel(0.71f, 0.91f, 14, 14, new Color32(19, 113, 125, 255));
         AddPixel(0.87f, 0.68f, 10, 10, new Color32(232, 242, 209, 255));
-        AddPlatform(0f, 0.14f, 0.2f);
-        AddPlatform(1f, 0.14f, 0.2f);
+        AddPlatform(0f, 0.22f, 0.14f);
+        AddPlatform(0.78f, 1f, 0.14f);
     }
 
     private void AddPixel(float x, float y, float width, float height, Color color)
@@ -66,14 +64,17 @@ public class MainMenuScreen : UIScreen
         image.raycastTarget = false;
     }
 
-    private void AddPlatform(float x, float y, float width)
+    // Screen.width 대신 정규화 앵커를 써서 1280×720·16:10·21:9에서도 발판 비율이 일정하게 유지된다.
+    private void AddPlatform(float minX, float maxX, float y)
     {
         GameObject platform = new GameObject("Pixel Platform", typeof(RectTransform));
         platform.transform.SetParent(transitionBackdrop.transform, false);
         RectTransform rect = (RectTransform)platform.transform;
-        rect.anchorMin = rect.anchorMax = new Vector2(x, y);
-        rect.pivot = new Vector2(x, 0.5f);
-        rect.sizeDelta = new Vector2(Screen.width * width, 50);
+        rect.anchorMin = new Vector2(minX, y);
+        rect.anchorMax = new Vector2(maxX, y);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(0f, 50f);
         Image block = platform.gameObject.AddComponent<Image>();
         block.color = new Color32(8, 85, 101, 255);
         block.raycastTarget = false;
@@ -100,76 +101,49 @@ public class MainMenuScreen : UIScreen
         SceneManager.LoadScene(MapEditorSceneName);
     }
 
-    private void CreateMapEditorButton()
+    private void CreateMenuButtons()
     {
-        Button templateButton = GetComponentInChildren<Button>(true);
-        if (templateButton == null || templateButton.transform.parent == null)
+        var controller = GetComponent<ButtonSelectController>();
+        if (controller == null || controller.tagetButtonList.Count < 3 ||
+            controller.tagetButtonList[1] is not Button templateButton)
         {
-            Debug.LogError("맵 에디터 버튼의 템플릿으로 사용할 Main 메뉴 버튼을 찾지 못했습니다.", this);
+            Debug.LogError("Main 메뉴의 버튼 배치와 탐색 목록을 찾지 못했습니다.", this);
             return;
         }
 
+        var navigator = GetComponentInParent<ScreenNavigator>() ?? FindAnyObjectByType<ScreenNavigator>();
+        if (navigator != null)
+            AddMenuButton(controller, templateButton, "Offline Button", "오프라인", 1, navigator.OpenOfflineSetup);
+        else Debug.LogError("오프라인 준비 화면을 열 ScreenNavigator가 없습니다.", this);
+        AddMenuButton(controller, templateButton, "Map Editor Button", "맵 에디터",
+            controller.tagetButtonList.Count - 1, OpenMapEditor);
+    }
+
+    private void AddMenuButton(ButtonSelectController controller, Button templateButton, string buttonName,
+        string label, int insertionIndex, UnityEngine.Events.UnityAction onClick)
+    {
         Transform buttonContainer = templateButton.transform.parent;
-        Transform existingButton = buttonContainer.Find(MapEditorButtonName);
-        Button mapEditorButton = existingButton != null
+        Transform existingButton = buttonContainer.Find(buttonName);
+        Button button = existingButton != null
             ? existingButton.GetComponent<Button>()
             : Instantiate(templateButton, buttonContainer);
 
-        if (mapEditorButton == null)
+        if (button == null)
         {
-            Debug.LogError("맵 에디터 진입 버튼에 Button 컴포넌트가 없습니다.", this);
+            Debug.LogError($"Main 메뉴의 '{buttonName}'에 Button 컴포넌트가 없습니다.", this);
             return;
         }
 
-        mapEditorButton.name = MapEditorButtonName;
-        RemoveNavigationComponents(mapEditorButton.gameObject);
-        mapEditorButton.onClick.RemoveAllListeners();
-        mapEditorButton.onClick.AddListener(OpenMapEditor);
-        SetButtonLabel(mapEditorButton);
-        RegisterNavigation(mapEditorButton);
-    }
-
-    private void RemoveNavigationComponents(GameObject buttonObject)
-    {
-        ScreenNavigationButton[] navigationComponents = buttonObject.GetComponents<ScreenNavigationButton>();
-        foreach (ScreenNavigationButton navigationComponent in navigationComponents)
-        {
-            Destroy(navigationComponent);
-        }
-    }
-
-    private void SetButtonLabel(Button button)
-    {
-        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
-        if (label == null)
-        {
-            Debug.LogError("맵 에디터 진입 버튼의 TMP 텍스트를 찾지 못했습니다.", button);
-            return;
-        }
-
-        label.text = "맵 에디터";
-    }
-
-    private void RegisterNavigation(Button button)
-    {
-        ButtonSelectController controller = GetComponent<ButtonSelectController>();
-        if (controller == null)
-        {
-            Debug.LogWarning("Main 메뉴의 ButtonSelectController를 찾지 못해 맵 에디터 버튼의 탐색 순서를 등록하지 못했습니다.", this);
-            return;
-        }
-
+        button.name = buttonName;
+        if (button.TryGetComponent<ScreenNavigationButton>(out var navigation)) Destroy(navigation);
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(onClick);
+        if (button.GetComponentInChildren<TMP_Text>(true) is TMP_Text buttonLabel) buttonLabel.text = label;
         controller.tagetButtonList.Remove(button);
-        int insertionIndex = Mathf.Max(0, controller.tagetButtonList.Count - 1);
-        if (controller.tagetButtonList.Count > 0)
-        {
-            Selectable exitButton = controller.tagetButtonList[insertionIndex];
-            // 화면 배치도 선택 목록과 같이 종료 버튼 바로 앞에 둔다.
-            int siblingIndex = exitButton.transform.GetSiblingIndex();
-            if (button.transform.GetSiblingIndex() < siblingIndex)
-                siblingIndex--;
-            button.transform.SetSiblingIndex(siblingIndex);
-        }
+        insertionIndex = Mathf.Min(insertionIndex, controller.tagetButtonList.Count - 1);
+        int siblingIndex = controller.tagetButtonList[insertionIndex].transform.GetSiblingIndex();
+        if (button.transform.GetSiblingIndex() < siblingIndex) siblingIndex--;
+        button.transform.SetSiblingIndex(siblingIndex);
         controller.InsertSelectable(insertionIndex, button);
     }
 }

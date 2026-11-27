@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Quantum;
 using FlipFriends.Maps;
 using TMPro;
@@ -10,6 +11,13 @@ namespace FlipFriends.Network
 {
     public sealed class QuantumGameView : MonoBehaviour
     {
+        private enum Hint { None, Carry, EscapeWaiting, Escape, Goal }
+
+        private readonly (Hint Kind, int Target, string Primary, string Secondary)[] displayedHints =
+            new (Hint, int, string, string)[QuantumGameContent.MaxPlayers];
+        private readonly (Hint Kind, int Target, string Primary, string Secondary)[] currentHints =
+            new (Hint, int, string, string)[QuantumGameContent.MaxPlayers];
+        private readonly StringBuilder hintText = new();
         [SerializeField] private Sprite playerSprite;
         [SerializeField] private AnimationClip[] playerClips;
         [SerializeField] private AudioClip jumpClip;
@@ -21,6 +29,10 @@ namespace FlipFriends.Network
         private int lastVerifiedFrame = -1;
         [SerializeField] private TMP_Text status;
         [SerializeField] private Button returnButton;
+        [SerializeField] private TMP_Text mapTitleText;
+        [SerializeField] private GameObject resultBanner;
+        [SerializeField] private TMP_Text resultTitleText;
+        [SerializeField] private TMP_Text resultMessageText;
         private QuantumPlayerViews players;
         private Sprite whiteSprite;
         private QuantumBoxViews boxes;
@@ -71,7 +83,25 @@ namespace FlipFriends.Network
             returnButton.onClick.AddListener(ReturnToMenu);
             inputManager = InputManager.instance;
             if (inputManager != null) inputManager.OnMenuEvent += ReturnToMenu;
-            status.text = "키보드 또는 배정된 게임패드로 플레이합니다.\n아래+들기: 놓기 | 1.5초 후 이동/점프: 탈출 | 도착점에서 위: 도착";
+            if (resultBanner != null) resultBanner.SetActive(false);
+            if (mapTitleText != null)
+            {
+                if (flow.IsEditorTest)
+                {
+                    mapTitleText.text = "맵 에디터 테스트";
+                }
+                else
+                {
+                    string modeTag = flow.Lobby != null || flow.Session?.Client != null ? "온라인" : "오프라인";
+                    string mapName = flow.Lobby?.MapName ?? flow.SelectedMapDisplayName;
+                    mapTitleText.text = string.IsNullOrWhiteSpace(mapName) || mapName == "선택 안 함"
+                        ? $"플레이 중 · {modeTag}"
+                        : $"{mapName} · {modeTag}";
+                }
+            }
+            status.text = string.Empty;
+            if (flow.Session?.Client == null)
+                status.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 36f);
         }
 
         private void PlayEffects(Frame frame)
@@ -140,6 +170,7 @@ namespace FlipFriends.Network
             if (frame.Predicted != null) devices?.Draw(frame.Predicted);
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);
             if (frame.Predicted != null) cannons?.Draw(frame.Predicted);
+            if (frame.Predicted != null) RefreshPlayHints(session, frame.Predicted);
             if (frame.Predicted != null && Camera.main != null)
             {
                 var query = frame.Predicted.Filter<Quantum.Transform2D, Quantum.FlipFriendsPlayer>();
@@ -159,18 +190,102 @@ namespace FlipFriends.Network
                 Finish("참가자 연결이 종료되어 준비 화면으로 돌아왔습니다. 다시 시작할 수 있습니다.");
         }
 
+        private void RefreshPlayHints(QuantumGameSession session, Frame frame)
+        {
+            var game = session.Runner.Game;
+            var localPlayers = game.GetLocalPlayers();
+            var localSlots = game.GetLocalPlayerSlots();
+            Array.Clear(currentHints, 0, currentHints.Length);
+            var query = frame.Filter<Transform2D, FlipFriendsPlayer>();
+            while (query.Next(out _, out var transform, out var player))
+            {
+                if (player.IsFinished || FlipFriendsRespawnSystem.IsBlocked(frame, player)) continue;
+                for (int index = 0; index < localPlayers.Count && index < localSlots.Count; index++)
+                {
+                    if (localPlayers[index] != player.Player) continue;
+                    int slot = localSlots[index];
+                    if (slot < 0 || slot >= currentHints.Length) break;
+                    var keys = session.GetPlayHints(slot);
+                    if (player.Carrier.IsValid)
+                        currentHints[slot] = frame.Number >= player.EscapeFrame
+                            ? (Hint.Escape, 0, keys.Jump, null)
+                            : (Hint.EscapeWaiting, 0, null, null);
+                    else if (FlipFriendsMovementSystem.CanReachGoal(frame, transform, player))
+                        currentHints[slot] = (Hint.Goal, 0, keys.Up, null);
+                    else if (player.Held.IsValid)
+                        currentHints[slot] = (Hint.Carry,
+                            frame.TryGet<FlipFriendsPlayer>(player.Held, out var target) ? (int)target.Player + 1 : 0,
+                            keys.Interact, keys.Down);
+                    break;
+                }
+            }
+
+            bool changed = false;
+            for (int slot = 0; slot < currentHints.Length; slot++)
+            {
+                changed |= currentHints[slot] != displayedHints[slot];
+                displayedHints[slot] = currentHints[slot];
+            }
+            if (!changed) return;
+
+            hintText.Clear();
+            int count = 0;
+            for (int slot = 0; slot < currentHints.Length; slot++)
+            {
+                var hint = currentHints[slot];
+                if (hint.Kind == Hint.None) continue;
+                if (count > 0) hintText.Append(count % 2 == 0 ? "\n" : "  ·  ");
+                if (session.Client == null && session.PlayerCount > 1) hintText.Append(slot + 1).Append("P ");
+                switch (hint.Kind)
+                {
+                    case Hint.Carry:
+                        if (hint.Target > 0) hintText.Append(hint.Target).Append("P 들고 있음 · ");
+                        hintText.Append(hint.Primary).Append(" 던지기 / ")
+                            .Append(hint.Secondary).Append('+').Append(hint.Primary).Append(" 놓기");
+                        break;
+                    case Hint.EscapeWaiting:
+                        hintText.Append("들려 있음 · 잠시 후 탈출 가능");
+                        break;
+                    case Hint.Escape:
+                        hintText.Append("이동 / ").Append(hint.Primary).Append(" 탈출");
+                        break;
+                    case Hint.Goal:
+                        hintText.Append(hint.Primary).Append(" 도착");
+                        break;
+                }
+                count++;
+            }
+            status.text = hintText.ToString();
+        }
+
         public void ReturnToMenu() => Finish("Quantum 플레이를 종료했습니다. 다시 시작할 수 있습니다.");
 
         private async void Finish(string message)
         {
             if (isReturning) return;
             isReturning = true;
+            ShowResultBanner(message);
             try
             {
                 if (QuantumGameFlow.Instance != null) await QuantumGameFlow.Instance.ReturnAsync(message);
                 else await UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Main");
             }
             catch (Exception error) { Debug.LogException(error); }
+        }
+
+        private void ShowResultBanner(string message)
+        {
+            if (status != null) status.text = string.Empty;
+            if (resultBanner == null) return;
+            resultBanner.SetActive(true);
+            bool isSuccess = !string.IsNullOrEmpty(message) && message.Contains("전원 도착");
+            bool isInterrupted = !string.IsNullOrEmpty(message) && (message.Contains("중단") || message.Contains("종료되어"));
+            if (resultTitleText != null)
+            {
+                resultTitleText.text = isSuccess ? "스테이지 완료!" : isInterrupted ? "세션 중단" : "플레이 종료";
+                resultTitleText.color = isInterrupted ? new Color32(166, 43, 51, 255) : new Color32(7, 53, 56, 255);
+            }
+            if (resultMessageText != null) resultMessageText.text = message ?? string.Empty;
         }
 
         private void OnDestroy()

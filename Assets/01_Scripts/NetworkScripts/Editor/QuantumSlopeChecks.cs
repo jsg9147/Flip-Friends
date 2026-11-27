@@ -90,18 +90,16 @@ public static class QuantumSlopeChecks
             var stage = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageAsset>(QuantumSlopeSetup.StagePath);
             void Select()
             {
-                Click("Start Button");
-                for (int i = 0; i < flow.OfficialStages.Count; i++)
-                { Click("공식 스테이지 선택"); if (flow.SelectedContent == (IQuantumMapContent)stage) return; }
-                Require(false, "Main 경사 목록 선택");
+                if (UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen is MainMenuScreen) Click("Offline Button");
+                QuantumOfficialStageChecks.SelectTestStage(flow, stage);
             }
-            Select(); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+            Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
             var session = flow.Session;
             session.InputSource = (tick, slot) => FinishInput(session.Runner?.Game.Frames.Verified, tick, slot);
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 60000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "경사 완료 정리");
-            Select(); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-            Click("플레이 종료"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+            Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+            Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "경사 재진입/메뉴 정리");
             IntegrationStatus = "통과: Main 실제 버튼 경사 선택·플레이·전원 완료·복귀·재진입·러너/입력0";
         }

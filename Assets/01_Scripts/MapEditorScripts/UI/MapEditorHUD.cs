@@ -286,8 +286,26 @@ public class MapEditorHUD : MonoBehaviour
         }
 
         LinkLoadListNavigation(items, deleteButtons);
+        if (items.Count == 0) CreateEmptyLoadListNotice();
         // 목록이 비면 불러오기 버튼에 선택이 남아 같은 버튼으로 팝업을 다시 닫을 수 있다.
         if (items.Count > 0) UIInputModeController.RequestSelection(items[0].gameObject);
+    }
+
+    private void CreateEmptyLoadListNotice()
+    {
+        var noticeObj = new GameObject("EmptyLoadNotice", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        var rect = (RectTransform)noticeObj.transform;
+        rect.SetParent(loadListContainer, false);
+        rect.sizeDelta = new Vector2(460f, 80f);
+        var label = noticeObj.GetComponent<TextMeshProUGUI>();
+        if (statusText != null) label.font = statusText.font;
+        label.text = "저장된 맵이 없습니다.";
+        label.color = new Color32(44, 89, 93, 255);
+        label.alignment = TextAlignmentOptions.Center;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 18f;
+        label.fontSizeMax = 22f;
+        label.raycastTarget = false;
     }
 
     // 자동 탐색은 팝업 뒤 HUD 버튼까지 고르므로, 목록 안에서만 움직이도록 직접 잇는다(이름 ↔ 삭제, 위아래는 같은 열).
@@ -513,15 +531,15 @@ public class MapEditorHUD : MonoBehaviour
         if (report.Issues.Count == 0)
         {
             validationText.text = "플레이 가능성 검증 통과";
-            validationText.color = new Color(0f, 0.247f, 0.282f, 1f);
+            validationText.color = new Color32(7, 53, 56, 255);
             if (testHintText != null) testHintText.text = "테스트 플레이를 실행할 수 있어요";
             return;
         }
 
         validationText.text = BuildValidationMessage(report);
         validationText.color = report.HasErrors
-            ? new Color(0.65f, 0.17f, 0.2f)
-            : new Color(0f, 0.247f, 0.282f, 1f);
+            ? new Color32(166, 43, 51, 255)
+            : new Color32(7, 53, 56, 255);
         if (testHintText != null)
             testHintText.text = report.CanStartPlay
                 ? "테스트 플레이를 실행할 수 있어요"
@@ -564,7 +582,7 @@ public class MapEditorHUD : MonoBehaviour
 
     private void ShowError(string message)
     {
-        ShowStatus(message, new Color(1f, 0.35f, 0.35f));
+        ShowStatus(message, new Color32(166, 43, 51, 255));
     }
 
     private void ShowStatus(string message, Color color)
@@ -572,7 +590,7 @@ public class MapEditorHUD : MonoBehaviour
         if (statusText == null) return;
 
         statusText.text = message;
-        statusText.color = color == Color.white ? new Color(0f, 0.247f, 0.282f, 1f) : color;
+        statusText.color = color == Color.white ? new Color32(7, 53, 56, 255) : color;
     }
 
     private bool ValidateReference(Object reference, string fieldName)

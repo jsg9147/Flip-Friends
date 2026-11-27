@@ -13,6 +13,7 @@ public class UIScreen : MonoBehaviour
 
     public string ScreenId => screenId;
     public bool IsVisible { get; private set; }
+    private bool isShowing;
 
     protected virtual void Reset()
     {
@@ -26,7 +27,8 @@ public class UIScreen : MonoBehaviour
             canvasGroup = GetComponent<CanvasGroup>();
         }
 
-        if (hideOnAwake)
+        // ScreenNavigator.HideAllScreens()가 Awake보다 먼저 비활성화한 화면은 첫 Show() 중 Awake가 호출된다.
+        if (hideOnAwake && !isShowing)
         {
             HideImmediate();
         }
@@ -34,7 +36,9 @@ public class UIScreen : MonoBehaviour
 
     public virtual void Show()
     {
+        isShowing = true;
         gameObject.SetActive(true);
+        isShowing = false;
 
         if (canvasGroup != null)
         {
