@@ -113,7 +113,7 @@ public class KeyRebindingManager : MonoBehaviour
     private void CreateSingleBindingUI(InputAction action, InputBinding binding, ScrollViewController container)
     {
         KeyBindItem uiInstance = Instantiate(rebindUIPrefab, container.Content);
-        container.GetComponent<ButtonSelectController>().tagetButtonList.Add(uiInstance.keyBindBtn);
+        RegisterRow(container, uiInstance.keyBindBtn);
 
         uiInstance.antionNameText.text = GetActionDisplayName(action.name);
         bindingItems[binding.id] = uiInstance;
@@ -131,7 +131,7 @@ public class KeyRebindingManager : MonoBehaviour
     {
         var uiInstance = Instantiate(rebindUIPrefab, container.Content);
         var keyBindItem = uiInstance.GetComponent<KeyBindItem>();
-        container.GetComponent<ButtonSelectController>().tagetButtonList.Add(uiInstance.keyBindBtn);
+        RegisterRow(container, uiInstance.keyBindBtn);
 
         keyBindItem.antionNameText.text = GetActionDisplayName(action.name) + " " + GetDirectionDisplayName(partBinding.name);
         bindingItems[partBinding.id] = keyBindItem;
@@ -145,6 +145,13 @@ public class KeyRebindingManager : MonoBehaviour
         }
     }
 
+
+    // 목록에 미리 들어 있는 뒤로 버튼을 마지막에 두어, 화면을 열면 첫 행이 포커스를 받게 한다.
+    private static void RegisterRow(ScrollViewController container, Selectable row)
+    {
+        var selectController = container.GetComponent<ButtonSelectController>();
+        selectController.InsertSelectable(selectController.tagetButtonList.Count - 1, row);
+    }
 
     private void StartRebinding(InputAction action, TMP_Text bindingText, int bindingIndex)
     {

@@ -9,12 +9,16 @@ using UnityEngine.UI;
 public sealed class SelectionFocusIndicator : MonoBehaviour
 {
     [SerializeField] private GameObject indicator;
+    // 대부분의 버튼은 크림 패널 위에 있다. 남색 배경·어두운 HUD 위 버튼만 켠다.
+    [SerializeField] private bool isOnDarkSurface;
 
     private Selectable selectable;
 
     private void Awake()
     {
         selectable = GetComponent<Selectable>();
+        if (indicator != null && indicator.TryGetComponent(out PixelFocusIndicatorPalette palette))
+            palette.ApplySurface(isOnDarkSurface);
         SetVisible(false);
     }
 

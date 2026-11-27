@@ -833,9 +833,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 44291181}
   - {fileID: 221273947}
   - {fileID: 1303072025}
-  - {fileID: 44291181}
   m_Father: {fileID: 1283893777}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
@@ -981,7 +981,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -39.999996, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &44291182
 MonoBehaviour:
@@ -1078,6 +1078,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 44439858}
+  isOnDarkSurface: 0
 --- !u!1001 &44439856
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1647,7 +1648,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: 50, y: 0}
+  m_AnchoredPosition: {x: -30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &80456141
@@ -1663,7 +1664,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -1780,6 +1781,10 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 4866733812694414880, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: isOnDarkSurface
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
       value: Setting Button
@@ -1798,7 +1803,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMin.x
@@ -1806,15 +1811,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 480
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 74.399994
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1846,11 +1851,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 260
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -230
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -2054,7 +2059,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -39.999996, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &94780803
 MonoBehaviour:
@@ -2069,6 +2074,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 113429233}
+  isOnDarkSurface: 0
 --- !u!1 &101901824
 GameObject:
   m_ObjectHideFlags: 0
@@ -2207,6 +2213,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 125222520}
+  isOnDarkSurface: 0
 --- !u!1 &111960015
 GameObject:
   m_ObjectHideFlags: 0
@@ -2242,7 +2249,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
+  m_AnchoredPosition: {x: 30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &111960017
@@ -3273,7 +3280,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
+  m_AnchoredPosition: {x: 30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &221273948
@@ -3449,7 +3456,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: 50, y: 0}
+  m_AnchoredPosition: {x: -30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &270764873
@@ -4125,7 +4132,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: 50, y: 0}
+  m_AnchoredPosition: {x: -30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &356902106
@@ -4577,7 +4584,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -39.999996, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &374662508
 MonoBehaviour:
@@ -4674,6 +4681,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 1495549820}
+  isOnDarkSurface: 0
 --- !u!1 &377417868
 GameObject:
   m_ObjectHideFlags: 0
@@ -5539,7 +5547,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -39.999996, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &408335058
 MonoBehaviour:
@@ -5554,6 +5562,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 1322243691}
+  isOnDarkSurface: 0
 --- !u!1 &410523873
 GameObject:
   m_ObjectHideFlags: 0
@@ -5743,10 +5752,10 @@ RectTransform:
   - {fileID: 1857887425}
   m_Father: {fileID: 1658252602}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 260, y: -326.39996}
-  m_SizeDelta: {x: 480, y: 74.399994}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &427503746
 MonoBehaviour:
@@ -5783,6 +5792,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 1857887424}
+  isOnDarkSurface: 1
 --- !u!114 &427503748
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6579,7 +6589,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
+  m_AnchoredPosition: {x: 30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &518376105
@@ -7920,6 +7930,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 735021552}
+  - component: {fileID: 735021553}
   m_Layer: 0
   m_Name: Focus Indicator
   m_TagString: Untagged
@@ -7955,6 +7966,39 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &735021553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 735021551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5885a15d5e7a6e4b888fe24e0236f2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelFocusIndicatorPalette
+  inkParts:
+  - {fileID: 440691819}
+  - {fileID: 171793728}
+  - {fileID: 402695048}
+  - {fileID: 1130257540}
+  - {fileID: 1534808697}
+  - {fileID: 1079762440}
+  - {fileID: 954603954}
+  - {fileID: 2122091349}
+  - {fileID: 931502023}
+  creamParts:
+  - {fileID: 744985035}
+  - {fileID: 1446548220}
+  - {fileID: 1464961679}
+  - {fileID: 1231341131}
+  - {fileID: 455896385}
+  - {fileID: 1528015343}
+  - {fileID: 2145831630}
+  - {fileID: 531002485}
+  ink: {r: 0.02745098, g: 0.20784314, b: 0.21960784, a: 1}
+  cream: {r: 0.9647059, g: 0.94509804, b: 0.8627451, a: 1}
 --- !u!1 &739309582
 GameObject:
   m_ObjectHideFlags: 0
@@ -8964,7 +9008,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
+  m_AnchoredPosition: {x: 30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &900101754
@@ -8980,7 +9024,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -10309,6 +10353,10 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 4866733812694414880, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: isOnDarkSurface
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
       value: Start Button
@@ -10327,7 +10375,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMin.x
@@ -10335,15 +10383,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 480
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 74.399994
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_LocalPosition.x
@@ -10375,11 +10423,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 260
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -37.199997
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -11551,7 +11599,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: 50, y: 0}
+  m_AnchoredPosition: {x: -30, y: 0}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &1303072026
@@ -11700,7 +11748,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -12597,6 +12645,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 2081564955}
+  isOnDarkSurface: 0
 --- !u!1 &1444355396
 GameObject:
   m_ObjectHideFlags: 0
@@ -14332,7 +14381,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -14536,9 +14585,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 94780802}
   - {fileID: 900101753}
   - {fileID: 80456140}
-  - {fileID: 94780802}
   m_Father: {fileID: 1871238220}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
@@ -15275,6 +15324,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1857887425}
+  - component: {fileID: 1857887426}
   m_Layer: 0
   m_Name: Focus Indicator
   m_TagString: Untagged
@@ -15310,6 +15360,39 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1857887426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1857887424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5885a15d5e7a6e4b888fe24e0236f2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelFocusIndicatorPalette
+  inkParts:
+  - {fileID: 507433727}
+  - {fileID: 1866854059}
+  - {fileID: 172665943}
+  - {fileID: 1476730566}
+  - {fileID: 503257104}
+  - {fileID: 1563406415}
+  - {fileID: 451178488}
+  - {fileID: 60961561}
+  - {fileID: 877566935}
+  creamParts:
+  - {fileID: 1091961737}
+  - {fileID: 1931663630}
+  - {fileID: 385387703}
+  - {fileID: 913702896}
+  - {fileID: 684587049}
+  - {fileID: 4400008}
+  - {fileID: 125175232}
+  - {fileID: 131299716}
+  ink: {r: 0.02745098, g: 0.20784314, b: 0.21960784, a: 1}
+  cream: {r: 0.9647059, g: 0.94509804, b: 0.8627451, a: 1}
 --- !u!1001 &1864741621
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15660,10 +15743,10 @@ RectTransform:
   - {fileID: 735021552}
   m_Father: {fileID: 1658252602}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 260, y: -133.59999}
-  m_SizeDelta: {x: 480, y: 74.399994}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1877243229
 MonoBehaviour:
@@ -15700,6 +15783,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 735021551}
+  isOnDarkSurface: 1
 --- !u!114 &1877243231
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16441,6 +16525,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelectionFocusIndicator
   indicator: {fileID: 401836487}
+  isOnDarkSurface: 0
 --- !u!1 &2014141984
 GameObject:
   m_ObjectHideFlags: 0
@@ -16679,9 +16764,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 374662507}
   - {fileID: 111960016}
   - {fileID: 270764872}
-  - {fileID: 374662507}
   m_Father: {fileID: 1591576742}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
@@ -16919,9 +17004,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 408335057}
   - {fileID: 518376104}
   - {fileID: 356902105}
-  - {fileID: 408335057}
   m_Father: {fileID: 1141821321}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
@@ -17400,6 +17485,10 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 4866733812694414880, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: isOnDarkSurface
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
       value: Exit Button
@@ -17418,7 +17507,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMin.x
@@ -17426,15 +17515,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 480
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 74.399994
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_LocalPosition.x
@@ -17466,11 +17555,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 260
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -422.8
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

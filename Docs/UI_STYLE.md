@@ -1,7 +1,7 @@
 # UI 스타일 기준
 
 - 상태: Active
-- 기준일: 2026-11-24. 값은 `Assets/03_Prefabs/UI/Common` 프리팹과 화면 코드에서 확인했다. 프리팹·코드가 바뀌면 이 문서를 같은 작업에서 고친다.
+- 기준일: 2026-11-27(포커스 표시), 그 밖은 2026-11-24. 값은 `Assets/03_Prefabs/UI/Common` 프리팹과 화면 코드에서 확인했다. 프리팹·코드가 바뀌면 이 문서를 같은 작업에서 고친다.
 - 용도: 새 화면·버튼 배치, 그리고 이미지 생성 지시문의 기준. 진행 상태는 [UI_REBUILD.md](UI_REBUILD.md)에 쓴다.
 
 ## 색
@@ -53,12 +53,15 @@
 
 | 상태 | 표시 | 담당 |
 |---|---|---|
-| 키보드·패드 포커스 | 버튼 바깥 링(버튼에서 2px 띄운 짙은 청록 12px, 가운데 크림 6px) + 왼쪽 도트 화살표(30×54, 6px 단위, 청록 윤곽·크림 면, 끝이 테두리에 6px 걸침) | `SelectionFocusIndicator` + `PixelFocusIndicator` 프리팹 |
+| 키보드·패드 포커스 | 버튼 바깥 링(버튼에서 2px 띄운 12px, 가운데 6px 띠) + 왼쪽 도트 화살표(30×54, 6px 단위, 끝이 테두리에 6px 걸침). 바탕별 색은 아래 참고 | `SelectionFocusIndicator` + `PixelFocusIndicator` 프리팹(`PixelFocusIndicatorPalette`) |
 | 고른 항목(현재 도구·확정 맵) | 버튼 안쪽 프레임을 연두 주 프레임으로 교체, 라벨 짙은 청록 | `PixelButton.SetHighlighted` |
 | 마우스 호버 | ColorTint 밝아짐 | `Button` |
 
 - 포커스 링은 탐색 모드에서만 보인다. 포인터 모드는 `UIInputModeController`가 선택을 비워 링이 사라진다.
-- 링과 화살표는 남색 위에서 크림이, 크림 패널 위에서 짙은 청록이 보이도록 두 겹이다. 화살표는 옆 버튼·설정 행의 ◀ 버튼과 일부 겹칠 수 있다(격자 간격 12). 새 Selectable에는 `SelectionFocusIndicator`와 `PixelFocusIndicator` 자식을 붙인다.
+- 링과 화살표는 두 겹(겉 짙은 청록, 안 크림)이고, 바탕과 같은 색 겹은 묻힌다. 그래서 `SelectionFocusIndicator.isOnDarkSurface`로 바탕을 정한다. 꺼짐(기본, 크림 패널)이면 `PixelFocusIndicatorPalette`가 두 색을 맞바꿔 링 가운데·화살표 면이 짙은 청록이 된다. 켜짐은 남색·어두운 HUD 위 버튼만: Main 메뉴 5개, `OnlineLobbyScreen` 하단 7개, `QuantumPlay` `Exit Play Button`.
+- 새 Selectable에는 `SelectionFocusIndicator`와 `PixelFocusIndicator` 자식을 붙이고 바탕에 맞게 `isOnDarkSurface`를 정한다. 링을 못 붙이는 Selectable(스크롤바, 스테퍼 ◀▶ 같은 보조 버튼)은 Navigation을 None으로 둔다.
+- 값 스테퍼(◀값▶)는 포커스 대상 하나가 화살표까지 감싼다. 화살표 버튼은 그 안쪽 양끝(60×60)에 둔다. 그래픽/사운드와 플레이어 색이 같은 모양이다.
+- 화면을 열면 첫 내용 항목이 포커스를 받는다. 키 설정 목록처럼 행을 런타임에 만들 때는 뒤로 버튼 앞에 끼워 넣는다(`ButtonSelectController.InsertSelectable`).
 
 ## 이미지 생성 지시문 기준
 
