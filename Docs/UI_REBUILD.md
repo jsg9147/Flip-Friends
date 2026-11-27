@@ -6,27 +6,28 @@
 
 ## 현재 상태
 
-- 도트 프레임 공통 프리팹은 `Assets/03_Prefabs/UI/Common`에 있다. `PixelButton`(짙은 청록 보조 프레임, 크림색 라벨)과 그 Variant `PixelButton Primary`(연두 주 프레임, 짙은 청록 라벨)·`PixelButton Back`(뒤로 아이콘), `PixelCodeField`(코드 입력란)다. `PixelButton` 컴포넌트는 라벨을 프레임 테두리 안쪽(가로 24·세로 14)으로 늘리고, `SetIcon`·`SetLabelInsets`·`SetFontRange`로 아이콘과 라벨 여백·크기 범위를 바꾼다. `PixelPanel`(크림색 도트 패널 + 짙은 청록 제목)은 설정 트리 6개 화면의 바탕이다. Main 메뉴·설정 트리·Quantum 준비·온라인·로비 버튼과 입력란, QuantumPlay의 `플레이 종료` 버튼, MapEditor HUD([맵 에디터](MAP_EDITOR.md))가 이 프리팹을 쓴다. `SetHighlighted`는 `highlightFrame`(연두 주 프레임)으로 선택 상태를 표시한다. 친구 초대는 프리팹 위에 전용 슬라임 PNG를 덮는다.
-- 2026-11-15 Main·설정 화면 통일: `MainMenuScreen`의 남색 도트 배경(`Pixel Menu Backdrop`)을 항상 켜 두고, 로고는 `Background.png`에서 흰 바탕을 뺀 `UI Sprites/TitleLogo.png`를 쓴다. 옛 `Sling Slimes` 제목은 지웠다. 메뉴·설정 문구는 한국어(단조 글꼴)이고 뒤로/닫기는 모두 `PixelButton Back`의 "뒤로"다. 화면 모드 값은 "창 모드"/"전체 화면"으로 표시한다. 색·글꼴·크기 기준은 [UI 스타일 기준](UI_STYLE.md)이다.
-- 2026-11-15 포커스 표시: 키보드·패드로 고른 항목은 버튼 바깥 링(짙은 청록 12px 가운데 크림 6px)과 왼쪽 도트 화살표로 표시한다. `SelectionFocusIndicator`가 EventSystem 선택과 탐색 모드일 때만 `PixelFocusIndicator` 프리팹 자식을 켠다. `PixelButton`·`PixelCodeField`·`KeyBind Prefab`의 입력 버튼에 들어 있고, Main 씬의 설정 값 행 7개(해상도·화면 모드·배경음·효과음·R·G·B)에도 붙였다. `SetHighlighted`(안쪽 프레임을 연두로 교체)와 겹쳐도 구분된다. 단조는 원본 OTF부터 `·`가 빈 글리프라, 단조 SDF의 폴백으로 `LiberationSans SDF`를 등록해 공식 스테이지 이름의 `·`를 표시한다.
-- 2026-11-15 `PlayerInput`(SendMessages)이 Player·UI 맵의 같은 이름 `Cancel`·`Submit`을 모두 보내 한 번 누름에 두 번 처리되던 문제(Esc/패드 B 한 번에 설정 하위 창→메인으로 두 단계 복귀, 클릭음 두 번)를 `InputManager`가 프레임당 한 번만 통과시키도록 고쳤다.
-- 2026-11-15 해상도: 세 씬의 CanvasScaler는 Scale With Screen Size·**Expand**다. 기준 해상도는 씬마다 그대로다(Main 1920×1080, QuantumPlay·MapEditor 1600×900). Expand는 어느 화면비에서도 기준 영역 전체를 보이므로, 16:9에서는 예전과 같고 16:10·21:9에서는 남는 공간만 생긴다. 새 화면은 가장자리 요소를 해당 모서리에 앵커한다.
+- 온라인에서 맵을 다시 확정하면 준비 초기화 이유를 방장과 게스트에게 표시한다. 대기실 하단은 현재 조작 모드와 메뉴 키를 안내한다. QuantumPlay HUD는 로컬 참가자에게 운반·탈출·도착 상황에 맞는 조작만 표시하며, 장치별 바인딩과 오프라인 참가 슬롯을 반영한다.
 
-- 친구 초대 버튼에 [Codex 생성 PNG](../Assets/02_Sprites/Generated/Codex/Resources/CodexUI/codex_invite_button.png)를 적용한다. 슬라임 아이콘 오른쪽에 Unity 텍스트로 라벨을 표시한다.
+- Main의 `오프라인`과 게임 복귀는 전용 `offline-setup`을 연다. Main의 `온라인`은 `online-entry`를 열고, 방 생성·참가 성공이나 Steam 로비 초대 수락 시 `online-lobby`로 이동한다. [이관 기준](UI_PLAY_REDESIGN.md).
+- `OnlineLobbyScreen` 하단에 준비·코드 복사·나가기와 조작 전환을 표시한다. 방장에게 맵 선택·시작을, Steam 로비에는 친구 초대를 표시한다. 오른쪽 위에 맵 지형을, 슬라임 위에 참가자 이름·준비 상태를 표시한다. 메뉴 키나 버튼으로 UI를 조작하는 동안 캐릭터 입력을 멈춘다. 캐릭터로 돌아오면 모든 입력이 중립으로 돌아온 뒤 재개한다. 평상시 나가기는 확인 창을 열고, 시작 중에는 시작 취소를 제공한다.
+- 온라인 입장의 `방 코드로 참가`는 붙여넣기·참가·취소를 지원하는 `JoinCodeDialog`를 연다. 연결 중에는 배경과 중복 제출을 막는다. 실패하면 입력한 코드를 보존해 다시 시도할 수 있다. 개발 빌드는 실행 옵션 없이 온라인 화면에 `개발 온라인 플레이`를 표시한다. 방을 만들고 준비 로비의 `코드 복사`로 공유하거나, 친구가 준 `DEV-ASIA-` 코드를 입력해 참가한다.
+- 도트 프레임 공통 프리팹은 `Assets/03_Prefabs/UI/Common`에 있다. `PixelButton`(짙은 청록 보조 프레임, 크림색 라벨)과 그 Variant `PixelButton Primary`(연두 주 프레임, 짙은 청록 라벨)·`PixelButton Back`(뒤로 아이콘), `PixelCodeField`(코드 입력란)다. `PixelButton` 컴포넌트는 라벨을 프레임 테두리 안쪽(가로 24·세로 14)으로 늘리고, `SetIcon`·`SetLabelInsets`·`SetFontRange`로 아이콘과 라벨 여백·크기 범위를 바꾼다. `PixelPanel`(크림색 도트 패널 + 짙은 청록 제목)은 설정 트리 6개 화면의 바탕이다. Main 메뉴·설정 트리·Quantum 준비·온라인·로비 버튼과 입력란, QuantumPlay의 `플레이 종료` 버튼, MapEditor HUD([맵 에디터](MAP_EDITOR.md))가 이 프리팹을 쓴다. `SetHighlighted`는 `highlightFrame`(연두 주 프레임)으로 선택 상태를 표시한다.
+- 2026-11-24 전체 플레이어 UI 시각 통일·에셋 정리: Main 씬 Hierarchy를 영문 역할명(`Title Logo`, `MainMenuScreen`, `SettingsScreen`, `GraphicsAndAudioScreen`, `PlayerColorScreen`, `KeyBindingScreen`, `KeyboardBindingScreen`, `GamepadBindingScreen`)으로 정리하고, 설정 6개 패널을 Center 고정 `1400×960` + 4px 헤더 구분선으로 통일했다(`GraphicsAndAudioScreen` 행 여백·`Back Button` 중앙 앵커 수정 포함). `MainMenuScreen` 좌우 배경 발판은 비율 앵커로 전환하고 정적 `Offline Button`·`Map Editor Button`을 배치했다.
+- `OnlineEntryScreen`(`1060×700`), `JoinCodeDialog`(`940×520`), `LeaveRoomDialog`(`780×396`), `OnlineLobbyScreen`(상단 `Room Header Plate`·우상단 4px 청록 테두리·하단 `Lobby Footer Bar`), `QuantumPlay`(`HudStatusPanel`·`HudMapTitle`·`·` 구분자·`Exit Play Button`·`ResultBanner`), `MapEditor`(상단·하단 76px·좌우 208px 슬림화, 팝업 통일)를 일관된 팔레트·여백·오류 색으로 정리했다. `PixelButton Primary` 비활성 색 대비를 보강했고 GUID를 보존해 4개 에셋(`KeyBindingRow.prefab`, `MapEditorLoadRow.prefab`, `MapEditorPaletteButton.prefab`, `ButtonSelectController.cs`)을 이동·개명했다.
+- 2026-11-15~11-24 해상도·포커스·입력 공통 기준: 세 씬 CanvasScaler는 Scale With Screen Size·Expand(Main 1920×1080, QuantumPlay·MapEditor 1600×900)다. `SelectionFocusIndicator` + `PixelFocusIndicator`로 탐색 모드 바깥 링·화살표를 표시하고, `InputManager`는 `Cancel`/`Submit` 프레임당 1회 처리와 `UIInputModeController`(포인터/탐색 전환)를 담당한다. 단조 SDF의 `·` 폴백으로 `LiberationSans SDF`를 등록했다. [스타일 기준](UI_STYLE.md).
 
-- Main의 온라인 준비 화면에 방 만들기와 코드 입력을 따로 둔다. 새 방은 Steam Quantum 로비를 사용한다. 코드 입력은 숫자 8자리 Steam Quantum 로비 코드와 이전 친구 방 코드를 지원하고, 실패 시 입력을 유지한다. 로비에는 코드 복사, 친구 초대, 최대 4개 참가자 슬롯, 확정 맵과 준비 상태가 표시된다. 방장에게만 공식·저장 맵 선택과 시작을 표시하며, 시작 조건이 부족하면 하단에 이유를 표시한다. 복귀 때 기존 로비를 다시 표시하고, 방이 없어졌으면 온라인 진입 화면에 사유를 표시한다.
-- 2026-11-14 온라인 UI는 타이틀 로고/메뉴를 숨기고 게임 배경 위 불투명 도트 패널로 교체한다. 방 만들기, 코드 입력·참가, 뒤로에 각 PNG 프레임과 아이콘을 연결하고 온라인 진입↔로비 콘텐츠는 짧은 페이드로 전환한다. 온라인 화면 첫 포커스는 방 만들기(코드로 진입할 때는 입력란), 뒤로 돌아갈 때는 오프라인에서 선택한 버튼을 복원한다. 기존 입력 상태·네트워크 콜백은 유지한다.
-- 2026-11-15 준비 화면 가독성: 맵 버튼 7개는 4열 격자(290×64)에 한 줄 라벨로 둔다. 제목은 짙은 청록이며, 온라인에서 돌아오면 제목 위치를 오프라인 값으로 되돌린다. 버튼 라벨의 나열은 `/`를 쓴다(데이터 표시 이름의 `·`는 폴백 글꼴로 표시된다).
-- 오프라인 준비 화면은 사용례 6종과 공식 시험 맵 8종을 제공한다. 저장 맵 버튼은 저장 목록을 순환하고 검증 실패를 상태 영역에 표시한다. 플레이 화면의 체크포인트/구간 표지와 소환 버튼/남은 초는 프레임 상태를 표시한다. [콘텐츠·검증](QUANTUM_MIGRATION.md).
-- Quantum 제품15 준비 화면에서 참가 인원과 키보드 최대 두 슬롯·게임패드 배정을 확인한다. 최소 인원 또는 오프라인 장치 수가 부족하면 시작을 차단한다. 키보드 1P와 패드는 기존 `bindings` 저장값을 적용한다.
+- 에디터와 개발 빌드의 방 만들기·참가는 개발 Photon 로비와 `DEV-ASIA-` 코드를 사용한다. 일반 빌드는 Steam Quantum 로비와 숫자 8자리 코드·이전 친구 방 코드를 지원한다. 대기실 메뉴에 코드 복사와 Steam 친구 초대가 있다. 시작 조건이 부족하면 하단에 이유를 표시한다. 방이 유지되면 대기실로 복귀하며, 방이 사라지면 온라인 진입 화면에 사유를 표시한다.
+- 온라인 입장은 타이틀 로고/메뉴를 숨기고 도트 패널을 표시한다. 온라인 입장의 첫 포커스는 방 만들기다. 코드 창을 열면 입력란으로, 취소하면 코드 창을 연 버튼으로 포커스가 돌아간다.
+- 오프라인 준비와 온라인 방장은 `맵 선택`에서 공통 모달을 열고 공식·저장 맵을 직접 고른다. 지형 미리보기와 검증 사유를 표시하고, 취소 시 확정 맵·로비 준비를 유지하며 호출 버튼으로 포커스를 복원한다. 사용례 6종과 공식 시험 맵 8종은 에디터 회귀 검사에서 선택한다. [콘텐츠·검증](QUANTUM_MIGRATION.md).
+- 오프라인 준비에서 참가 슬롯을 1~4명까지 추가·제거하고, 키보드 최대 두 개 키맵과 게임패드를 슬롯별로 배정한다. 맵이나 인원·장치 조건이 부족하면 시작을 차단하고 이유를 표시한다. 연결 순서가 바뀌어도 배정된 패드는 같은 슬롯을 유지한다.
 - `InputManager`가 공통 `UIInputModeController`를 생성한다. 마우스 이동(3px 누적)·클릭·휠은 포인터 모드, 기존 Move/Navigate·Submit·Cancel·Menu 액션은 탐색 모드로 전환한다(방향 입력 임계값 0.5). 포인터 모드는 버튼 포커스를 해제하고 텍스트 입력 포커스는 유지하며, 탐색 모드는 커서와 uGUI 포인터 판정을 쉬고 마지막 유효 선택을 복원한다. 화면 기본 선택과 `ButtonSelectController` 자동 복원도 모드를 따른다. 확정 맵·열린 탭의 표시는 변경하지 않는다.
 - 키 설정은 높이 100의 2열 목록이다. 행 이름(동작)은 한국어 단조, 입력값(키 이름)은 기호를 포함한 CC0 Kenney Mini 도트 글꼴이며 둘 다 짙은 청록색을 쓴다. 옅은 배경 위 입력 버튼은 기존 StageControlFrame의 하늘색 프레임이며 호버·선택 시 연두색으로 바뀐다. 스크롤바는 각진 청록 손잡이·옅은 트랙을 쓴다. 한 줄 표시·자동 크기 조절을 유지하며 이동 위/아래/왼쪽/오른쪽, 확인, 뒤로, 들기/던지기, 점프, 이전/다음 카메라, 달리기, 리스폰, 메뉴로 표시한다. 저장값은 바인딩 ID로 행을 찾고, 그룹이 비어 있는 게임패드 Respawn/Menu도 장치 경로로 분류한다.
-- 타이틀 메뉴는 시작 → 설정 → 맵 에디터 → 종료 순서로 화면 배치와 `ButtonSelectController` 선택 목록을 맞춘다. 런타임 생성되는 Map Editor도 Exit 바로 앞에 배치한다.
-- Main Start는 `quantum-prepare`로 전환해 지원6종 맵과 `공식 스테이지 선택`(공식 목록을 누를 때마다 차례로 고름, 7번째 버튼) 선택 → 오프라인 최대 4인 → QuantumPlay → 완료/메뉴 종료 → Main·재진입을 실행한다. 준비 화면은 `ScreenNavigator`·기존 취소 입력을 사용하며 Mirror 방 플레이어/서버 상태가 필요 없다. 미지원 콘텐츠 위치·원인과 출시 설정 미완료를 실패 UI로 표시하고 취소·재시도를 지원한다. MapEditor 진입점을 유지한다.
+- 타이틀 메뉴는 온라인 → 오프라인 → 설정 → 맵 에디터 → 종료 순서로 배치와 `ButtonSelectController` 선택 목록을 맞춘다.
+- Main의 `오프라인`은 맵 선택 → 최대 4인 → QuantumPlay → 완료/메뉴 종료 → 오프라인 준비로 복귀한다. 맵을 선택하기 전에는 시작 버튼을 비활성화한다. 복귀한 준비 화면 또는 `온라인`으로 열린 입장에서 뒤로 가면 Main 메뉴로 돌아간다. 준비 화면은 기존 취소 입력을 사용하며 미지원 콘텐츠 위치·원인과 출시 설정 실패를 표시한다.
 - 2026-11-15 Mirror 제거로 모드 선택·호스트·공개 로비·비공개 참가 화면, Quantum 준비 화면의 `기존 Steam 게임 (Mirror)` 버튼, GameRoom 스테이지 선택 UI(`StageMapTabs`·`MapChoiceFeedback`·`StageCustomMapItem`·`StageLoadFailureNotice`)를 지웠다.
 - `Assets/01_Scripts/UI Scripts/Rebuild`에 공통 화면·내비게이션과 Main, Settings, KeyBinding, Quantum 준비 전용 화면이 있다.
-- `Main.unity`의 `MainUIManager` 오브젝트에 새 내비게이터가 연결되어 있다.
-- `Main.unity`의 화면 전환은 전부 `ScreenNavigator` 한 곳을 지난다. `UIScreen` 8개(`main-menu`, `settings`, `settings-graphics-audio`, `settings-color`, `key-binding`, `key-binding-keyboard`, `key-binding-gamepad`, `quantum-prepare`)가 `ScreenNavigator.screens`에 명시적으로 등록되어 있고, 화면을 여닫는 버튼은 모두 `ScreenNavigationButton` 14개다.
+- `Main.unity`의 `MainUIManager`에 내비게이터가 연결되어 있다. 온라인 입장·대기실은 화면 프리팹, 코드 참가·대기실 나가기는 Modals 프리팹이다. `QuantumWaitingRoomView`는 고정된 대기실 배경·맵 패널과 Quantum 예측 프레임으로 갱신하는 슬라임 표시를 담당한다.
+- `Main.unity`의 화면 전환은 `ScreenNavigator`가 담당한다. `offline-setup`과 `online-entry`를 포함한 `UIScreen` 10개가 씬에 등록되어 있다.
 - 설정 트리의 창 6개는 모두 같은 내비게이터의 화면이다. 설정 루트는 `SettingsScreen`, 키 바인딩 단계는 `KeyBindingScreen`, 하위 창 4개는 공통 `NavigableScreen`을 쓴다.
 - `NavigableScreen`은 `InputManager.OnCancelEvent`를 받아 보이는 화면에서만 `OnCancel()`을 호출하고, 기본 구현은 `ScreenNavigator.Back()`이다.
 - 코드에서 `AddListener`로 연결하는 버튼(Host의 Room Type·Create·Cancel, 공개 로비의 Refresh·Back, 비공개 참가의 Join·Back)은 Inspector `onClick`을 비워 둔다. 둘 다 있으면 한 번 클릭에 두 번 실행된다.
@@ -60,23 +61,21 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 검증
 
+- 2026-11-26 UX 개선: 지정 SDK 런타임·에디터 빌드 오류 0, Unity Edit Mode 102개 통과. 새 Main Play에서 오프라인 제품 검사와 슬롯별 고정·재설정 키 안내 검사를 통과했다. 개발 Photon 로비에서 메뉴 키로 조작 모드 전환, 준비 초기화 안내의 게스트 전파와 방장 UI 표시, 저장 맵 플레이·복귀를 확인했다. 실제 패드·출시 Steam·해상도별 가독성은 미실행이다.
+
+- 2026-11-24 전체 플레이어 UI 개선: 지정 SDK(`6000.6.3f1`) `Assembly-CSharp.csproj`·`Assembly-CSharp-Editor.csproj` 빌드 오류 0, Unity 재컴파일 오류 0. 새 Main Play에서 `QuantumProductChecks.RunOffline`(Unity 오류 0), `QuantumLobbyChecks.Run`(10/10 PASS), `QuantumLobbyChecks.RunDevelopment`(PASS)을 모두 통과했다. 5개 해상도(`1280×720`·`1600×900`·`1920×1080`·`1680×1050`·`2560×1080`)에서 실제 버튼 순회·TMP overflow 0·모달 닫힘 후 호출 버튼 포커스 복원을 확인하고 `Temp/UiPolishCaptures/`에 캡처했다. 실계정 Steam·별도 PC·실물 패드·배포 빌드는 미실행이며 S6 통합 검증은 별도 대기다.
+- 2026-11-24 S1~S5 단계별 검증(오프라인 준비·공통 맵 선택·온라인 입장·대기실 프리팹, 5해상도 및 모의 Steam/실제 개발 Photon) 완료. [세부 검증](UI_PLAY_REDESIGN.md#검증).
+- 2026-11-20 에디터에서 개발 Photon 방을 만들고 방장 단독 이동·점프 중 화면 갱신 1,893프레임을 기록했다(중앙값 16.6ms, 최대 49.5ms). CPU에서 26ms 이상 걸린 표본 65개 모두에서 Profiler 창 갱신이 가장 오래 걸린 작업이었다. 측정 중 Profiler를 켰으므로 사용자 최초 증상의 원인은 미확정이다. 새 Main Play 오프라인 제품 검사를 통과했다.
+- 2026-11-18 이름의 벽 추종·동일 높이 간격과 새 Play 오프라인·Photon 회귀를 통과했다. 60/120fps 대기실 이동 각 1,500프레임에서 SDK 보간 좌표와 표시 좌표가 일치했다. Windows 개발·일반 빌드 오류 0. 최초의 간헐적 큰 지연 원인은 미확정이다. [측정·검증 범위](Notes/2026-11-18-waiting-room-rendering.md).
+- 2026-11-18 새 Main Play에서 `RunOffline` 통과 후 실제 개발 Photon 4연결로 전체 화면 대기실의 캐릭터·이름·준비 문구와 오른쪽 위 지형 패널을 확인했다. Windows 두 실행 파일의 기본 코드 참가·준비·공식 맵·복귀, 별도 실행의 맵 에디터 진입·Main 복귀를 확인했다. `QuantumLobbyChecks.RunDevelopment`는 실제 Input System Escape 누름/뗌으로 메뉴 진입/복귀와 캐릭터 입력·UI 확인 분리를 검사한다. [온라인 검증](QUANTUM_MIGRATION.md#검증).
 - 2026-11-15 해상도 일관성: 지정 SDK 빌드·Unity 재컴파일 오류 0건, 새 Play 첫 Main `RunOffline` 통과(2회). 게임 뷰를 1280×720·1680×1050(16:10)·2560×1080(21:9)·1920×1080으로 바꿔 메인·설정·키 설정(목록)·준비·온라인·MapEditor(불러오기 포함)·QuantumPlay HUD를 `Temp/ResCaptures`에 캡처했다. 잘림은 없었다. MapEditor에서 `맵 관리`·하단 상태 문구가 패널 장식에 닿고 테스트 안내가 21:9에서 가운데로 몰리던 것은 고쳤다. 남은 점: 1280×720에서 MapEditor 17~18 단위 글자가 11~12px로 작다. 준비 화면 4줄 안내의 끝줄이 가운데 버튼 포커스 링에 닿는다. 16:10에서 QuantumPlay 월드 카메라가 맵 오른쪽을 자른다(UI 아님). 실제 창 크기 변경·전체 화면 빌드는 미실행이다.
 - 2026-11-15 포커스 표시·키 설정 한국어·`·` 폴백: 지정 SDK 빌드·Unity 재컴파일·Console 오류 0건. 수정마다 새 Play 첫 Main `RunOffline` 통과(Unity 오류 0). Input System 키 이벤트(방향키·Enter·Esc)만으로 메인→설정→그래픽/사운드·플레이어 색·키 설정(키보드·게임패드 목록)→뒤로→메인, 준비(격자·공식 스테이지)→온라인 진입(방 만들기·코드 입력란)→뒤로→Main `맵 에디터`를 돌며 1920×1080을 `Temp/FocusCaptures`에 캡처했다. 모든 선택 항목에서 링이 켜지고 포인터 모드 0, Esc 한 번에 한 단계 복귀, `이동 발판·트랩 시험`의 `·`가 LiberationSans 글리프로 보임을 확인했다. MapEditor HUD 탐색은 같은 날 추가했다([MAP_EDITOR.md](MAP_EDITOR.md) 검증). 실제 패드·다른 해상도는 미실행이다.
 - 2026-11-15 Main·설정 통일: Unity 재컴파일·Console 오류 0건, 새 Play 첫 Main에서 `RunOffline` 통과. 메인·설정 6개 화면을 1600×900으로 캡처했다. 실제 버튼 콜백으로 메인→설정→각 하위 창→뒤로→메인을 왕복했고 보이는 화면 TMP overflow 0건, 초기화 버튼의 `KeyRebindingManager.ResetBindings` 연결이 유지됨을 확인했다. 패드 포커스 표시와 다른 해상도는 보지 않았다.
-
 - 2026-11-15 공통 프리팹 교체: 지정 SDK 빌드·Unity 재컴파일 오류 0건. 새 Play 첫 Main에서 `QuantumProductChecks.RunOffline` 통과(Unity 오류 0). 준비·온라인 화면 캡처는 교체 전과 같고 TMP overflow 0건, 코드 입력 시 참가 버튼 활성/비활성, QuantumPlay `플레이 종료` 클릭 후 Main 복귀를 확인했다. 로비 화면과 실제 패드 포커스 표시는 확인하지 않았다.
-
 - 2026-11-15 준비 화면 가독성: 지정 SDK 빌드와 Unity 재컴파일 오류 0건. 1600×900 게임 뷰에서 오프라인 준비·온라인 진입을 캡처했고, 온라인→오프라인 왕복 후 TMP overflow 0건, 공식 스테이지 8종 라벨 모두 overflow 없음(자동 크기 21~28)을 확인했다. 포커스 상태 표시, 로비 화면, 다른 해상도는 확인하지 않았다.
-
-- Unity 플레이 모드에서 온라인 진입 버튼, 도트 프레임과 초대 이미지 연결, 잘못된 코드 안내와 입력 유지, 1280×720 온라인 진입 화면의 글자 대비를 확인했다.
-
-- 친구 초대 PNG의 투명 배경과 Unity 에셋 임포트, 스크립트 재컴파일을 확인했다. 실제 로비에서 버튼 아트와 라벨의 시각 검증은 남아 있다.
-
 - 2026-11-14 지정 SDK 빌드와 Unity 재컴파일 오류 0건. Main 제품 검사에서 잘못된 코드 안내·입력 유지·오프라인 복귀를 확인했다. 모의 Steam 로비와 개발 Photon 두 연결에서 시작 차단·공식 맵·커스텀 맵 공유·로비 복귀를 통과했다. 출시 Steam 앱의 코드 검색·초대, 실제 패드 조작과 해상도별 시각 검증은 미실행이다.
 - 2026-11-14 Main 온라인 UI 빌드 오류 0건, Unity Console 오류 0건. 온라인 진입의 1920×1080 게임 뷰와 로비 레이아웃 미리보기를 캡처했다. 잘못된 코드 `1234` 제출 시 입력값 유지와 8자리 안내를 확인했다. 탐색 모드에서 온라인 첫 포커스가 방 만들기, 뒤로 후 오프라인 포커스가 온라인 시작으로 복귀하는 것을 EventSystem에서 확인했다. 로비 캡처는 Steam 세션 없이 예시 방 코드·참가자 문구를 적용한 UI 미리보기이며, 실제 방 생성·Steam 초대·코드 참가·시작 및 실제 패드 입력은 실행하지 않았다.
-
 - 새 Play에서 `RunOffline`을 먼저 통과했다. 모의 Steam 로비와 실제 개발 Photon 두 연결에서 QuantumPlay 메뉴 복귀, 같은 로비 준비 초기화, 로비 소멸 시 Main 안내를 확인했다. Steam 오버레이 초대와 실제 마우스·패드 조작은 미실행이다.
-
 - `RunOffline`의 Main 왕복과 저장 맵 선택·실패·재선택을 확인했다. Steam 오버레이에서의 초대 조작은 미실행이다. [저장 맵 검증](CUSTOM_MAP_NETWORK.md#검증).
 
 - 제품15에서 가상 입력 장치로 키 설정 호환·패드 재배정을 확인하고, 실제 버튼 콜백으로 4인 참가·최소 인원 차단·완료·복귀·재진입·종료와 구독 정리를 확인했다. [실행 범위](Notes/2026-11-09-quantum-multiplayer.md).
@@ -84,7 +83,7 @@ SettingsScreen.OnShow 또는 OnHide
 - Quantum 제품13: Main에서 컨베이어 벨트 시험 선택, 전원 완료 후 복귀, 재진입과 메뉴 종료, 러너·입력 구독0을 확인했다. [검증 범위](QUANTUM_MIGRATION.md#검증).
 - Quantum 제품12: Main에서 스위치·문 시험 선택, 전원 완료 후 복귀, 재진입과 메뉴 종료, 러너·입력 구독0을 확인했다. [검증 범위](QUANTUM_MIGRATION.md#검증).
 - Quantum 제품11: 실제 버튼 콜백으로 이동 발판·트랩 시험 선택, 전원 완료 문구와 Main 복귀, 재진입 후 메뉴 종료, 러너·입력 구독0을 확인했다. [실행 범위](Notes/2026-11-09-quantum-motion.md).
-- Quantum 제품7: 준비 화면 7개 버튼(당시 182 간격 한 줄, 현재 4열 격자)·TMP overflow0, 공식 스테이지 선택→플레이/완료/재진입/메뉴 종료를 실제 Button 콜백으로 확인했다. 픽셀 클릭·게임패드 탐색은 미확인이다. [기록](Notes/2026-11-08-quantum-official-stage.md).
+- Quantum 제품7: 당시 준비 화면의 7개 버튼에서 TMP overflow 0과 공식 시험 스테이지 선택→플레이/완료/재진입/메뉴 종료를 실제 Button 콜백으로 확인했다. 픽셀 클릭·게임패드 탐색은 미확인이다. [기록](Notes/2026-11-08-quantum-official-stage.md).
 - Quantum 제품5: Main 지원 맵5종·장치 플레이/완료/재진입·취소/실패/중복/씬왕복·잔존과 TMP overflow0을 확인했다. [공통 검증](QUANTUM_MIGRATION.md#검증), [실행·캡처 기록](Notes/2026-11-08-quantum-devices.md).
 - 2026-10월 Mirror UI: 화면/설정 트리 왕복·단일 버튼 콜백·포인터/탐색 전환·스크롤·선택 표시·설정 저장/복원·정수 저장값 마이그레이션을 검사했다. 당시 수치/입력 주입/실패 재현은 [과거 상세 검증](Notes/2026-11-08-documentation-reference-history.md)에 보존한다.
 - 사용자 Windows 빌드·Steam 로비/패드 실조작 확인은 당시 Mirror 경로의 결과다. Quantum 게임패드/키 재설정과 실제 다인 플레이 검증으로 간주하지 않는다.
@@ -96,5 +95,6 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 다음 작업
 
-- 실제 패드로 포커스 링·화살표, B 한 번 뒤로, 설정 값 행 좌우 조작, 맵 에디터 HUD 세 구역 이동·팝업을 확인한다. 뒤로 돌아오면 상위 화면 선택이 첫 항목으로 초기화된다. 탐색 모드로 바뀌는 첫 방향 입력이 선택 복원과 한 칸 이동을 함께 해 두 번째 항목에서 시작한다(맵 에디터: 배치→지우개).
-- 출시 앱에서 새 플레이어가 Steam 초대와 방 코드로 설명 없이 참가·준비할 수 있는지 확인한다. 방장에게 보이는 시작 조건, 커스텀 맵 수신·실패, 로비 복귀 후 실제 패드 포커스와 창 크기별 글자 잘림을 함께 검증한다.
+- [S6 통합·정리](UI_PLAY_REDESIGN.md#세션별-구현-순서)(대기)에서 이번 전체 UI 변경분의 Inspector 참조, 단일 클릭 콜백, `KeyBindingScreen` 뒤로 버튼 이름·잔존 호환 경로, `MapEditor` 하단 `StatusBar` 9-slice 코너 여백을 최종 점검한다.
+- 실제 패드로 포커스 링·화살표, B 한 번 뒤로, 설정 값 행 좌우 조작, 맵 에디터 HUD 세 구역 이동·팝업을 확인한다.
+- 별도 PC와 출시 Steam 앱에서 Steam 초대·코드 참가, 커스텀 맵 수신·실패 뒤 복귀와 창 크기 변경 가독성을 검증한다.

@@ -10,7 +10,7 @@
 
 ## 현재 상태
 
-- 제품15/ff-product-15. Main 사용례6종과 공식 시험8종(`official-test`, `official-slope-test`, `official-hazard-test`, `official-launcher-test`, `official-motion-test`, `official-switch-test`, `official-conveyor-test`, `official-cannon-test`)이 있다. 공식 작성기의 FP 변환과 스위치/문·수동 전환·컨베이어·대포의 제품 경로는 [현재 범위](QUANTUM_MIGRATION.md#현재-상태)를 따른다.
+- 제품15/ff-product-15. 사용례 6종과 공식 시험 맵 8종은 에디터 회귀 검사에 사용한다. 플레이어는 저장 맵과 등록된 출시용 공식 맵을 선택한다. 공식 작성기의 FP 변환과 스위치/문·수동 전환·컨베이어·대포의 제품 경로는 [현재 범위](QUANTUM_MIGRATION.md#현재-상태)를 따른다.
 - 2026-11-15 Mirror·NGO를 제거했다. 제품 경로는 Quantum뿐이다. Steam 로비는 Main 씬 오브젝트가 일찍 만드는 `SteamLobbyService`가 소유하고 Quantum 로비 준비 화면으로만 연결한다. 팔레트는 `QuantumMapEditorPalette` 하나다. [제거 기록](Notes/2026-11-15-mirror-removal-baseline.md). Quantum 제품은 맵별 최소 인원과 최대 4인, 시작점 부족 시 옆 칸 생성, 입력 장치 배정과 프레임 기반 연출을 지원한다.
 - Quantum 준비 화면은 저장 맵 선택과 출시 Steam 인증을 거치는 Photon 친구 방의 Steam 오버레이 초대·코드 참가를 지원한다. [콘텐츠 검증과 전송](CUSTOM_MAP_NETWORK.md#현재-상태).
 - MapEditor HUD는 미저장 편집본을 QuantumPlay 오프라인 1인 세션으로 실행한다. 지원 범위와 실제 실행 결과는 [맵 에디터 문서](MAP_EDITOR.md#검증)를 따른다.
@@ -41,7 +41,9 @@
 
 ## 다음 작업
 
-출시 Steam 앱·Photon 공급자를 설정하고 실계정 로비 왕복(초대·코드 참가·`+connect_lobby`)을 확인한다. 공식 스테이지 등록과 UI 선별 프리팹화(순서 9)는 별도로 이어간다.
+[준비 UI 재설계](UI_PLAY_REDESIGN.md)는 S5 온라인 대기실까지 연결했다. 다음 작업은 Gemini에서 메인부터 대기실까지 플레이어 UI의 디자인과 프리팹·파일명·Hierarchy를 정리하는 것이다. 적용 후 S6에서 실제 진입·복귀, 참조, 입력, 해상도를 검증한다.
+
+두 Windows PC에서 같은 Development Build의 Main `시작`에서 방 코드 참가, 공식 맵 플레이·복귀, 미보유 저장 맵 전송·재시작을 확인한다. Steam App ID 발급 후에는 출시 전 테스트 권한을 부여해 실계정 로비 왕복(초대·코드 참가·`+connect_lobby`)과 Photon 티켓 인증을 확인한다. 공식 스테이지 등록과 UI 선별 프리팹화(순서 9)는 병행한다.
 - `QuantumProductChecks.RunOffline`은 새 플레이 세션에서 다른 Main 검사보다 먼저 돌린다.
 
 ### UI 통일·UX 착수 순서 (2026-11-15 사용자 결정)
