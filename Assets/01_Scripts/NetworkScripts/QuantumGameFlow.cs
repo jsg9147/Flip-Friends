@@ -885,13 +885,33 @@ namespace FlipFriends.Network
             }
         }
 
+        internal bool CanRetryStage => State == QuantumGameState.Playing && Session != null &&
+            (Lobby?.IsOwner ?? (Session.Client == null));
+
+        internal async Task RetryStageAsync()
+        {
+            if (!CanRetryStage) return;
+            if (Lobby != null)
+            {
+                await Lobby.RetryAsync();
+                return;
+            }
+
+            string editorScene = editorReturnScene;
+            var editorContent = editorScene != null ? Content : null;
+            await (returning = ReturnCoreAsync("스테이지를 다시 시작합니다.", preserveSavedSelection: true));
+            if (isDestroyed || State != QuantumGameState.Ready) return;
+            if (editorContent != null) await StartEditorTestAsync(editorContent, editorScene);
+            else await StartAsync(false);
+        }
+
         public Task ReturnAsync(string message) => Lobby != null ? Lobby.ReturnAsync(message) : ReturnFromLobbyAsync(message);
 
         internal Task ReturnFromLobbyAsync(string message) => State == QuantumGameState.Stopping
             ? returning ?? Task.CompletedTask
             : returning = ReturnCoreAsync(message);
 
-        private async Task ReturnCoreAsync(string message)
+        private async Task ReturnCoreAsync(string message, bool preserveSavedSelection = false)
         {
             bool playedGame = State == QuantumGameState.Playing && Session != null;
             bool playedOnline = playedGame && Session.Client != null;
@@ -918,7 +938,7 @@ namespace FlipFriends.Network
                 await SceneManager.LoadSceneAsync("Main");
                 isSceneTransition = false;
             }
-            ClearSavedSelection();
+            if (!preserveSavedSelection) ClearSavedSelection();
             SetState(QuantumGameState.Ready, message);
             if (Lobby != null || playedOnline) RequestOnlineScreen();
             else if (playedGame && !isEditorTest && SceneManager.GetActiveScene().name == "Main")

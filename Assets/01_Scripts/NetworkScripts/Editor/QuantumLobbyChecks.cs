@@ -81,8 +81,8 @@ public static class QuantumLobbyChecks
             guest.Mismatch = false;
             evidence.Add("Photon 실제: 공식 콘텐츠 불일치 뒤 복구");
 
-            await RoundTrip(host, visitor, flow, guest, () => store.Joinable);
-            evidence.Add("Photon 실제: 공식 맵 두 연결·QuantumPlay·메뉴 복귀·정리");
+            await RoundTrip(host, visitor, flow, guest, () => store.Joinable, verifyRetry: true);
+            evidence.Add("Photon 실제: 공식 맵 두 연결·방장 재시작·QuantumPlay·메뉴 복귀·정리");
             host.Select("saved:" + snapshot.ContentHash, data.mapName, snapshot);
             await RoundTrip(host, visitor, flow, guest, () => store.Joinable);
             evidence.Add("Photon 실제: 저장 맵 미보유 게스트 전송·두 연결·복귀·정리");
@@ -480,7 +480,7 @@ public static class QuantumLobbyChecks
     }
 
     private static async Task RoundTrip(QuantumLobby host, QuantumLobby visitor, QuantumGameFlow flow, GuestGame guest,
-        Func<bool> isJoinable, bool waitForReadySync = false)
+        Func<bool> isJoinable, bool waitForReadySync = false, bool verifyRetry = false)
     {
         visitor.Tick();
         host.ToggleReady();
@@ -494,6 +494,21 @@ public static class QuantumLobbyChecks
             return flow.State == QuantumGameState.Playing && guest.State == QuantumGameState.Playing;
         }, "두 연결 Quantum 시작");
         var sessions = new[] { flow.Session, guest.Session };
+        if (verifyRetry)
+        {
+            await visitor.RetryAsync();
+            Require(flow.Session == sessions[0] && guest.Session == sessions[1], "게스트 재시작 거부");
+            await flow.RetryStageAsync();
+            await WaitUntil(() =>
+            {
+                visitor.Tick();
+                return flow.State == QuantumGameState.Playing && guest.State == QuantumGameState.Playing &&
+                    flow.Session != sessions[0] && guest.Session != sessions[1];
+            }, "방장 재시작과 양쪽 새 세션");
+            Require(host.IsReady && visitor.IsReady && sessions.All(session => session.Runner == null &&
+                session.Client == null && !session.HasInputSubscription), "재시작 때 기존 세션만 정리하고 준비 유지");
+            sessions = new[] { flow.Session, guest.Session };
+        }
         var clients = sessions.Select(session => session.Client).ToArray();
         Require(SceneManager.GetActiveScene().name == QuantumGameFlow.PlayScene && !isJoinable() &&
             clients.All(client => client.CurrentRoom.PlayerCount == 2 && !client.CurrentRoom.IsOpen), "QuantumPlay·Photon 입장 잠금");

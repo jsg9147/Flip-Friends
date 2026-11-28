@@ -49,6 +49,8 @@
 - Canvas는 Scale With Screen Size·Expand. 기준 해상도는 Main 1920×1080, QuantumPlay·MapEditor 1600×900이라 같은 숫자라도 Main이 1.2배 작게 보인다. 넓은 화면에서 가장자리 요소는 해당 모서리에 앵커하고, `MainMenuScreen` 좌우 발판은 화면 폭 비율(0~22%, 78~100%) 앵커를 쓴다.
 - 프레임 스프라이트는 Sliced. 패널 Sprite Border 48px, 버튼·입력 프레임 16px. 도트 단위는 4px.
 
+- QuantumPlay 상단 HUD는 제목만 표시할 때 높이 48이며, 조작 안내는 줄마다 28을 더한다. 폭은 텍스트에 가로 여백 36을 더하고 160~820으로 제한한다. 완료 배너는 크림 패널 740×288 위에 결과 버튼(248×72)을 놓는다.
+
 ## 선택·포커스 표시
 
 | 상태 | 표시 | 담당 |
@@ -59,6 +61,7 @@
 
 - 포커스 링은 탐색 모드에서만 보인다. 포인터 모드는 `UIInputModeController`가 선택을 비워 링이 사라진다.
 - 링과 화살표는 두 겹(겉 짙은 청록, 안 크림)이고, 바탕과 같은 색 겹은 묻힌다. 그래서 `SelectionFocusIndicator.isOnDarkSurface`로 바탕을 정한다. 꺼짐(기본, 크림 패널)이면 `PixelFocusIndicatorPalette`가 두 색을 맞바꿔 링 가운데·화살표 면이 짙은 청록이 된다. 켜짐은 남색·어두운 HUD 위 버튼만: Main 메뉴 5개, `OnlineLobbyScreen` 하단 7개, `QuantumPlay` `Exit Play Button`.
+- QuantumPlay 완료 배너에서는 크림 패널용 포커스 링을 쓴다. 탐색 모드의 기본 포커스는 `다시 하기`이며, 온라인 게스트는 가운데의 `메뉴`가 기본이다.
 - 새 Selectable에는 `SelectionFocusIndicator`와 `PixelFocusIndicator` 자식을 붙이고 바탕에 맞게 `isOnDarkSurface`를 정한다. 링을 못 붙이는 Selectable(스크롤바, 스테퍼 ◀▶ 같은 보조 버튼)은 Navigation을 None으로 둔다.
 - 값 스테퍼(◀값▶)는 포커스 대상 하나가 화살표까지 감싼다. 화살표 버튼은 그 안쪽 양끝(60×60)에 둔다. 그래픽/사운드와 플레이어 색이 같은 모양이다.
 - 화면을 열면 첫 내용 항목이 포커스를 받는다. 키 설정 목록처럼 행을 런타임에 만들 때는 뒤로 버튼 앞에 끼워 넣는다(`ButtonSelectController.InsertSelectable`).

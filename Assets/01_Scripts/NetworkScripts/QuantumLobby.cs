@@ -208,21 +208,31 @@ namespace FlipFriends.Network
                 flow.ReportLobby("로비 입장을 닫을 수 없습니다.");
                 return;
             }
+            var start = PublishAttempt(state);
+            if (start != null) Begin(start);
+            else ReopenLobby();
+        }
+
+        public async Task RetryAsync()
+        {
+            if (!IsOwner || isReturning || active == null || state?.Attempt != active.Attempt ||
+                flow.State != QuantumGameState.Playing || !active.Members.SequenceEqual(lobby.Members) ||
+                !HasEveryoneReady(active)) return;
+
+            if (PublishAttempt(active) != null)
+                await ReturnAsync("스테이지를 다시 시작합니다.", preserveReadiness: true);
+        }
+
+        private QuantumLobbyState PublishAttempt(QuantumLobbyState previous)
+        {
             var start = new QuantumLobbyState
             {
-                Owner = state.Owner, Epoch = state.Epoch, Map = state.Map, Name = state.Name,
-                Members = state.Members, Attempt = Guid.NewGuid().ToString("N"), Preview = state.Preview
+                Owner = previous.Owner, Epoch = previous.Epoch, Map = previous.Map, Name = previous.Name,
+                Members = previous.Members, Attempt = Guid.NewGuid().ToString("N"), Preview = previous.Preview
             };
-            if (lobby.WriteState(JsonUtility.ToJson(start)))
-            {
-                state = start;
-                Begin(start);
-            }
-            else
-            {
-                ReopenLobby();
-                flow.ReportLobby("로비에 시작 정보를 게시할 수 없습니다.");
-            }
+            if (lobby.WriteState(JsonUtility.ToJson(start))) return state = start;
+            flow.ReportLobby("로비에 시작 정보를 게시할 수 없습니다.");
+            return null;
         }
 
         public void Tick()
@@ -242,7 +252,15 @@ namespace FlipFriends.Network
             if (active != null && !isReturning)
             {
                 if (published?.Attempt != active.Attempt || !active.Members.SequenceEqual(members))
-                    _ = ReturnAsync(published?.Notice ?? "방장 또는 참가자가 바뀌어 세션을 종료했습니다.");
+                {
+                    // 재시도는 새 Photon 방을 쓰되 기존 참가자와 준비 세대를 유지한다.
+                    bool isRetry = published?.HasAttempt == true && published.Owner == active.Owner &&
+                        published.Epoch == active.Epoch && published.Map == active.Map &&
+                        active.Members.SequenceEqual(members) && published.Members.SequenceEqual(members) &&
+                        HasEveryoneReady(published);
+                    _ = isRetry ? ReturnAsync("스테이지를 다시 시작합니다.", preserveReadiness: true)
+                        : ReturnAsync(published?.Notice ?? "방장 또는 참가자가 바뀌어 세션을 종료했습니다.");
+                }
                 else if (!HasEveryoneReady(active))
                     _ = ReturnAsync("참가자가 준비 또는 세션을 종료했습니다.");
                 else if (flow.State != QuantumGameState.Playing && clock() >= deadline)
@@ -313,11 +331,13 @@ namespace FlipFriends.Network
             lobby.Leave();
         }
 
-        public async Task ReturnAsync(string message)
+        public Task ReturnAsync(string message) => ReturnAsync(message, preserveReadiness: false);
+
+        private async Task ReturnAsync(string message, bool preserveReadiness)
         {
             if (isReturning) return;
             isReturning = true;
-            if (!isLeaving) lobby.WriteReady("-");
+            if (!isLeaving && !preserveReadiness) lobby.WriteReady("-");
             try
             {
                 await flow.ReturnFromLobbyAsync(message);
@@ -329,7 +349,7 @@ namespace FlipFriends.Network
                 hasStarted = false;
                 isReturning = false;
                 if (isLeaving) flow.DetachLobby(this);
-                else if (IsOwner) PublishIdle(lobby.Members, flow.Message);
+                else if (IsOwner && !preserveReadiness) PublishIdle(lobby.Members, flow.Message);
                 Notify();
             }
         }

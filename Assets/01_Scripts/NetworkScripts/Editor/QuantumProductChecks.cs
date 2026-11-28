@@ -311,8 +311,14 @@ public static class QuantumProductChecks
         await flow.StartAsync(false);
         Require(first == flow.Session && originalRunner == flow.Session.Runner, "중복 시작 거부");
         first.InputSource = (frame, slot) => FinishInput(first, slot, false);
-        await Wait(() => SceneManager.GetActiveScene().name == "Main" && flow.State == QuantumGameState.Ready, "위 입력·전원 도착·정상 종료", 15000);
-        Require(flow.Message.Contains("전원 도착") && !first.HasInputSubscription && first.Runner == null, "정상 종료 콜백 해제");
+        await Click("Result Retry Button", 15000);
+        await Wait(() => flow.State == QuantumGameState.Playing && flow.Session != first, "완료 뒤 같은 맵 재시작");
+        Require(flow.SelectedMap == 1 && !first.HasInputSubscription && first.Runner == null, "같은 맵 재시작과 이전 세션 정리");
+        var retry = flow.Session;
+        retry.InputSource = (frame, slot) => FinishInput(retry, slot, false);
+        await Click("Result Menu Button", 15000);
+        await Wait(() => SceneManager.GetActiveScene().name == "Main" && flow.State == QuantumGameState.Ready, "완료 메뉴 선택");
+        Require(flow.Message.Contains("전원 도착") && !retry.HasInputSubscription && retry.Runner == null, "정상 종료 콜백 해제");
         await AssertNoResidue();
         RequireOfflineSetup();
         flow.SelectMap(0);
@@ -421,7 +427,8 @@ public static class QuantumProductChecks
             await Wait(() => session.Runner.Game.Frames.Verified.Number >= 1440, "Main 실제 상호작용 입력", 30000);
             evidence.AssertComplete();
             session.InputSource = (tick, slot) => FinishInput(session, slot, false);
-            await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "상자 맵 전원 도착", 20000);
+            await Click("Result Menu Button", 20000);
+            await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "상자 맵 완료 메뉴");
         }
         await AssertNoResidue();
         flow.SelectMap(2); await Click("Start Offline Button");
@@ -449,7 +456,8 @@ public static class QuantumProductChecks
             File.WriteAllText("Logs/QuantumRespawnMainTrace.txt", string.Join("\n", evidence.Trace));
             evidence.AssertComplete();
             session.InputSource = (tick, slot) => QuantumInteractionChecks.FinishInput(session, slot);
-            await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "복귀 맵 전원 도착", 25000);
+            await Click("Result Menu Button", 25000);
+            await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "복귀 맵 완료 메뉴");
         }
         await AssertNoResidue();
         flow.SelectMap(3); await Click("Start Offline Button");
@@ -476,7 +484,8 @@ public static class QuantumProductChecks
             File.WriteAllText("Logs/QuantumDeviceMainTrace.txt", string.Join("\n", evidence.Trace));
             evidence.AssertComplete();
             session.InputSource = (tick, slot) => QuantumDeviceChecks.FinishInput(session, slot);
-            await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "장치 맵 전원 도착", 25000);
+            await Click("Result Menu Button", 25000);
+            await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "장치 맵 완료 메뉴");
         }
         await AssertNoResidue();
         flow.SelectMap(4); await Click("Start Offline Button");
@@ -652,11 +661,11 @@ public static class QuantumProductChecks
     }
 
     // 준비 화면은 화면 전환 중 CanvasGroup으로 입력을 막고 그동안의 클릭을 버린다. 실제로 누를 수 있을 때까지 기다린다.
-    internal static async Task Click(string name)
+    internal static async Task Click(string name, int timeout = 5000)
     {
         Button button = null;
         await Wait(() => (button = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsInactive.Exclude)
-            .SingleOrDefault(x => x.name == name)) != null && button.IsInteractable(), "버튼 활성: " + name);
+            .SingleOrDefault(x => x.name == name)) != null && button.IsInteractable(), "버튼 활성: " + name, timeout);
         button.onClick.Invoke();
     }
 

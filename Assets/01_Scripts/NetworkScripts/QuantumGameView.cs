@@ -36,9 +36,10 @@ namespace FlipFriends.Network
         [SerializeField] private TMP_Text status;
         [SerializeField] private Button returnButton;
         [SerializeField] private TMP_Text mapTitleText;
+        [SerializeField] private RectTransform statusPanel;
         [SerializeField] private GameObject resultBanner;
-        [SerializeField] private TMP_Text resultTitleText;
-        [SerializeField] private TMP_Text resultMessageText;
+        [SerializeField] private Button retryButton;
+        [SerializeField] private Button resultMenuButton;
         private QuantumPlayerViews players;
         private Sprite whiteSprite;
         private QuantumBoxViews boxes;
@@ -46,6 +47,13 @@ namespace FlipFriends.Network
         private QuantumMotionViews motions;
         private QuantumCannonViews cannons;
         private bool isReturning;
+        private bool isResultOpen;
+        private const string CompletionMessage = "전원 도착! 스테이지를 완료했습니다.";
+        private const float StatusMinimumWidth = 160f;
+        private const float StatusMaximumWidth = 820f;
+        private const float StatusHorizontalPadding = 36f;
+        private const float TitleOnlyHeight = 48f;
+        private const float HintLineHeight = 28f;
         private InputManager inputManager;
 
         private void Start()
@@ -91,6 +99,8 @@ namespace FlipFriends.Network
                 var renderer = edge.AddComponent<SpriteRenderer>(); renderer.sprite = whiteSprite; renderer.color = Color.white;
             }
             returnButton.onClick.AddListener(ReturnToMenu);
+            retryButton.onClick.AddListener(Retry);
+            resultMenuButton.onClick.AddListener(ReturnToMenu);
             inputManager = InputManager.instance;
             if (inputManager != null) inputManager.OnMenuEvent += ReturnToMenu;
             if (resultBanner != null) resultBanner.SetActive(false);
@@ -110,8 +120,7 @@ namespace FlipFriends.Network
                 }
             }
             status.text = string.Empty;
-            if (flow.Session?.Client == null)
-                status.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 36f);
+            ResizeStatusPanel();
         }
 
         private void PlayEffects(Frame frame)
@@ -218,7 +227,7 @@ namespace FlipFriends.Network
             if (frame.Predicted != null) devices?.Draw(frame.Predicted);
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);
             if (frame.Predicted != null) cannons?.Draw(frame.Predicted);
-            if (frame.Predicted != null) RefreshPlayHints(session, frame.Predicted);
+            if (frame.Predicted != null && !isResultOpen) RefreshPlayHints(session, frame.Predicted);
             if (frame.Predicted != null && Camera.main != null)
             {
                 var query = frame.Predicted.Filter<Quantum.Transform2D, Quantum.FlipFriendsPlayer>();
@@ -232,10 +241,14 @@ namespace FlipFriends.Network
                     camera.orthographicSize = Mathf.Max(6, (max.x - min.x + 4) / (2 * camera.aspect), (max.y - min.y) / 2 + 4);
                 }
             }
-            if (frame.Verified != null && frame.Verified.FlipFriendsCompletedFrame > 0)
-                Finish("전원 도착! 지원 맵을 완료했습니다.");
-            else if (session.Client != null && (!session.Client.IsConnectedAndReady || session.Client.CurrentRoom?.PlayerCount != session.PlayerCount))
+            if (session.Client != null && (!session.Client.IsConnectedAndReady ||
+                ((!isResultOpen || flow.Lobby == null) && session.Client.CurrentRoom?.PlayerCount != session.PlayerCount)))
+            {
                 Finish("참가자 연결이 종료되어 준비 화면으로 돌아왔습니다. 다시 시작할 수 있습니다.");
+                return;
+            }
+            if (!isResultOpen && frame.Verified != null && frame.Verified.FlipFriendsCompletedFrame > 0)
+                ShowCompletion(flow, session);
         }
 
         private void RefreshPlayHints(QuantumGameSession session, Frame frame)
@@ -304,15 +317,54 @@ namespace FlipFriends.Network
                 count++;
             }
             status.text = hintText.ToString();
+            ResizeStatusPanel();
         }
 
-        public void ReturnToMenu() => Finish("Quantum 플레이를 종료했습니다. 다시 시작할 수 있습니다.");
+        private void ResizeStatusPanel()
+        {
+            bool hasHints = !string.IsNullOrEmpty(status.text);
+            float width = Mathf.Max(mapTitleText.preferredWidth, hasHints ? status.preferredWidth : 0f);
+            statusPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                Mathf.Clamp(width + StatusHorizontalPadding, StatusMinimumWidth, StatusMaximumWidth));
+            float hintHeight = hasHints ? HintLineHeight * (status.text.Contains('\n') ? 2 : 1) : 0f;
+            statusPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, TitleOnlyHeight + hintHeight);
+            status.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, hintHeight);
+        }
+
+        public void ReturnToMenu() => Finish(isResultOpen ? CompletionMessage : "Quantum 플레이를 종료했습니다. 다시 시작할 수 있습니다.");
+
+        private async void Retry()
+        {
+            var flow = QuantumGameFlow.Instance;
+            if (isReturning || !isResultOpen || flow?.CanRetryStage != true) return;
+            isReturning = true;
+            try { await flow.RetryStageAsync(); }
+            catch (Exception error) { Debug.LogException(error, this); }
+            finally { isReturning = false; }
+        }
+
+        private void ShowCompletion(QuantumGameFlow flow, QuantumGameSession session)
+        {
+            isResultOpen = true;
+            session.IsInputEnabled = false;
+            status.text = string.Empty;
+            ResizeStatusPanel();
+            returnButton.gameObject.SetActive(false);
+            bool canRetry = flow.CanRetryStage;
+            retryButton.gameObject.SetActive(canRetry);
+            if (!canRetry)
+            {
+                var menuRect = (RectTransform)resultMenuButton.transform;
+                menuRect.anchoredPosition = new Vector2(0, menuRect.anchoredPosition.y);
+            }
+            resultBanner.SetActive(true);
+            UIInputModeController.RequestSelection((canRetry ? retryButton : resultMenuButton).gameObject);
+        }
 
         private async void Finish(string message)
         {
             if (isReturning) return;
             isReturning = true;
-            ShowResultBanner(message);
             try
             {
                 if (QuantumGameFlow.Instance != null) await QuantumGameFlow.Instance.ReturnAsync(message);
@@ -321,25 +373,12 @@ namespace FlipFriends.Network
             catch (Exception error) { Debug.LogException(error); }
         }
 
-        private void ShowResultBanner(string message)
-        {
-            if (status != null) status.text = string.Empty;
-            if (resultBanner == null) return;
-            resultBanner.SetActive(true);
-            bool isSuccess = !string.IsNullOrEmpty(message) && message.Contains("전원 도착");
-            bool isInterrupted = !string.IsNullOrEmpty(message) && (message.Contains("중단") || message.Contains("종료되어"));
-            if (resultTitleText != null)
-            {
-                resultTitleText.text = isSuccess ? "스테이지 완료!" : isInterrupted ? "세션 중단" : "플레이 종료";
-                resultTitleText.color = isInterrupted ? new Color32(166, 43, 51, 255) : new Color32(7, 53, 56, 255);
-            }
-            if (resultMessageText != null) resultMessageText.text = message ?? string.Empty;
-        }
-
         private void OnDestroy()
         {
             if (inputManager != null) inputManager.OnMenuEvent -= ReturnToMenu;
             if (returnButton != null) returnButton.onClick.RemoveListener(ReturnToMenu);
+            if (retryButton != null) retryButton.onClick.RemoveListener(Retry);
+            if (resultMenuButton != null) resultMenuButton.onClick.RemoveListener(ReturnToMenu);
             verifiedSubscription?.Dispose();
             players?.Dispose();
             boxes?.Dispose();
