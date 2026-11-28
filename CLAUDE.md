@@ -51,7 +51,7 @@ Edit Mode 테스트는 Unity Test Runner로 돌린다. CLI로 돌릴 때는 에�
 
 ## 구조
 
-- Codex가 생성해 프로젝트에 추가하는 이미지 원본은 `Assets/02_Sprites/Generated/Codex/` 아래에 두고 파일명에 `codex_` 접두사를 붙인다. 인게임에서 사용하는 경우 작업 결과에도 경로를 남긴다. 사용자가 만든 원본 이미지와 같은 이름으로 저장하거나 덮어쓰지 않는다.
+- 새 이미지(스프라이트·UI 아트·아이콘)는 에이전트가 직접 그리지 않고 **Gemini에 요청해 만든다**. 에이전트는 `Docs/UI_STYLE.md`의 이미지 기준으로 지시문(용도·픽셀 크기·팔레트·9-slice 여부·파일명)을 작성하고, 받은 원본을 `Assets/02_Sprites/Generated/Gemini/` 아래 `gemini_` 접두사로 저장해 연결한다. 기존 `Generated/Codex/`의 `codex_` 파일은 그대로 쓴다. 인게임에서 사용하는 경우 작업 결과에도 경로를 남긴다. 사용자가 만든 원본 이미지와 같은 이름으로 저장하거나 덮어쓰지 않는다.
 
 게임 코드는 `Assets/01_Scripts` 아래 기능별 폴더에 둔다: `NetworkScripts`, `MapEditorScripts`, `UI Scripts`, `GameOption`, `Setting`, `PlayingScripts`, `GameObjScripts`. Quantum 시뮬레이션은 `Assets/QuantumUser/Simulation`에 둔다. 프리팹 `Assets/03_Prefabs`, 스프라이트 `Assets/02_Sprites`, 씬 `Assets/00_Scenes`.
 

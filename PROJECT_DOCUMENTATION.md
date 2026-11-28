@@ -28,6 +28,7 @@
 | Main 메뉴, Steam 로비 | `Docs/UI_REBUILD.md` | 로비·맵 공유 흐름을 바꾸면 `Docs/CUSTOM_MAP_NETWORK.md` |
 | 오프라인·온라인 준비 UI 재설계, 세션별 구현 재개 | `Docs/UI_PLAY_REDESIGN.md`, `Docs/UI_REBUILD.md` | 스타일은 `Docs/UI_STYLE.md`, 온라인 맵 선택은 `Docs/CUSTOM_MAP_NETWORK.md` |
 | 다음에 할 작업 고르기, 세션 인계 | `Docs/NEXT_SESSION.md`(있을 때), 없으면 각 기능 문서의 `다음 작업` | 고른 항목이 속한 기능 문서 |
+| Codex로 UI 디자인 개선 이어받기 | `Docs/CODEX_NEXT_PROMPT.md` | 검증 방법은 `Docs/Notes/2026-11-28-ui-pad-verification.md` |
 | 테스트 추가 또는 실패 조사 | `.claude/rules/tests.md`와 대상 기능 문서의 `검증` 절 | `Assets/Tests`와 Unity Console |
 
 두 영역 이상에 걸친 작업은 해당 문서를 모두 읽되, 관련 없는 문서는 읽지 않는다.
@@ -50,6 +51,7 @@
 | `Docs/QUANTUM_SECURITY.md` | Draft | Quantum 전환 시 Steam 인증·소유권·온라인 보호 설계와 미실행 검증 |
 | `Docs/QUANTUM_MIGRATION.md` | Active | Quantum SDK·독립 이동 테스트·입력 재생·인증 경계와 외부 차단 항목 |
 | `Docs/NEXT_SESSION.md` | Active | 현재 기준선·우선순위·전체 전환 순서와 외부 조건 |
+| `Docs/CODEX_NEXT_PROMPT.md` | Active | Codex에 붙여 넣는 UI 디자인 개선 작업 프롬프트. 이미지는 Gemini에 요청 |
 | `Docs/Notes/*.md` | Historical / 개별 표기 | 1회성 조사·실패·측정·분리된 과거 검증. 기능 문서의 링크로 필요할 때만 읽는다 |
 
 ## 문서 갱신 형식
