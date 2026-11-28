@@ -41,7 +41,7 @@
 
 ## 다음 작업
 
-[준비 UI 재설계](UI_PLAY_REDESIGN.md)는 S5 온라인 대기실까지 연결했다. 2026-11-27~28에 포커스 표시 통일, 패드 전용 조작([UI_REBUILD](UI_REBUILD.md#검증)), 인게임 지형 스프라이트 연결([QUANTUM_MIGRATION](QUANTUM_MIGRATION.md#검증))을 마쳤다. 다음은 [Codex 이어받기 프롬프트](CODEX_NEXT_PROMPT.md)의 디자인 개선 순서를 따른다. 새 이미지는 Gemini에 요청해 만든다(`CLAUDE.md` 구조 규칙). 적용 후 S6에서 실제 진입·복귀, 참조, 입력, 해상도를 검증한다.
+[준비 UI 재설계](UI_PLAY_REDESIGN.md)는 S5 온라인 대기실까지 연결했다. 2026-11-27~28에 포커스 표시 통일, 패드 전용 조작([UI_REBUILD](UI_REBUILD.md#검증)), 인게임 지형 스프라이트 연결([QUANTUM_MIGRATION](QUANTUM_MIGRATION.md#검증))을 마쳤다. [플레이어 UI 디자인 개선](UI_REBUILD.md#검증)을 마쳤다. 다음 S6에서 실제 진입·복귀, 참조, 입력, 해상도를 검증한다.
 
 두 Windows PC에서 같은 Development Build의 Main `시작`에서 방 코드 참가, 공식 맵 플레이·복귀, 미보유 저장 맵 전송·재시작을 확인한다. Steam App ID 발급 후에는 출시 전 테스트 권한을 부여해 실계정 로비 왕복(초대·코드 참가·`+connect_lobby`)과 Photon 티켓 인증을 확인한다. 공식 스테이지 등록과 UI 선별 프리팹화(순서 9)는 병행한다.
 - `QuantumProductChecks.RunOffline`은 새 플레이 세션에서 다른 Main 검사보다 먼저 돌린다.

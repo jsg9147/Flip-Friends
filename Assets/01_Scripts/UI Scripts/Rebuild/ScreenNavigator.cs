@@ -34,8 +34,14 @@ public class ScreenNavigator : MonoBehaviour
 
     internal void OpenMapSelection(UIScreen owner, Selectable opener, QuantumGameFlow flow)
     {
-        if (!flow.CanChooseMap || mapSelectionDialog == null ||
-            !BeginModal(owner, opener, mapSelectionDialog.Hide, () => CloseModal(true))) return;
+        if (!flow.CanChooseMap || mapSelectionDialog == null) return;
+        var offline = owner as OfflineSetupScreen;
+        if (!BeginModal(owner, opener, () =>
+        {
+            mapSelectionDialog.Hide();
+            offline?.SetMapPickerOpen(false);
+        }, () => CloseModal(true))) return;
+        offline?.SetMapPickerOpen(true);
         mapSelectionDialog.Show(flow, CloseModal);
     }
 

@@ -51,6 +51,7 @@ public sealed class OfflineSetupScreen : NavigableScreen
     }
 
     [Header("선택한 맵 영역")]
+    [SerializeField] private CanvasGroup mapPickerBackground;
     [SerializeField] private TMP_Text mapSourceBadge;
     [SerializeField] private Image mapSourceBadgeBackground;
     [SerializeField] private RawImage mapPreviewImage;
@@ -76,6 +77,8 @@ public sealed class OfflineSetupScreen : NavigableScreen
     private bool pendingFocusAddButton;
 
     protected override string FallbackScreenId => "main-menu";
+
+    internal void SetMapPickerOpen(bool isOpen) => mapPickerBackground.alpha = isOpen ? 0f : 1f;
 
     protected override void Awake()
     {

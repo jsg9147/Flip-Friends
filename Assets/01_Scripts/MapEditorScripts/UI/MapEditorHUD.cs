@@ -19,6 +19,7 @@ public class MapEditorHUD : MonoBehaviour
     [Header("맵 불러오기 팝업")]
     [SerializeField] private GameObject loadPopup;
     [SerializeField] private Transform loadListContainer;
+    [SerializeField] private ScrollRect loadScroll;
     [SerializeField] private GameObject loadListItemPrefab;
 
     [Tooltip("불러오기 목록 항목마다 붙이는 삭제 버튼")]
@@ -146,7 +147,7 @@ public class MapEditorHUD : MonoBehaviour
     {
         selectedObjectLabel = string.IsNullOrWhiteSpace(label) ? "오브젝트를 선택하세요" : label;
         if (selectedObjectText != null)
-            selectedObjectText.text = $"{selectedObjectLabel} 선택됨";
+            selectedObjectText.text = $"선택됨\n{selectedObjectLabel}";
         if (statusText != null && (transformEditor == null || !transformEditor.IsDeleteMode))
             statusText.text = $"배치 도구 | {selectedObjectLabel} 선택됨";
     }
@@ -273,7 +274,10 @@ public class MapEditorHUD : MonoBehaviour
     private void PopulateLoadList()
     {
         foreach (Transform child in loadListContainer)
+        {
+            child.gameObject.SetActive(false);
             Destroy(child.gameObject);
+        }
 
         List<string> mapNames = MapDataRepository.GetAllMapNames();
         List<Button> items = new();
@@ -287,6 +291,9 @@ public class MapEditorHUD : MonoBehaviour
 
         LinkLoadListNavigation(items, deleteButtons);
         if (items.Count == 0) CreateEmptyLoadListNotice();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(loadScroll.content);
+        loadScroll.StopMovement();
+        loadScroll.verticalNormalizedPosition = 1f;
         // 목록이 비면 불러오기 버튼에 선택이 남아 같은 버튼으로 팝업을 다시 닫을 수 있다.
         if (items.Count > 0) UIInputModeController.RequestSelection(items[0].gameObject);
     }
@@ -383,6 +390,7 @@ public class MapEditorHUD : MonoBehaviour
         isValid &= ValidateReference(mapNameInput, nameof(mapNameInput));
         isValid &= ValidateReference(loadPopup, nameof(loadPopup));
         isValid &= ValidateReference(loadListContainer, nameof(loadListContainer));
+        isValid &= ValidateReference(loadScroll, nameof(loadScroll));
         isValid &= ValidateReference(loadListItemPrefab, nameof(loadListItemPrefab));
         isValid &= ValidateReference(buttonPrefab, nameof(buttonPrefab));
         isValid &= ValidateReference(statusText, nameof(statusText));

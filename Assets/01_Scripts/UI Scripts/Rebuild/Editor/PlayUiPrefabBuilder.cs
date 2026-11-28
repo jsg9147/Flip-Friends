@@ -235,7 +235,7 @@ public static class PlayUiPrefabBuilder
             var rootRect = (RectTransform)root.transform;
             Stretch(rootRect);
 
-            var panel = CreateObject("OfflineSetupPanel", rootRect, typeof(CanvasRenderer), typeof(Image));
+            var panel = CreateObject("OfflineSetupPanel", rootRect, typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
             CenterFixed(panel, 1400f, 960f);
             var panelImage = panel.GetComponent<Image>();
             panelImage.sprite = panelSprite;
@@ -303,25 +303,25 @@ public static class PlayUiPrefabBuilder
                 Stretch(activeGroup);
 
                 var deviceButton = InstantiateButton(buttonPrefab, activeGroup, $"Slot {i + 1} Device Button", "키보드 1P",
-                    116f, 18f, 416f, 72f, 18f, 22f);
+                    116f, 14f, 416f, 80f, 18f, 22f);
                 deviceButton.Label.alignment = TextAlignmentOptions.MidlineLeft;
                 // 위쪽에 장치명, 아래쪽에 보조 키/장치 힌트를 버튼 안쪽 테두리 안으로 안전하게 배치한다.
-                deviceButton.Label.rectTransform.offsetMin = new Vector2(28f, 36f);
+                deviceButton.Label.rectTransform.offsetMin = new Vector2(28f, 42f);
                 deviceButton.Label.rectTransform.offsetMax = new Vector2(-126f, -11f);
 
                 var deviceSubLabel = CreateLabel("DeviceSubLabel", (RectTransform)deviceButton.transform, font, "WASD / Space / E",
-                    28f, 37f, 260f, 20f, 14f, 16f, new Color32(246, 241, 220, 220), TextAlignmentOptions.MidlineLeft);
+                    28f, 36f, 260f, 20f, 16f, 19f, new Color32(246, 241, 220, 220), TextAlignmentOptions.MidlineLeft);
 
                 var statusBadgeBg = CreateObject("DeviceStatusBadge", (RectTransform)deviceButton.transform, typeof(CanvasRenderer), typeof(Image));
                 statusBadgeBg.anchorMin = new Vector2(1f, 0.5f);
                 statusBadgeBg.anchorMax = new Vector2(1f, 0.5f);
                 statusBadgeBg.pivot = new Vector2(1f, 0.5f);
                 statusBadgeBg.anchoredPosition = new Vector2(-24f, 0f);
-                statusBadgeBg.sizeDelta = new Vector2(92f, 30f);
+                statusBadgeBg.sizeDelta = new Vector2(92f, 34f);
                 var statusBadgeBgImg = statusBadgeBg.GetComponent<Image>();
                 statusBadgeBgImg.color = InkColor;
                 statusBadgeBgImg.raycastTarget = false;
-                var statusBadgeLabel = CreateLabelStretch("StatusBadgeLabel", statusBadgeBg, font, "변경", 14f, 16f, LimeColor, TextAlignmentOptions.Center);
+                var statusBadgeLabel = CreateLabelStretch("StatusBadgeLabel", statusBadgeBg, font, "변경", 18f, 20f, LimeColor, TextAlignmentOptions.Center);
 
                 var removeButton = InstantiateButton(buttonPrefab, activeGroup, $"Slot {i + 1} Remove Button", "제거",
                     552f, 18f, 132f, 72f, 18f, 22f);
@@ -355,8 +355,8 @@ public static class PlayUiPrefabBuilder
             }
 
             CreateLabel("SlotGuideLabel", panel, font,
-                "키보드는 최대 2명(1P 설정 키 / 2P 방향키), 게임패드는 연결된 장치를 배정할 수 있습니다.",
-                624f, 714f, 700f, 30f, 16f, 18f, SoftInkColor, TextAlignmentOptions.MidlineLeft);
+                "키보드 1P는 설정 키, 2P는 방향키.\n연결한 패드는 슬롯에 배정하세요.",
+                624f, 714f, 700f, 44f, 18f, 20f, SoftInkColor, TextAlignmentOptions.MidlineLeft);
 
             // === 하단 액션 바 + 시작 불가 1줄 사유 ===
             CreateBox("BottomDivider", panel, 72f, 762f, 1256f, 4f, new Color32(8, 85, 101, 90));
@@ -374,6 +374,7 @@ public static class PlayUiPrefabBuilder
             so.FindProperty("firstSelectedObject").objectReferenceValue = mapSelectionButton.gameObject;
             so.FindProperty("canvasGroup").objectReferenceValue = root.GetComponent<CanvasGroup>();
             so.FindProperty("hideOnAwake").boolValue = false;
+            so.FindProperty("mapPickerBackground").objectReferenceValue = panel.GetComponent<CanvasGroup>();
             so.FindProperty("mapSourceBadge").objectReferenceValue = sourceLabel;
             so.FindProperty("mapSourceBadgeBackground").objectReferenceValue = sourceBg.GetComponent<Image>();
             so.FindProperty("mapPreviewImage").objectReferenceValue = mapPreviewImage;
