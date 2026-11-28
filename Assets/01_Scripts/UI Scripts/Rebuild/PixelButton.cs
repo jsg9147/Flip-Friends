@@ -51,7 +51,7 @@ public sealed class PixelButton : MonoBehaviour
         label.fontSizeMax = max;
     }
 
-    // 맵 에디터의 현재 도구·팔레트처럼 고른 항목을 연두 프레임으로 구분한다.
+    // 맵 에디터의 현재 도구·팔레트처럼 고른 항목을 선택 전용 프레임으로 구분한다.
     public void SetHighlighted(bool isHighlighted)
     {
         if (!hasNormalStyle)

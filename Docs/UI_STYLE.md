@@ -14,7 +14,8 @@
 | 짙은 청록 글자 | (7, 53, 56) | 패널 제목·본문, 주 버튼 라벨, 입력란 글자, 키 설정 행, 맵 에디터 상태/검증 통과, 포커스 바깥 |
 | 보조 잉크 | (44, 89, 93) | 부제, 대기/안내 문구, 모달 설명, 맵 에디터 선택 대상 |
 | 청록 보조 프레임 | 스프라이트 `codex_online_secondary_frame` | 일반 버튼(`PixelButton`) |
-| 연두 주 프레임 | 스프라이트 `codex_online_primary_frame` | 주 동작(`PixelButton Primary`), 맵 에디터 현재 도구(`SetHighlighted`) |
+| 연두 주 프레임 | 스프라이트 `codex_online_primary_frame` | 주 동작(`PixelButton Primary`) |
+| 선택 프레임 | 스프라이트 `gemini_selected_frame` | 맵 탭·목록 행·맵 에디터 현재 도구(`SetHighlighted`) |
 | 연두 강조 | (183, 239, 53) | 배경 발판 윗면, 로고 오른쪽, `QuantumPlay` 맵 제목 |
 | 청록 발판 | (8, 85, 101) | 배경 발판 몸통, 헤더/푸터 4px 구분선(α90) |
 | 경고 빨강 | (166, 43, 51) | 맵 에디터 검증 실패, 온라인 입장·코드 참가 오류 문구 |
@@ -57,7 +58,7 @@
 | 상태 | 표시 | 담당 |
 |---|---|---|
 | 키보드·패드 포커스 | 버튼 바깥 링(버튼에서 2px 띄운 12px, 가운데 6px 띠) + 왼쪽 도트 화살표(30×54, 6px 단위, 끝이 테두리에 6px 걸침). 바탕별 색은 아래 참고 | `SelectionFocusIndicator` + `PixelFocusIndicator` 프리팹(`PixelFocusIndicatorPalette`) |
-| 고른 항목(현재 도구·확정 맵) | 버튼 안쪽 프레임을 연두 주 프레임으로 교체, 라벨 짙은 청록 | `PixelButton.SetHighlighted` |
+| 고른 항목(현재 도구·확정 맵) | 버튼 안쪽 프레임을 크림색 중앙 면과 짙은 청록 테두리의 선택 프레임으로 교체, 라벨 짙은 청록 | `PixelButton.SetHighlighted` |
 | 마우스 호버 | ColorTint 밝아짐 | `Button` |
 
 - 포커스 링은 탐색 모드에서만 보인다. 포인터 모드는 `UIInputModeController`가 선택을 비워 링이 사라진다.
