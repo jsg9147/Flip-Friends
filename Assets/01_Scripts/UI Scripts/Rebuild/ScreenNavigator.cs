@@ -47,7 +47,12 @@ public class ScreenNavigator : MonoBehaviour
 
     internal void OpenJoinCode(OnlineEntryScreen owner, Selectable opener)
     {
-        if (joinCodeDialog == null || !BeginModal(owner, opener, joinCodeDialog.Hide, joinCodeDialog.Cancel)) return;
+        if (joinCodeDialog == null || !BeginModal(owner, opener, () =>
+        {
+            joinCodeDialog.Hide();
+            owner.SetJoinCodeOpen(false);
+        }, joinCodeDialog.Cancel)) return;
+        owner.SetJoinCodeOpen(true);
         joinCodeDialog.Show(owner, CloseModal);
     }
 

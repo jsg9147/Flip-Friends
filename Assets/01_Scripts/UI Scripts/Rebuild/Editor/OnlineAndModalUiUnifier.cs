@@ -53,12 +53,17 @@ public static class OnlineAndModalUiUnifier
             var panel = root.transform.Find("Panel") as RectTransform;
             if (panel != null)
             {
-                CenterFixed(panel, 1060f, 700f);
+                CenterFixed(panel, 960f, 476f);
+                if (!panel.TryGetComponent<CanvasGroup>(out var entryPanel))
+                    entryPanel = panel.gameObject.AddComponent<CanvasGroup>();
+                var entry = new SerializedObject(root.GetComponent<OnlineEntryScreen>());
+                entry.FindProperty("entryPanel").objectReferenceValue = entryPanel;
+                entry.ApplyModifiedPropertiesWithoutUndo();
 
                 var title = panel.Find("Title") as RectTransform;
                 if (title != null)
                 {
-                    TopCenter(title, 860f, 64f, -48f);
+                    TopCenter(title, 800f, 56f, -32f);
                     if (title.TryGetComponent<TMP_Text>(out var titleTmp))
                     {
                         titleTmp.alignment = TextAlignmentOptions.Center;
@@ -68,39 +73,44 @@ public static class OnlineAndModalUiUnifier
                     }
                 }
 
-                EnsureDivider(panel, "HeaderDivider", 916f, -124f);
-                var subtitle = EnsureLabel(panel, "Subtitle", font, "방을 만들어 친구를 초대하거나 방 코드로 참가하세요.",
-                    860f, 36f, -148f, 18f, 22f, SoftInkColor);
+                EnsureDivider(panel, "HeaderDivider", 832f, -100f);
+                EnsureLabel(panel, "Subtitle", font, "방을 만들어 친구를 초대하거나 방 코드로 참가하세요.",
+                    800f, 30f, -116f, 18f, 22f, SoftInkColor);
 
                 var host = panel.Find("Host Lobby Button") as RectTransform;
                 if (host != null)
                 {
-                    TopCenter(host, 640f, 92f, -206f);
+                    TopCenter(host, 640f, 76f, -168f);
                     if (host.TryGetComponent<PixelButton>(out var pb))
                     {
-                        pb.SetFontRange(22f, 34f);
-                        if (hostIcon != null) pb.SetIcon(hostIcon, 42f);
+                        pb.SetFontRange(22f, 30f);
+                        MatchHostFrame(pb.Button);
+                        if (hostIcon != null)
+                        {
+                            pb.SetIcon(hostIcon, 42f);
+                            pb.SetLabelInsets(74f, 74f);
+                        }
                     }
                 }
 
                 var joinCode = panel.Find("Open Join Code Button") as RectTransform;
                 if (joinCode != null)
                 {
-                    TopCenter(joinCode, 640f, 76f, -318f);
-                    if (joinCode.TryGetComponent<PixelButton>(out var pb)) pb.SetFontRange(20f, 28f);
+                    TopCenter(joinCode, 640f, 76f, -260f);
+                    if (joinCode.TryGetComponent<PixelButton>(out var pb)) pb.SetFontRange(22f, 30f);
                 }
 
                 var invite = panel.Find("Join Invite Button") as RectTransform;
                 if (invite != null)
                 {
-                    TopCenter(invite, 640f, 70f, -410f);
-                    if (invite.TryGetComponent<PixelButton>(out var pb)) pb.SetFontRange(18f, 26f);
+                    TopCenter(invite, 640f, 76f, -352f);
+                    if (invite.TryGetComponent<PixelButton>(out var pb)) pb.SetFontRange(22f, 30f);
                 }
 
                 var status = panel.Find("Connection Status") as RectTransform;
                 if (status != null)
                 {
-                    TopCenter(status, 880f, 52f, -496f);
+                    BottomCenter(status, 800f, 32f, 136f);
                     if (status.TryGetComponent<TMP_Text>(out var statusTmp))
                     {
                         statusTmp.alignment = TextAlignmentOptions.Center;
@@ -109,12 +119,12 @@ public static class OnlineAndModalUiUnifier
                     }
                 }
 
-                EnsureDivider(panel, "FooterDivider", 916f, -558f);
+                BottomCenter(EnsurePanelPlate(panel, "FooterDivider", DividerColor), 832f, 4f, 112f);
 
                 var back = panel.Find("Online Back Button") as RectTransform;
                 if (back != null)
                 {
-                    TopCenter(back, 280f, 74f, -582f);
+                    BottomCenter(back, 280f, 64f, 36f);
                     if (back.TryGetComponent<PixelButton>(out var pb)) pb.SetFontRange(20f, 26f);
                 }
             }
@@ -125,6 +135,24 @@ public static class OnlineAndModalUiUnifier
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
+    }
+
+    private static void MatchHostFrame(Button button)
+    {
+        var hitArea = button.GetComponent<Image>();
+        var frame = EnsurePanelPlate((RectTransform)button.transform, "Primary Frame", Color.white);
+        frame.SetAsFirstSibling();
+        frame.anchorMin = Vector2.zero;
+        frame.anchorMax = Vector2.one;
+        // 연두 프레임의 여분 투명 여백을 보정하고 클릭 영역은 버튼 크기로 유지한다.
+        frame.offsetMin = new Vector2(0f, -4f);
+        frame.offsetMax = new Vector2(0f, 4f);
+        var image = frame.GetComponent<Image>();
+        image.sprite = hitArea.sprite;
+        image.type = Image.Type.Sliced;
+        hitArea.color = Color.clear;
+        hitArea.pixelsPerUnitMultiplier = 1f;
+        button.targetGraphic = image;
     }
 
     private static void PolishJoinCodePrefab()
@@ -342,6 +370,13 @@ public static class OnlineAndModalUiUnifier
         rect.anchorMin = new Vector2(0.5f, 1f);
         rect.anchorMax = new Vector2(0.5f, 1f);
         rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, y);
+        rect.sizeDelta = new Vector2(w, h);
+    }
+
+    private static void BottomCenter(RectTransform rect, float w, float h, float y)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
         rect.anchoredPosition = new Vector2(0f, y);
         rect.sizeDelta = new Vector2(w, h);
     }

@@ -11,6 +11,10 @@ public sealed class OnlineEntryScreen : NavigableScreen
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
     private static readonly Color32 WarningColor = new(166, 43, 51, 255);
 
+    private const float ActionGap = 16f;
+    private const float StatusGap = 12f;
+
+    [SerializeField] private CanvasGroup entryPanel;
     [SerializeField] private TMP_Text title;
     [SerializeField] private TMP_Text status;
     [SerializeField] private PixelButton hostButton;
@@ -22,6 +26,8 @@ public sealed class OnlineEntryScreen : NavigableScreen
     private string previousMessage;
     private bool showNotice;
     private bool ownsRequest;
+    private RectTransform panelRect;
+    private float basePanelHeight;
 
     protected override string FallbackScreenId => "main-menu";
     internal string DraftCode { get; set; } = string.Empty;
@@ -32,6 +38,8 @@ public sealed class OnlineEntryScreen : NavigableScreen
     protected override void Awake()
     {
         base.Awake();
+        panelRect = (RectTransform)entryPanel.transform;
+        basePanelHeight = panelRect.rect.height;
         hostButton.Button.onClick.AddListener(() => RunRequest(() => flow.HostOnlineLobbyAsync()));
         joinCodeButton.Button.onClick.AddListener(() => Navigator.OpenJoinCode(this, joinCodeButton.Button));
         inviteButton.Button.onClick.AddListener(() => RunRequest(() => flow.JoinOnlineLobbyAsync(null, fromInvite: true)));
@@ -69,6 +77,8 @@ public sealed class OnlineEntryScreen : NavigableScreen
         if (flow != null) flow.Changed -= Refresh;
         base.OnDisable();
     }
+
+    internal void SetJoinCodeOpen(bool open) => entryPanel.alpha = open ? 0f : 1f;
 
     internal void SubmitCode() => RunRequest(() => flow.JoinOnlineLobbyAsync(DraftCode));
 
@@ -115,6 +125,10 @@ public sealed class OnlineEntryScreen : NavigableScreen
         backButton.Text = ownsRequest && pending ? "취소" : "뒤로";
         string message = StatusMessage;
         status.text = message;
+        float panelHeight = basePanelHeight;
+        if (hasInvite) panelHeight += ((RectTransform)inviteButton.transform).rect.height + ActionGap;
+        if (!string.IsNullOrEmpty(message)) panelHeight += status.rectTransform.rect.height + StatusGap;
+        panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
         status.color = !pending && !string.IsNullOrEmpty(message) ? WarningColor : SoftInkColor;
 
         SetVertical(hostButton.Button, backButton.Button, joinCodeButton.Button);
