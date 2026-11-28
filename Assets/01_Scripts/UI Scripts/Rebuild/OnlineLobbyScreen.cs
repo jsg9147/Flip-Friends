@@ -9,6 +9,7 @@ public sealed class OnlineLobbyScreen : NavigableScreen
 {
     [SerializeField] private QuantumWaitingRoomView waitingRoomView;
     [SerializeField] private TMP_Text roomCode;
+    [SerializeField] private GameObject developmentBadge;
     [SerializeField] private TMP_Text status;
     [SerializeField] private PixelButton selectMap;
     [SerializeField] private PixelButton ready;
@@ -31,7 +32,7 @@ public sealed class OnlineLobbyScreen : NavigableScreen
     protected override void Awake()
     {
         base.Awake();
-        controls = new[] { selectMap, ready, start, copy, invite, leave, mode };
+        controls = new[] { selectMap, copy, invite, mode, leave, ready, start };
         selectMap.Button.onClick.AddListener(() => UseMenu(selectMap, _ => Navigator.OpenMapSelection(this, selectMap.Button, flow)));
         ready.Button.onClick.AddListener(() => UseMenu(ready, lobby => lobby.ToggleReady()));
         start.Button.onClick.AddListener(() => UseMenu(start, lobby => lobby.Start()));
@@ -185,6 +186,8 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         invite.Button.interactable = !lobby.IsLocked;
         leave.Button.interactable = flow.State != QuantumGameState.Stopping;
         ready.Text = lobby.IsReady ? "준비 해제" : lobby.WasReadinessResetByMapSelection ? "다시 준비" : "준비";
+        ready.SetHighlighted(lobby.IsReady);
+        developmentBadge.SetActive(lobby.IsDevelopment);
         copy.Text = copiedUntil > Time.unscaledTime ? "복사됨" : "코드 복사";
         leave.Text = starting ? "시작 취소" : "나가기";
         mode.Text = isMenuMode ? "캐릭터 조작" : "메뉴 조작";

@@ -434,11 +434,12 @@ public static class QuantumLobbyChecks
             .Where(body => body.name == "Waiting Slime").OrderBy(body => body.rectTransform.anchoredPosition.x).ToArray();
         var labels = UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>()
             .Where(label => label.name == "Waiting Player Label")
-            .OrderBy(label => label.rectTransform.anchoredPosition.x).ToArray();
+            .Select(label => (RectTransform)label.rectTransform.parent)
+            .OrderBy(plate => plate.anchoredPosition.x).ToArray();
         Require(bodies.Length == 2 && labels.Length == 2 && Enumerable.Range(0, 2).All(index =>
-            Mathf.Abs(labels[index].rectTransform.anchoredPosition.x - bodies[index].rectTransform.anchoredPosition.x) < 0.01f) &&
-            Mathf.Abs((labels[0].rectTransform.anchoredPosition.y - bodies[0].rectTransform.anchoredPosition.y) -
-                (labels[1].rectTransform.anchoredPosition.y - bodies[1].rectTransform.anchoredPosition.y)) < 0.01f,
+            Mathf.Abs(labels[index].anchoredPosition.x - bodies[index].rectTransform.anchoredPosition.x) < 0.01f) &&
+            Mathf.Abs((labels[0].anchoredPosition.y - bodies[0].rectTransform.anchoredPosition.y) -
+                (labels[1].anchoredPosition.y - bodies[1].rectTransform.anchoredPosition.y)) < 0.01f,
             "벽에서도 이름의 가로 위치 추종·플레이어별 같은 높이");
         host.InputSource = (_, _) => default;
         guest.InputSource = (_, _) => default;

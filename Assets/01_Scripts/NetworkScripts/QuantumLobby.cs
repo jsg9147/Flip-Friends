@@ -120,10 +120,10 @@ namespace FlipFriends.Network
         public string LocalId => lobby.LocalId;
         public bool HasStartAttempt => active != null || state?.HasAttempt == true;
 
-        public string CharacterLabel(string id)
+        public (string Name, bool IsReady)? CharacterLabel(string id)
         {
             if (string.IsNullOrEmpty(id) || state == null || !state.Members.Contains(id)) return null;
-            return LobbyDisplayName(id) + "\n" + (lobby.ReadReady(id) == state.Epoch ? "준비 완료" : "준비 전");
+            return (LobbyDisplayName(id), lobby.ReadReady(id) == state.Epoch);
         }
 
         public void PublishWaitingRegion(string room, string region)

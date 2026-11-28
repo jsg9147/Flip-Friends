@@ -9,7 +9,7 @@
 | 이름 | RGB | 쓰는 곳 |
 |---|---|---|
 | 남색 배경 | (5, 38, 52) | Main `Pixel Menu Backdrop`, MapEditor 편집 배경 |
-| 어두운 HUD 플레이트 | (5, 38, 52, α224) + 4px 청록 테두리 (24, 196, 180) | `OnlineLobbyScreen` 헤더·맵 미리보기·하단 바, `QuantumPlay` `HudStatusPanel` |
+| 어두운 HUD 플레이트 | (5, 38, 52, α224) + 4px 청록 테두리 (24, 196, 180) | `OnlineLobbyScreen` 헤더, `QuantumPlay` `HudStatusPanel` |
 | 크림 | (246, 241, 220) | 패널 바탕(`codex_online_panel`), 보조 버튼 라벨, 포커스 링·화살표 안쪽 |
 | 짙은 청록 글자 | (7, 53, 56) | 패널 제목·본문, 주 버튼 라벨, 입력란 글자, 키 설정 행, 맵 에디터 상태/검증 통과, 포커스 바깥 |
 | 보조 잉크 | (44, 89, 93) | 부제, 대기/안내 문구, 모달 설명, 맵 에디터 선택 대상 |
@@ -51,6 +51,7 @@
 - Canvas는 Scale With Screen Size·Expand. 기준 해상도는 Main 1920×1080, QuantumPlay·MapEditor 1600×900이라 같은 숫자라도 Main이 1.2배 작게 보인다. 넓은 화면에서 가장자리 요소는 해당 모서리에 앵커하고, `MainMenuScreen` 좌우 발판은 화면 폭 비율(0~22%, 78~100%) 앵커를 쓴다.
 - 프레임 스프라이트는 Sliced. 패널 Sprite Border 48px, 버튼·입력 프레임 16px. 도트 단위는 4px.
 
+- 온라인 대기실은 `Assets/02_Sprites/Generated/Gemini/gemini_online_lobby_background.png`의 좌우 절반을 높이에 맞춰 비율대로 스케일링하고 해당 화면 가장자리에 고정한다. 오른쪽 위 지형 카드는 크림색, 하단 바는 짙은 청록색이다. 보조 버튼은 높이 64, 준비·시작은 높이 76을 쓴다.
 - QuantumPlay 상단 HUD는 제목만 표시할 때 높이 48이며, 조작 안내는 줄마다 28을 더한다. 폭은 텍스트에 가로 여백 36을 더하고 160~820으로 제한한다. 완료 배너는 크림 패널 740×288 위에 결과 버튼(248×72)을 놓는다.
 
 ## 선택·포커스 표시

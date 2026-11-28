@@ -5,27 +5,21 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// OnlineEntryScreen·JoinCodeDialog·OnlineLobbyScreen·LeaveRoomDialog 프리팹을
+// OnlineEntryScreen·JoinCodeDialog·LeaveRoomDialog 프리팹을
 // 남색·크림·청록·연두 팔레트, 4px 도트 프레임, 통일된 헤더 구분선과 여백 기준으로 정비한다.
 public static class OnlineAndModalUiUnifier
 {
     private const string MainScenePath = "Assets/00_Scenes/Main.unity";
     private const string OnlineEntryPrefabPath = "Assets/03_Prefabs/UI/OnlineEntryScreen.prefab";
     private const string JoinCodePrefabPath = "Assets/03_Prefabs/UI/JoinCodeDialog.prefab";
-    private const string OnlineLobbyPrefabPath = "Assets/03_Prefabs/UI/OnlineLobbyScreen.prefab";
     private const string LeaveRoomPrefabPath = "Assets/03_Prefabs/UI/LeaveRoomDialog.prefab";
     private const string HostIconPath = "Assets/02_Sprites/Generated/Codex/codex_online_host_icon.png";
     private const string DanjoFontPath = "Assets/Font/Danjo-bold-Regular SDF.asset";
 
-    private static readonly Color32 NavyColor = new(5, 38, 52, 255);
     private static readonly Color32 DimColor = new(5, 38, 52, 189);
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
-    private static readonly Color32 TealEdgeColor = new(8, 85, 101, 255);
-    private static readonly Color32 CyanEdgeColor = new(24, 196, 180, 255);
     private static readonly Color32 DividerColor = new(8, 85, 101, 90);
-    private static readonly Color32 HudPlateColor = new(5, 38, 52, 224);
-    private static readonly Color32 PreviewPlateColor = new(13, 37, 46, 248);
 
     [MenuItem("Tools/Flip Friends/UI/Unify Online And Modal Prefabs")]
     public static void Run()
@@ -40,7 +34,6 @@ public static class OnlineAndModalUiUnifier
         var hostIcon = AssetDatabase.LoadAssetAtPath<Sprite>(HostIconPath);
         PolishOnlineEntryPrefab(font, hostIcon);
         PolishJoinCodePrefab();
-        PolishOnlineLobbyPrefab();
         PolishLeaveRoomPrefab();
 
         var scene = SceneManager.GetActiveScene();
@@ -49,7 +42,7 @@ public static class OnlineAndModalUiUnifier
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[OnlineAndModalUiUnifier] 온라인 입장·코드 참가·온라인 대기실·나가기 확인 프리팹 시각 통일을 완료했습니다.");
+        Debug.Log("[OnlineAndModalUiUnifier] 온라인 입장·코드 참가·나가기 확인 프리팹 시각 통일을 완료했습니다.");
     }
 
     private static void PolishOnlineEntryPrefab(TMP_FontAsset font, Sprite hostIcon)
@@ -225,116 +218,6 @@ public static class OnlineAndModalUiUnifier
         }
     }
 
-    private static void PolishOnlineLobbyPrefab()
-    {
-        var root = PrefabUtility.LoadPrefabContents(OnlineLobbyPrefabPath);
-        try
-        {
-            var rootRect = (RectTransform)root.transform;
-
-            // 상단 좌측 방 정보 도트 플레이트 (배경 벽과 글자 분리)
-            var headerPlate = EnsurePanelPlate(rootRect, "Room Header Plate", HudPlateColor);
-            headerPlate.anchorMin = new Vector2(0f, 1f);
-            headerPlate.anchorMax = new Vector2(0f, 1f);
-            headerPlate.pivot = new Vector2(0f, 1f);
-            headerPlate.anchoredPosition = new Vector2(28f, -24f);
-            headerPlate.sizeDelta = new Vector2(760f, 118f);
-            EnsurePixelTrim(headerPlate, CyanEdgeColor);
-
-            // 하단 조작 도트 바
-            var footerBar = EnsurePanelPlate(rootRect, "Lobby Footer Bar", NavyColor);
-            footerBar.anchorMin = new Vector2(0f, 0f);
-            footerBar.anchorMax = new Vector2(1f, 0f);
-            footerBar.pivot = new Vector2(0.5f, 0f);
-            footerBar.anchoredPosition = Vector2.zero;
-            footerBar.sizeDelta = new Vector2(0f, 120f);
-            var topLine = EnsurePanelPlate(footerBar, "Footer Top Edge", TealEdgeColor);
-            topLine.anchorMin = new Vector2(0f, 1f);
-            topLine.anchorMax = new Vector2(1f, 1f);
-            topLine.pivot = new Vector2(0.5f, 1f);
-            topLine.anchoredPosition = Vector2.zero;
-            topLine.sizeDelta = new Vector2(0f, 4f);
-
-            // Waiting Room View 뒤에 오도록 Sibling 순서 조정: Waiting Room View(0) → Plates(1,2) → Text/Buttons
-            var waitingView = rootRect.Find("Waiting Room View");
-            if (waitingView != null)
-            {
-                waitingView.SetAsFirstSibling();
-                headerPlate.SetSiblingIndex(1);
-                footerBar.SetSiblingIndex(2);
-
-                // 우측 상단 맵 미리보기 패널에 4px 도트 프레임 추가
-                var mapPreview = waitingView.Find("Selected Map Preview") as RectTransform;
-                if (mapPreview != null)
-                {
-                    if (mapPreview.TryGetComponent<Image>(out var mapBg)) mapBg.color = PreviewPlateColor;
-                    EnsurePixelTrim(mapPreview, CyanEdgeColor);
-                }
-            }
-
-            // Room Title / Room Code를 상단 플레이트 안으로 깔끔하게 정렬
-            var roomTitle = rootRect.Find("Room Title") as RectTransform;
-            if (roomTitle != null)
-            {
-                roomTitle.anchorMin = new Vector2(0f, 1f);
-                roomTitle.anchorMax = new Vector2(0f, 1f);
-                roomTitle.pivot = new Vector2(0f, 1f);
-                roomTitle.anchoredPosition = new Vector2(52f, -34f);
-                roomTitle.sizeDelta = new Vector2(710f, 48f);
-            }
-            var roomCode = rootRect.Find("Room Code") as RectTransform;
-            if (roomCode != null)
-            {
-                roomCode.anchorMin = new Vector2(0f, 1f);
-                roomCode.anchorMax = new Vector2(0f, 1f);
-                roomCode.pivot = new Vector2(0f, 1f);
-                roomCode.anchoredPosition = new Vector2(52f, -84f);
-                roomCode.sizeDelta = new Vector2(710f, 42f);
-            }
-
-            // 하단 상태 문구와 버튼 막대가 1920×1080에서 7버튼 모두 켜져도 겹치지 않도록 정렬
-            var roomStatus = rootRect.Find("Room Status") as RectTransform;
-            if (roomStatus != null)
-            {
-                roomStatus.anchorMin = new Vector2(0f, 0f);
-                roomStatus.anchorMax = new Vector2(0f, 0f);
-                roomStatus.pivot = new Vector2(0f, 0f);
-                roomStatus.anchoredPosition = new Vector2(36f, 18f);
-                roomStatus.sizeDelta = new Vector2(600f, 82f);
-            }
-
-            var actions = rootRect.Find("Lobby Actions") as RectTransform;
-            if (actions != null)
-            {
-                actions.anchorMin = new Vector2(1f, 0f);
-                actions.anchorMax = new Vector2(1f, 0f);
-                actions.pivot = new Vector2(1f, 0f);
-                actions.anchoredPosition = new Vector2(-32f, 24f);
-                actions.sizeDelta = new Vector2(1210f, 68f);
-                if (actions.TryGetComponent<HorizontalLayoutGroup>(out var hlg))
-                {
-                    hlg.spacing = 12f;
-                    hlg.childAlignment = TextAnchor.MiddleRight;
-                }
-                foreach (Transform child in actions)
-                {
-                    if (child.TryGetComponent<LayoutElement>(out var le))
-                    {
-                        le.preferredWidth = 160f;
-                        le.preferredHeight = 68f;
-                    }
-                    if (child.TryGetComponent<PixelButton>(out var pb)) pb.SetFontRange(17f, 22f);
-                }
-            }
-
-            PrefabUtility.SaveAsPrefabAsset(root, OnlineLobbyPrefabPath);
-        }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(root);
-        }
-    }
-
     private static void PolishLeaveRoomPrefab()
     {
         var root = PrefabUtility.LoadPrefabContents(LeaveRoomPrefabPath);
@@ -413,26 +296,6 @@ public static class OnlineAndModalUiUnifier
         img.color = color;
         img.raycastTarget = false;
         return existing;
-    }
-
-    private static void EnsurePixelTrim(RectTransform parent, Color32 color)
-    {
-        var edges = new (string Name, Vector2 Min, Vector2 Max, Vector2 Pivot, Vector2 Size)[]
-        {
-            ("Trim Top", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 4)),
-            ("Trim Bottom", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4)),
-            ("Trim Left", new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(4, 0)),
-            ("Trim Right", new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(4, 0)),
-        };
-        foreach (var e in edges)
-        {
-            var edge = EnsurePanelPlate(parent, e.Name, color);
-            edge.anchorMin = e.Min;
-            edge.anchorMax = e.Max;
-            edge.pivot = e.Pivot;
-            edge.anchoredPosition = Vector2.zero;
-            edge.sizeDelta = e.Size;
-        }
     }
 
     private static void EnsureDivider(RectTransform parent, string name, float width, float y)
