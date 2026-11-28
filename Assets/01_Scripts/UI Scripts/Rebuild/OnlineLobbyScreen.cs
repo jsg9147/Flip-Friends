@@ -47,6 +47,7 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         flow = QuantumGameFlow.Instance;
         flow.Changed += Refresh;
         input = InputManager.instance;
+        waitingRoomView.SetLocalColor(PlayerColorPalette.ReadSavedColor());
         menuBindingHint = input?.GetMenuBindingHint() ?? "메뉴 키";
         if (input != null) input.OnMenuEvent += HandleMenuInput;
         Refresh();

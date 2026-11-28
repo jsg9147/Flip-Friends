@@ -66,7 +66,7 @@
 - 링과 화살표는 두 겹(겉 짙은 청록, 안 크림)이고, 바탕과 같은 색 겹은 묻힌다. 그래서 `SelectionFocusIndicator.isOnDarkSurface`로 바탕을 정한다. 꺼짐(기본, 크림 패널)이면 `PixelFocusIndicatorPalette`가 두 색을 맞바꿔 링 가운데·화살표 면이 짙은 청록이 된다. 켜짐은 남색·어두운 HUD 위 버튼만: Main 메뉴 5개, `OnlineLobbyScreen` 하단 7개, `QuantumPlay` `Exit Play Button`.
 - QuantumPlay 완료 배너에서는 크림 패널용 포커스 링을 쓴다. 탐색 모드의 기본 포커스는 `다시 하기`이며, 온라인 게스트는 가운데의 `메뉴`가 기본이다.
 - 새 Selectable에는 `SelectionFocusIndicator`와 `PixelFocusIndicator` 자식을 붙이고 바탕에 맞게 `isOnDarkSurface`를 정한다. 링을 못 붙이는 Selectable(스크롤바, 스테퍼 ◀▶ 같은 보조 버튼)은 Navigation을 None으로 둔다.
-- 값 스테퍼(◀값▶)는 포커스 대상 하나가 화살표까지 감싼다. 화살표 버튼은 그 안쪽 양끝(60×60)에 둔다. 그래픽/사운드와 플레이어 색이 같은 모양이다.
+- 값 스테퍼(◀값▶)는 포커스 대상 하나가 화살표까지 감싼다. 화살표 버튼은 그 안쪽 양끝(60×60)에 둔다. 그래픽/사운드에 사용한다. 플레이어 색은 2×5 팔레트에서 고르며, 확정 색은 선택 프레임과 미리보기에 표시한다.
 - 화면을 열면 첫 내용 항목이 포커스를 받는다. 키 설정 목록처럼 행을 런타임에 만들 때는 뒤로 버튼 앞에 끼워 넣는다(`ButtonSelectController.InsertSelectable`).
 
 ## 이미지 생성 지시문 기준

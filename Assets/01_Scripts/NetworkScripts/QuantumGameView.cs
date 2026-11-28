@@ -222,7 +222,11 @@ namespace FlipFriends.Network
                 return;
             }
             var frame = session.Runner.Game.Frames;
-            if (frame.Predicted != null) players?.Draw(frame.Predicted);
+            if (frame.Predicted != null)
+            {
+                var localPlayers = session.Runner.Game.GetLocalPlayers();
+                players?.Draw(frame.Predicted, localPlayers.Count > 0 ? localPlayers[0] : null);
+            }
             if (frame.Predicted != null) boxes?.Draw(frame.Predicted);
             if (frame.Predicted != null) devices?.Draw(frame.Predicted);
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);

@@ -38,6 +38,9 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private Sprite characterSprite;
     private Vector2 viewportSize;
+    private Color localColor;
+
+    public void SetLocalColor(Color color) => localColor = color;
 
     private void Awake()
     {
@@ -94,7 +97,8 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
             var players = frame.Filter<Transform2D, FlipFriendsPlayer>();
             while (players.Next(out var entity, out var position, out var player))
             {
-                var member = lobby.CharacterLabel(session.WaitingMember(frame, player.Player));
+                string memberId = session.WaitingMember(frame, player.Player);
+                var member = lobby.CharacterLabel(memberId);
                 if (member is not { } label || player.RespawnPending) continue;
                 visible.Add(entity);
                 if (!characters.TryGetValue(entity, out var view))
@@ -102,7 +106,7 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
                     var body = Create<Image>(arena, "Waiting Slime", Vector2.zero, Vector2.zero);
                     body.sprite = characterSprite;
                     body.preserveAspect = true;
-                    body.color = Players[(int)player.Player % Players.Length];
+                    body.color = memberId == lobby.LocalId ? localColor : Players[(int)player.Player % Players.Length];
                     var plate = Create<Image>(arena, "Waiting Player Nameplate", Vector2.zero, NameplateSize);
                     plate.color = NameplateColor;
                     var stripe = Create<Image>(plate.transform, "Player Color", new Vector2(0, 30), new Vector2(216, 4));

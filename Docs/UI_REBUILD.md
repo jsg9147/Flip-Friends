@@ -30,11 +30,11 @@
 - `NavigableScreen`은 `InputManager.OnCancelEvent`를 받아 보이는 화면에서만 `OnCancel()`을 호출하고, 기본 구현은 `ScreenNavigator.Back()`이다.
 - 코드에서 `AddListener`로 연결하는 버튼(Host의 Room Type·Create·Cancel, 공개 로비의 Refresh·Back, 비공개 참가의 Join·Back)은 Inspector `onClick`을 비워 둔다. 둘 다 있으면 한 번 클릭에 두 번 실행된다.
 - 설정 값의 ± 버튼은 `ValueAdjuster.Increase`/`Decrease`와 `ResolutionAdjuster.NextResolution`/`PreviousResolution`, `ScreenModeAdjuster.NextScreenMode`/`PreviousScreenMode`에 연결되어, 마우스 클릭과 키보드·게임패드 입력이 같은 증감 경로를 쓴다.
-- 설정 값의 저장은 `ValueAdjuster`·`ResolutionAdjuster`·`ScreenModeAdjuster`가 각자 맡고, `SettingManager`는 저장된 값을 게임에 적용하는 책임만 갖는다. 화면 전환용 `GameObject` 필드 6개와 `WindowReset`, `Open*Window` 6개, `SettingActive`, `CancelBtnEvent`는 제거됐다.
-- 음량과 색은 ± 조작마다 즉시 저장되고, 해상도와 화면 모드는 `SettingsScreen`이 보이거나 숨을 때 `SettingManager.ApplySettings`가 확정한다. 둘은 `Screen.SetResolution` 한 번으로 같이 적용한다. 같은 프레임에 `Screen.fullScreenMode`를 따로 바꾸면 한쪽 요청이 다른 쪽을 덮을 수 있기 때문이다. 조작 중에는 창 크기가 바뀌지 않고, 하위 창에서 바꾼 값은 설정 루트로 돌아오는 시점에 적용된다.
+- 설정 값의 저장은 `ValueAdjuster`·`ResolutionAdjuster`·`ScreenModeAdjuster`·`PlayerColorPalette`가 각자 맡고, `SettingManager`는 저장된 값을 게임에 적용하는 책임만 갖는다. 화면 전환용 `GameObject` 필드 6개와 `WindowReset`, `Open*Window` 6개, `SettingActive`, `CancelBtnEvent`는 제거됐다.
+- 음량은 ± 조작마다, 색은 10색 팔레트에서 확정할 때 즉시 저장되고, 해상도와 화면 모드는 `SettingsScreen`이 보이거나 숨을 때 `SettingManager.ApplySettings`가 확정한다. 둘은 `Screen.SetResolution` 한 번으로 같이 적용한다. 같은 프레임에 `Screen.fullScreenMode`를 따로 바꾸면 한쪽 요청이 다른 쪽을 덮을 수 있기 때문이다. 조작 중에는 창 크기가 바뀌지 않고, 하위 창에서 바꾼 값은 설정 루트로 돌아오는 시점에 적용된다.
 - 화면 모드는 `FullScreenWindow`(Fullscreen)와 `Windowed` 두 가지다. 삭제된 `SettingsMenu`와 같은 구성이다. 저장값이 없으면 현재 창의 모드를 따르고, `ScreenMode` 키에 enum 이름 문자열로 저장한다.
-- Adjuster의 키보드·게임패드 좌우 입력은 `HorizontalStepInput`이 해석한다. 해상도·화면 모드는 누른 순간에만 한 칸 바뀌고(`PressOnly`), 음량·색은 누른 순간 한 칸, 계속 누르고 있으면 `repeatDelay`(0.4초) 뒤 `repeatInterval`(0.1초)마다 한 칸씩 바뀐다(`Repeating`, `ValueAdjuster` Inspector 필드). 시간은 `Time.unscaledTime` 기준이다.
-- 수치 설정의 `PlayerPrefs` 저장 형식은 0~1 float으로 통일했다. 키는 `BGMVolume`, `SFXVolume`, `Red`, `Green`, `Blue`이고(`SavedResolution`·`ScreenMode`는 문자열), 값을 읽는 `SoundManager`·`PlayerSound`·`PlayerController2D`·`CustomRoomPlayer`와 형식이 같다. 이전 빌드가 같은 키에 정수로 저장한 값은 처음 불러올 때 변환해서 다시 쓴다.
+- Adjuster의 키보드·게임패드 좌우 입력은 `HorizontalStepInput`이 해석한다. 해상도·화면 모드는 누른 순간에만 한 칸 바뀌고(`PressOnly`), 음량은 누른 순간 한 칸, 계속 누르고 있으면 `repeatDelay`(0.4초) 뒤 `repeatInterval`(0.1초)마다 한 칸씩 바뀐다(`Repeating`, `ValueAdjuster` Inspector 필드). 시간은 `Time.unscaledTime` 기준이다.
+- 수치 설정의 `PlayerPrefs` 저장 형식은 0~1 float으로 통일했다. 키는 `BGMVolume`, `SFXVolume`, `Red`, `Green`, `Blue`이고(`SavedResolution`·`ScreenMode`는 문자열), 이전 정수 값은 처음 불러올 때 변환한다. 사용자 지정 색은 프리셋을 확정할 때까지 유지되고, 선택한 색은 설정 미리보기와 자신의 화면에 표시되는 첫 로컬 슬라임에 반영된다.
 - `SoundManager`는 `ApplyBGMVolume`과 `ApplySFXVolume`로 적용만 하고 저장은 하지 않는다. `ValueAdjuster.ValueChanged`를 `SettingManager`가 받아 호출하며, UI 클릭음도 효과음 설정을 따른다.
 - `MainUIManager`는 화면 전환을 하지 않는다. Main 씬 진입 시 BGM 재생, 커서 잠금, 목표 프레임만 적용한다. `instance`, 화면별 `GameObject` 필드, `UIReset`, `*UIOpen`, `GameQuit`은 제거됐다.
 - 레거시 `ButtonNavigation`·`ButtonNav`도 씬과 스크립트에서 제거됐고 `UI Scripts/Delete` 폴더는 없다. 방향키·게임패드 이동은 세 씬 EventSystem의 `Assets/UIInputActions`(Unity 기본 UI 맵 복사본, Navigate만 Value 타입)가 맡는다. 기본 PassThrough는 정지한 패드의 스틱 노이즈가 매 프레임 이동값을 0으로 덮어 D-pad·방향키가 먹지 않았다. `ButtonSelectController`는 목록 순서대로 위아래를 순환 Explicit로 잇기만 하고, 패드 단축 버튼(LB/RB 등)은 `Gamepad.current` 대신 `AnyGamepad`로 모든 패드를 본다. 입력란은 `GamepadInputFieldExit`가 패드 방향 입력으로 편집을 끝내고 옆 항목으로 옮긴다. 키 재지정 중에는 `KeyRebindingManager`가 UI 탐색 이벤트를 막는다. Cancel 처리는 `NavigableScreen`만 구독한다.
@@ -50,7 +50,7 @@ ScreenNavigationButton 또는 NavigableScreen의 Cancel 처리
 ValueAdjuster, ResolutionAdjuster, ScreenModeAdjuster(값 증감과 저장)
   → ValueAdjuster.ValueChanged
   → SettingManager(적용)
-  → SoundManager 음량, 플레이어 색 미리보기
+  → SoundManager 음량, PlayerColorPalette의 ColorChanged → 슬라임 색 미리보기
 SettingsScreen.OnShow 또는 OnHide
   → SettingManager.ApplySettings
   → ResolutionAdjuster.ApplyResolution(ScreenModeAdjuster.SelectedMode)(해상도·화면 모드를 한 번에 적용)
@@ -59,7 +59,7 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 검증
 
-- 2026-11-28 온라인 대기실: 지정 SDK 빌드·Unity 재컴파일 오류 0, Edit Mode 102개와 오프라인 제품 검사 통과. 모의 Steam·개발 Photon 검사에서 4인 이름표, 준비 초기화, 공식·저장 맵 플레이와 복귀를 확인했다. 1280×720·1600×900·1920×1080·1680×1050·2560×1080에서 배경 비율, 버튼·라벨 화면 밖 0건, 개발 로비의 활성 버튼 6개 방향 탐색을 확인했다(`Temp/OnlineLobbyUi/`). 메인 메뉴는 Gemini 배경 적용 후 1600×900 포인터·패드와 1680×1050·2560×1080에서 확인했고 메뉴 버튼 5개에 방향 입력으로 닿았다(`Temp/MainMenuBackdropUi/`). 실물 패드 손 조작·출시 Steam은 미실행이다.
+- 2026-11-28 온라인 대기실: 지정 SDK 빌드·Unity 재컴파일 오류 0, Edit Mode 102개와 오프라인 제품 검사 통과. 모의 Steam·개발 Photon 검사에서 4인 이름표, 준비 초기화, 공식·저장 맵 플레이와 복귀를 확인했다. 1280×720·1600×900·1920×1080·1680×1050·2560×1080에서 배경 비율, 버튼·라벨 화면 밖 0건, 개발 로비의 활성 버튼 6개 방향 탐색을 확인했다(`Temp/OnlineLobbyUi/`). 메인 메뉴는 Gemini 배경 적용 후 1600×900 포인터·패드와 1680×1050·2560×1080에서 확인했고 메뉴 버튼 5개에 방향 입력으로 닿았다(`Temp/MainMenuBackdropUi/`). 색 팔레트는 1600×900 포인터·패드에서 11개 버튼의 방향 탐색, uGUI 제출, 기존 정수·실수 저장값 유지와 로컬 슬라임 색 적용을 확인했다(`Temp/PlayerColorUi/`). 실물 패드 손 조작·출시 Steam은 미실행이다.
 - 2026-11-28 게임패드 아이콘: 지정 SDK 빌드·Unity 재컴파일 오류 0, Edit Mode 102개 통과. 오프라인 제품 검사에서 재지정된 게임패드 점프 아이콘과 키보드 안내를 확인했다. 키 설정·개발 Photon 대기실·QuantumPlay를 포인터/패드 모드 1600×900으로 캡처했다(`Temp/GamepadIconUi/`). 키 설정 12개와 대기실에서 활성화된 4개 버튼에 방향 탐색으로 닿았다. 모의 Steam과 실제 개발 Photon 두 연결의 플레이·복귀 검사도 통과했다. 선택 프레임 적용 후 같은 빌드·Edit Mode 검사를 다시 통과했고, 1600×900 포인터·가상 패드로 맵 선택 6개와 맵 에디터 활성 버튼 15개에 닿았다(`Temp/SelectedFrameUi/`). 실물 패드 손 조작·출시 Steam은 미실행이다.
 - 2026-11-28 QuantumPlay HUD·결과 배너: 지정 SDK 런타임·에디터 빌드와 Unity 재컴파일 오류 0, Edit Mode 102개 통과. 새 Main Play의 오프라인 제품 검사에서 완료 버튼·같은 맵 재시작·이전 세션 정리를 확인했다. 1600×900 HUD·결과 배너를 포인터/탐색 모드로 캡처했고, 가상 패드의 D-pad로 결과 버튼 2개를 모두 탐색하고 A로 재시작·메뉴 복귀, 플레이 중 Start로 종료했다. 모의 Steam과 실제 개발 Photon 두 연결에서 게스트 재시작 거부, 방장 재시작과 양쪽 세션 교체, 메뉴 복귀를 확인했다. 실물 패드 손 조작·출시 Steam은 미실행이다.
 - 2026-11-26 UX 개선: 지정 SDK 런타임·에디터 빌드 오류 0, Unity Edit Mode 102개 통과. 새 Main Play에서 오프라인 제품 검사와 슬롯별 고정·재설정 키 안내 검사를 통과했다. 개발 Photon 로비에서 메뉴 키로 조작 모드 전환, 준비 초기화 안내의 게스트 전파와 방장 UI 표시, 저장 맵 플레이·복귀를 확인했다. 실제 패드·출시 Steam·해상도별 가독성은 미실행이다.
@@ -94,7 +94,7 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 다음 작업
 
-- 플레이어 색 설정을 10색 프리셋으로 바꾸고 RGB 저장 형식을 유지한다. [작업 순서](CODEX_NEXT_PROMPT.md#작업-순서).
+- 설정·오프라인 준비·맵 선택과 맵 에디터 HUD의 배치를 정리한다. [작업 순서](CODEX_NEXT_PROMPT.md#작업-순서).
 - [S6 통합·정리](UI_PLAY_REDESIGN.md#세션별-구현-순서)(대기)에서 이번 전체 UI 변경분의 Inspector 참조, 단일 클릭 콜백, `KeyBindingScreen` 뒤로 버튼 이름·잔존 호환 경로, `MapEditor` 하단 `StatusBar` 9-slice 코너 여백을 최종 점검한다.
 - 맵 에디터 편집 영역(오브젝트 배치·삭제·카메라 이동)은 `ObjectTransformEditor`·`MapEditorCamera`가 `Mouse.current`만 읽어 패드로 할 수 없다. 패드 커서와 버튼 배치를 정해 추가한다. 실물 패드 손 조작으로 전체 흐름을 한 번 더 확인한다.
 - 별도 PC와 출시 Steam 앱에서 Steam 초대·코드 참가, 커스텀 맵 수신·실패 뒤 복귀와 창 크기 변경 가독성을 검증한다.
