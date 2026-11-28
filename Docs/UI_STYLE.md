@@ -48,7 +48,7 @@
 - 격자 간격 12(준비 맵 버튼), 세로 목록 간격 12(맵 에디터 도구 64+12=76).
 - 입력란 `PixelCodeField` 590×88, 글자 영역은 가로 28·세로 8 안쪽.
 - 패널 기준 크기(Center 고정, 16:10·21:9 왜곡 방지): 전체 화면·설정 6종·오프라인 준비 `1400×960`, 온라인 입장 `1060×700`, 모달(`MapSelectionDialog` `1320×880`, `JoinCodeDialog` `940×520`, `LeaveRoomDialog` `780×396`). 상단 헤더 아래 4px 구분선(`HeaderDivider`)을 둔다.
-- Canvas는 Scale With Screen Size·Expand. 기준 해상도는 Main 1920×1080, QuantumPlay·MapEditor 1600×900이라 같은 숫자라도 Main이 1.2배 작게 보인다. 넓은 화면에서 가장자리 요소는 해당 모서리에 앵커하고, `MainMenuScreen` 좌우 발판은 화면 폭 비율(0~22%, 78~100%) 앵커를 쓴다.
+- Canvas는 Scale With Screen Size·Expand. 기준 해상도는 Main 1920×1080, QuantumPlay·MapEditor 1600×900이라 같은 숫자라도 Main이 1.2배 작게 보인다. 넓은 화면에서 가장자리 요소는 해당 모서리에 앵커하고, 메인 배경 `gemini_main_menu_background.png`의 좌우 절반은 화면 가장자리에서 하단 84% 높이에 종횡비를 유지한다.
 - 프레임 스프라이트는 Sliced. 패널 Sprite Border 48px, 버튼·입력 프레임 16px. 도트 단위는 4px.
 
 - 온라인 대기실은 `Assets/02_Sprites/Generated/Gemini/gemini_online_lobby_background.png`의 좌우 절반을 높이에 맞춰 비율대로 스케일링하고 해당 화면 가장자리에 고정한다. 오른쪽 위 지형 카드는 크림색, 하단 바는 짙은 청록색이다. 보조 버튼은 높이 64, 준비·시작은 높이 76을 쓴다.
