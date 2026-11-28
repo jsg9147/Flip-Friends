@@ -23,6 +23,12 @@ namespace FlipFriends.Network
         [SerializeField] private AudioClip jumpClip;
         [SerializeField] private AudioClip shrinkClip;
         [SerializeField] private AudioClip finishClip;
+        [Header("지형·오브젝트 스프라이트 (비우면 색 사각형)")]
+        [SerializeField] private Sprite terrainSprite;
+        [SerializeField] private Sprite ropeSprite;
+        [SerializeField] private Sprite goalSprite;
+        [SerializeField] private Sprite resetButtonSprite;
+        [SerializeField] private Sprite boxSprite;
         private AudioSource effects;
         private IDisposable verifiedSubscription;
         private readonly Dictionary<EntityRef, FlipFriendsPlayer> verifiedPlayers = new();
@@ -55,17 +61,21 @@ namespace FlipFriends.Network
                 if (callback.Game == flow.Session?.Runner?.Game && callback.Frame.IsVerified) PlayEffects(callback.Frame);
             });
             whiteSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one / 2, 1);
-            boxes = new QuantumBoxViews(transform, whiteSprite);
+            boxes = new QuantumBoxViews(transform, boxSprite != null ? boxSprite : whiteSprite, boxSprite == null);
             devices = new QuantumDeviceViews(transform, whiteSprite, status.font, flow.Content);
             motions = new QuantumMotionViews(transform, whiteSprite, flow.Content);
             cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
-            foreach (var box in flow.Content.Boxes) AddBox(box, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
-            foreach (var box in flow.Content.Ropes) AddBox(box, new Color(0.85f, 0.65f, 0.3f), "로프 표시");
-            foreach (var box in flow.Content.Goals) AddBox(box, new Color(0.3f, 0.9f, 0.4f, 0.6f), "도착점 표시");
+            foreach (var box in flow.Content.Boxes) AddTiledBox(box, terrainSprite, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
+            foreach (var box in flow.Content.Ropes) AddRope(box);
+            foreach (var box in flow.Content.Goals) AddGoal(box);
             foreach (var trap in flow.Content.TrapVisuals)
                 if (!flow.Content.MotionVisuals.Exists(m => m.id == trap.id)) AddTrap(trap);
             foreach (var button in flow.Content.MotionResets)
-                AddBox(new QuantumMapBox { Center = button.Center, Size = button.HalfSize * 2 }, new Color(0.9f, 0.6f, 0.2f), "발판 리셋 버튼");
+            {
+                var box = new QuantumMapBox { Center = button.Center, Size = button.HalfSize * 2 };
+                if (resetButtonSprite != null) AddSprite("발판 리셋 버튼", ToVector(box.Center), ToVector(box.Size), resetButtonSprite);
+                else AddBox(box, new Color(0.9f, 0.6f, 0.2f), "발판 리셋 버튼");
+            }
             foreach (var launcher in flow.Content.LauncherVisuals)
                 AddSprite("스프링/바운스 표시 " + launcher.id, launcher.renderCenter, launcher.renderSize, launcher.sprite);
             if (flow.Content.TerrainContours != null)
@@ -141,6 +151,44 @@ namespace FlipFriends.Network
             var size = renderer.sprite.bounds.size;
             view.transform.localScale = new Vector3(renderSize.x / size.x, renderSize.y / size.y, 1);
             return renderer;
+        }
+
+        private static Vector2 ToVector(Photon.Deterministic.FPVector2 value) => new(value.X.AsFloat, value.Y.AsFloat);
+
+        // 지형은 여러 칸이 한 사각형으로 합쳐져 오므로, 1칸 타일을 늘리지 않고 반복해 깐다.
+        private void AddTiledBox(QuantumMapBox box, Sprite sprite, Color fallbackColor, string label)
+        {
+            if (sprite == null) AddBox(box, fallbackColor, label);
+            else AddTiled(label, ToVector(box.Center), ToVector(box.Size), sprite);
+        }
+
+        private void AddTiled(string label, Vector2 center, Vector2 size, Sprite sprite)
+        {
+            var view = new GameObject(label);
+            view.transform.SetParent(transform, false);
+            view.transform.position = center;
+            var renderer = view.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.drawMode = SpriteDrawMode.Tiled;
+            renderer.tileMode = SpriteTileMode.Continuous;
+            renderer.size = size;
+        }
+
+        // 로프 판정 폭은 스프라이트보다 좁다. 줄 그림은 스프라이트 원래 폭으로 두고 높이만 반복한다.
+        private void AddRope(QuantumMapBox box)
+        {
+            if (ropeSprite == null) { AddBox(box, new Color(0.85f, 0.65f, 0.3f), "로프 표시"); return; }
+            AddTiled("로프 표시", ToVector(box.Center), new Vector2(ropeSprite.bounds.size.x, box.Size.Y.AsFloat), ropeSprite);
+        }
+
+        // 도착 판정은 깃대 쪽으로 치우친 좁은 사각형이다. 깃발 그림은 판정 높이의 정사각형으로, 판정 오른쪽 끝에 맞춘다.
+        private void AddGoal(QuantumMapBox box)
+        {
+            if (goalSprite == null) { AddBox(box, new Color(0.3f, 0.9f, 0.4f, 0.6f), "도착점 표시"); return; }
+            var center = ToVector(box.Center);
+            var size = ToVector(box.Size);
+            float side = size.y;
+            AddSprite("도착점 표시", new Vector2(center.x - (side - size.x) / 2, center.y), new Vector2(side, side), goalSprite);
         }
 
         private void AddBox(QuantumMapBox box, Color color, string label)
