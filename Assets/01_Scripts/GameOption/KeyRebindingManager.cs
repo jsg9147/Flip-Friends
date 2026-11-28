@@ -19,7 +19,7 @@ public class KeyRebindingManager : MonoBehaviour
 
     private readonly Dictionary<Guid, KeyBindItem> bindingItems = new Dictionary<Guid, KeyBindItem>();
 
-    private Gamepad gamepad;
+    private bool usesPlayStationIcons;
     private Dictionary<string, InputAction> _actions = new Dictionary<string, InputAction>();
     private InputActionRebindingExtensions.RebindingOperation _rebindingOperation;
     private bool isUiNavigationBlocked;
@@ -117,7 +117,12 @@ public class KeyRebindingManager : MonoBehaviour
         KeyBindItem uiInstance = Instantiate(rebindUIPrefab, container.Content);
         RegisterRow(container, uiInstance.keyBindBtn);
 
-        uiInstance.antionNameText.text = GetActionDisplayName(action.name);
+        uiInstance.antionNameText.text = (action.name, binding.path) switch
+        {
+            ("Move", "<Gamepad>/leftStick") => "이동 (스틱)",
+            ("Move", "<Gamepad>/dpad") => "이동 (방향 패드)",
+            _ => GetActionDisplayName(action.name)
+        };
         bindingItems[binding.id] = uiInstance;
         UpdateBindingText(action, uiInstance.keyBindText, binding);
 
@@ -257,10 +262,9 @@ public class KeyRebindingManager : MonoBehaviour
         }
         else
         {
-            bindingText.text = InputControlPath.ToHumanReadableString(
-                binding.effectivePath,
-                InputControlPath.HumanReadableStringOptions.OmitDevice
-            );
+            string path = binding.effectivePath;
+            var label = InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
+            bindingText.text = GamepadBindingIcons.Format(path, Gamepad.current, label);
         }
     }
     private void UpdateBindingText(InputAction action, TMP_Text bindingText)
@@ -331,7 +335,18 @@ public class KeyRebindingManager : MonoBehaviour
             Debug.Log("No saved bindings found, using default bindings.");
         }
 
-        // 각 액션의 UI 텍스트 업데이트
+        RefreshBindingLabels();
+    }
+
+    private void Update()
+    {
+        if (!isUiNavigationBlocked && usesPlayStationIcons != GamepadBindingIcons.UsesPlayStationIcons(Gamepad.current))
+            RefreshBindingLabels();
+    }
+
+    private void RefreshBindingLabels()
+    {
+        usesPlayStationIcons = GamepadBindingIcons.UsesPlayStationIcons(Gamepad.current);
         foreach (var action in _actions.Values)
         {
             foreach (var binding in action.bindings)
@@ -396,21 +411,7 @@ public class KeyRebindingManager : MonoBehaviour
         inputActions.RemoveAllBindingOverrides(); // 모든 바인딩 초기화
         PlayerPrefs.DeleteKey("bindings");        // 저장된 키 삭제
         PlayerPrefs.Save();
-
-        foreach (var action in _actions.Values)
-        {
-            foreach (var binding in action.bindings)
-            {
-                if (binding.isComposite)
-                {
-                    UpdateCompositeBindingUI(action, binding);
-                }
-                else
-                {
-                    UpdateSingleBindingUI(action, binding);
-                }
-            }
-        }
+        RefreshBindingLabels();
     }
 
 }

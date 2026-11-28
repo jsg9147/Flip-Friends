@@ -26,6 +26,8 @@ namespace FlipFriends.Network
         private Keyboard keyboard;
         private readonly string savedBindings;
         private readonly (string Up, string Down, string Interact, string Jump)[] playHints;
+        private (string Up, string Down, string Interact, string Jump) sharedGamepadHints;
+        private bool isSharedGamepadActive;
         private bool isDisposed;
         public static int ActiveDeviceSubscriptions { get; private set; }
 
@@ -181,18 +183,37 @@ namespace FlipFriends.Network
             }
             asset.devices = devices;
             map.Enable();
-            string layout = devices[0] is Keyboard ? "Keyboard" : "Gamepad";
+            var pad = devices[0] as Gamepad;
+            playHints[slot] = BuildPlayHints(map, pad);
+            if (isSharedDeviceSlot && devices.Length > 1)
+            {
+                sharedGamepadHints = BuildPlayHints(map, pads[slot]);
+                map.actionTriggered += TrackHintDevice;
+            }
+        }
+
+        private void TrackHintDevice(InputAction.CallbackContext context)
+        {
+            if (context.performed)
+                isSharedGamepadActive = context.control.device is Gamepad;
+        }
+
+        private static (string Up, string Down, string Interact, string Jump) BuildPlayHints(InputActionMap map, Gamepad pad)
+        {
+            string layout = pad == null ? "Keyboard" : "Gamepad";
             var movement = map.FindAction("Move");
-            playHints[slot] = (
-                InputManager.BindingLabel(movement, layout, "up", "위"),
-                InputManager.BindingLabel(movement, layout, "down", "아래"),
-                InputManager.BindingLabel(map.FindAction("Interact"), layout, null, "들기"),
-                InputManager.BindingLabel(map.FindAction("Jump"), layout, null, "점프"));
+            return (
+                InputManager.BindingLabel(movement, layout, "up", "위", pad),
+                InputManager.BindingLabel(movement, layout, "down", "아래", pad),
+                InputManager.BindingLabel(map.FindAction("Interact"), layout, null, "들기", pad),
+                InputManager.BindingLabel(map.FindAction("Jump"), layout, null, "점프", pad));
         }
 
         internal (string Up, string Down, string Interact, string Jump) GetPlayHints(int slot)
         {
             if (slot < 0 || slot >= slotKinds.Length) return ("위", "아래", "들기", "점프");
+            if (isSharedDeviceSlot && isSharedGamepadActive && sharedGamepadHints.Up != null)
+                return sharedGamepadHints;
             if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2) return ("Up", "Down", "Enter", "Right Ctrl");
             if (playHints[slot].Up != null) return playHints[slot];
             return slotKinds[slot] == LocalInputDeviceKind.Keyboard1
@@ -227,6 +248,12 @@ namespace FlipFriends.Network
         private void Release(int slot)
         {
             if (actions[slot] == null) return;
+            if (isSharedDeviceSlot)
+            {
+                actions[slot].FindActionMap("Player", true).actionTriggered -= TrackHintDevice;
+                sharedGamepadHints = default;
+                isSharedGamepadActive = false;
+            }
             actions[slot].Disable();
             UnityEngine.Object.Destroy(actions[slot]);
             actions[slot] = null;

@@ -18,12 +18,12 @@ public class InputManager : MonoBehaviour
     {
         var action = GetComponent<PlayerInput>()?.actions?.FindAction("Player/Menu");
         var keyboard = BindingLabel(action, "Keyboard", null, null);
-        var gamepad = BindingLabel(action, "Gamepad", null, null);
+        var gamepad = BindingLabel(action, "Gamepad", null, null, Gamepad.current);
         if (keyboard == null) return gamepad ?? "메뉴 키";
         return gamepad == null ? keyboard : $"{keyboard} / {gamepad}";
     }
 
-    internal static string BindingLabel(InputAction action, string deviceLayout, string part, string fallback)
+    internal static string BindingLabel(InputAction action, string deviceLayout, string part, string fallback, Gamepad pad = null)
     {
         if (action == null) return fallback;
         for (int index = 0; index < action.bindings.Count; index++)
@@ -31,11 +31,12 @@ public class InputManager : MonoBehaviour
             var binding = action.bindings[index];
             var path = binding.effectivePath;
             if (binding.isComposite || string.IsNullOrEmpty(path)) continue;
-            if (part != null && (!binding.isPartOfComposite || binding.name != part)) continue;
+            if (part != null && (binding.isPartOfComposite ? binding.name != part : deviceLayout != "Gamepad")) continue;
             var layout = InputControlPath.TryGetDeviceLayout(path);
             if (string.IsNullOrEmpty(layout) ||
                 (layout != deviceLayout && !InputSystem.IsFirstLayoutBasedOnSecond(layout, deviceLayout))) continue;
             var label = action.GetBindingDisplayString(index);
+            if (deviceLayout == "Gamepad") return GamepadBindingIcons.Format(path, pad, label, part);
             if (!string.IsNullOrEmpty(label)) return label;
         }
         return fallback;

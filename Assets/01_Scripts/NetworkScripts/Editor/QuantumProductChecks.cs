@@ -362,14 +362,19 @@ public static class QuantumProductChecks
                 binding.path.StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase));
             Require(keyboardBinding >= 0, "기존 키보드 점프 바인딩");
             jump.ApplyBindingOverride(keyboardBinding, "<Keyboard>/x");
+            int gamepadBinding = jump.bindings.ToList().FindIndex(binding =>
+                binding.path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase));
+            Require(gamepadBinding >= 0, "기존 게임패드 점프 바인딩");
+            jump.ApplyBindingOverride(gamepadBinding, "<Gamepad>/buttonWest");
             PlayerPrefs.SetString(bindingKey, bindings.SaveBindingOverridesAsJson());
 
             var slots = new[] { LocalInputDeviceKind.Keyboard2, LocalInputDeviceKind.Gamepad2,
                 LocalInputDeviceKind.Keyboard1, LocalInputDeviceKind.Gamepad1 };
             using var input = new QuantumPlayerInput(slots, false, new[] { firstPad, secondPad });
             Require(input.GetPlayHints(0).Jump == "Right Ctrl" &&
-                string.Equals(input.GetPlayHints(2).Jump, "X", StringComparison.OrdinalIgnoreCase),
-                "플레이 안내에서도 슬롯별 고정 키와 재설정된 점프 키 표시");
+                string.Equals(input.GetPlayHints(2).Jump, "X", StringComparison.OrdinalIgnoreCase) &&
+                input.GetPlayHints(1).Jump == "<sprite name=\"x\">",
+                "플레이 안내에서도 슬롯별 고정 키와 재설정된 점프 키·패드 아이콘 표시");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X, Key.RightCtrl, Key.LeftArrow));
             InputSystem.QueueStateEvent(firstPad, new GamepadState { leftStick = Vector2.left });
             InputSystem.QueueStateEvent(secondPad, new GamepadState { leftStick = Vector2.right });
