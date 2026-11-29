@@ -718,7 +718,7 @@ namespace FlipFriends.Network
             if (kind == LocalInputDeviceKind.Keyboard1)
                 return isConnected ? GameLanguage.Source("설정된 키 배치") : GameLanguage.Source("키보드 연결 안 됨");
             if (kind == LocalInputDeviceKind.Keyboard2)
-                return isConnected ? GameLanguage.Source("방향키 / RCtrl / Enter") : GameLanguage.Source("키보드 연결 안 됨");
+                return isConnected ? Player2KeyboardBindings.FormatDeviceSummary() : GameLanguage.Source("키보드 연결 안 됨");
             if (!isConnected) return GameLanguage.Source("장치가 분리됨 — 재연결 또는 제거");
             string displayName = GetLocalGamepad(kind)?.displayName;
             return string.IsNullOrWhiteSpace(displayName) ? GameLanguage.Source("연결됨") : GameLanguage.Source("연결됨 ({0})", displayName);

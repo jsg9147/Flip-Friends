@@ -5,7 +5,7 @@ internal static class GamepadBindingIcons
 {
     internal static bool UsesPlayStationIcons(Gamepad pad) => pad is DualShockGamepad;
 
-    internal static string Format(string path, Gamepad pad, string fallback, string direction = null)
+    internal static string Format(string path, Gamepad pad, string fallback, string direction = null, bool includeTextLabel = false)
     {
         bool isPlayStation = UsesPlayStationIcons(pad);
         string control = path switch
@@ -14,6 +14,21 @@ internal static class GamepadBindingIcons
             "*/{Cancel}" => "buttonEast",
             _ => GamepadControl(path)
         };
+
+        // PlayStation 연결 시 Xbox 문자가 새겨진 범퍼/트리거 스프라이트(LB/RB/LT/RT) 대신 L1/R1/L2/R2 텍스트를 표시한다.
+        if (isPlayStation && includeTextLabel)
+        {
+            string psShoulder = control switch
+            {
+                "leftShoulder" => "L1",
+                "rightShoulder" => "R1",
+                "leftTrigger" => "L2",
+                "rightTrigger" => "R2",
+                _ => null
+            };
+            if (psShoulder != null) return psShoulder;
+        }
+
         string icon = control switch
         {
             "buttonSouth" or "a" or "cross" => isPlayStation ? "ps_cross" : "a",
@@ -36,14 +51,42 @@ internal static class GamepadBindingIcons
             "rightStickPress" => "right_stick_press",
             _ => null
         };
+
         if (icon == null) return fallback;
-        string movement = (icon, direction) switch
+
+        if (!includeTextLabel)
         {
-            ("left_stick" or "right_stick", "up") => " 위",
-            ("left_stick" or "right_stick", "down") => " 아래",
-            _ => ""
+            string movement = (icon, direction) switch
+            {
+                ("left_stick" or "right_stick", "up") => " 위",
+                ("left_stick" or "right_stick", "down") => " 아래",
+                _ => ""
+            };
+            return $"<sprite name=\"{icon}\">{movement}";
+        }
+
+        string shortLabel = control switch
+        {
+            "leftStick" => "L Stick",
+            "rightStick" => "R Stick",
+            "leftStickPress" => isPlayStation ? "L3" : "LS",
+            "rightStickPress" => isPlayStation ? "R3" : "RS",
+            "dpad" => "D-Pad",
+            "dpad/up" => "D-Pad Up",
+            "dpad/down" => "D-Pad Down",
+            "dpad/left" => "D-Pad Left",
+            "dpad/right" => "D-Pad Right",
+            "start" => isPlayStation ? "Options" : "Menu",
+            "leftShoulder" => "LB",
+            "rightShoulder" => "RB",
+            "leftTrigger" => "LT",
+            "rightTrigger" => "RT",
+            _ => null
         };
-        return $"<sprite name=\"{icon}\">{movement}";
+
+        return string.IsNullOrEmpty(shortLabel)
+            ? $"<sprite name=\"{icon}\">"
+            : $"<sprite name=\"{icon}\">  {shortLabel}";
     }
 
     private static string GamepadControl(string path)

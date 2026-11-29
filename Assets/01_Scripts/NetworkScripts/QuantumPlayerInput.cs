@@ -214,7 +214,7 @@ namespace FlipFriends.Network
             if (slot < 0 || slot >= slotKinds.Length) return ("위", "아래", "들기", "점프");
             if (isSharedDeviceSlot && isSharedGamepadActive && sharedGamepadHints.Up != null)
                 return sharedGamepadHints;
-            if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2) return ("Up", "Down", "Enter", "Right Ctrl");
+            if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2) return Player2KeyboardBindings.GetPlayHints();
             if (playHints[slot].Up != null) return playHints[slot];
             return slotKinds[slot] == LocalInputDeviceKind.Keyboard1
                 ? ("W", "S", "E", "Space")
@@ -273,17 +273,29 @@ namespace FlipFriends.Network
         private static Quantum.Input ReadKeyboard(Keyboard keyboard, int localSlot)
         {
             if (keyboard == null || !keyboard.added || localSlot < 0 || localSlot > 1) return default;
-            bool isSecond = localSlot == 1;
+            if (localSlot == 1)
+            {
+                return new Quantum.Input
+                {
+                    Horizontal = (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveRight) ? 1 : 0) -
+                        (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveLeft) ? 1 : 0),
+                    Vertical = (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveUp) ? 1 : 0) -
+                        (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveDown) ? 1 : 0),
+                    Jump = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Jump),
+                    Run = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Sprint),
+                    Interact = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Interact),
+                    Reset = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Reset)
+                };
+            }
+
             return new Quantum.Input
             {
-                Horizontal = ((isSecond ? keyboard.rightArrowKey.isPressed : keyboard.dKey.isPressed) ? 1 : 0) -
-                    ((isSecond ? keyboard.leftArrowKey.isPressed : keyboard.aKey.isPressed) ? 1 : 0),
-                Vertical = ((isSecond ? keyboard.upArrowKey.isPressed : keyboard.wKey.isPressed) ? 1 : 0) -
-                    ((isSecond ? keyboard.downArrowKey.isPressed : keyboard.sKey.isPressed) ? 1 : 0),
-                Jump = isSecond ? keyboard.rightCtrlKey.isPressed : keyboard.spaceKey.isPressed,
-                Run = isSecond ? keyboard.rightShiftKey.isPressed : keyboard.leftShiftKey.isPressed,
-                Interact = isSecond ? keyboard.enterKey.isPressed : keyboard.eKey.isPressed,
-                Reset = isSecond ? keyboard.backspaceKey.isPressed : keyboard.rKey.isPressed
+                Horizontal = (keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0),
+                Vertical = (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0),
+                Jump = keyboard.spaceKey.isPressed,
+                Run = keyboard.leftShiftKey.isPressed,
+                Interact = keyboard.eKey.isPressed,
+                Reset = keyboard.rKey.isPressed
             };
         }
 
