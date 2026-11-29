@@ -14,16 +14,18 @@ namespace FlipFriends.Maps
         public const int SwitchFormatVersion = 2;
         public const int ConveyorFormatVersion = 3;
         public const int CannonFormatVersion = 4;
+        public const int OneWayFormatVersion = 5;
 
         // 새 장치가 없는 기존 콘텐츠는 이전 형식 번호와 해시를 그대로 유지한다.
         public static int FormatFor(QuantumOfficialStageData data) =>
-            data?.cannons?.Length > 0 ? CannonFormatVersion : data?.conveyors?.Length > 0 ? ConveyorFormatVersion : data?.switches?.Length > 0 ? SwitchFormatVersion : FormatVersion;
+            data?.oneWays?.Length > 0 ? OneWayFormatVersion : data?.cannons?.Length > 0 ? CannonFormatVersion : data?.conveyors?.Length > 0 ? ConveyorFormatVersion : data?.switches?.Length > 0 ? SwitchFormatVersion : FormatVersion;
         private const int MaxGoals = 16;
         private const int MaxRopes = 64;
         private const int MaxBoxes = 64;
         private const int MaxTraps = 128;
         private const int MaxLaunchers = 128;
         private const int MaxTrapVertices = 8;
+        private const int MaxOneWays = 256;
         private static readonly Regex StageIdPattern = new("^[a-z0-9][a-z0-9-]{0,47}$");
 
         public static bool IsValidStageId(string id) => id != null && StageIdPattern.IsMatch(id);
@@ -62,6 +64,7 @@ namespace FlipFriends.Maps
             AddLaunchers(result, lines, data.launchers, data.stageId);
             QuantumMotionConverter.Add(result, lines, data);
             QuantumCannonConverter.Add(result, lines, data);
+            AddOneWays(result, lines, data.oneWays, data.stageId);
             var boundary = new FallBoundary(data.renderBounds);
             result.MinX = QuantumMapConverter.Q(boundary.MinX); result.MaxX = QuantumMapConverter.Q(boundary.MaxX); result.MinY = QuantumMapConverter.Q(boundary.MinY);
             lines.Add($"복귀={Raw(result.MinX)},{Raw(result.MaxX)},{Raw(result.MinY)};여백10;위쪽제외");
@@ -151,6 +154,25 @@ namespace FlipFriends.Maps
                 var config = new Quantum.FlipFriendsLauncherConfig { Id = source.id, Kind = source.kind, Origin = Q(source.origin), Center = Q(source.center), Radius = radius, Vertices = vertices };
                 result.Launchers.Add(config); result.LauncherVisuals.Add(source);
                 lines.Add($"발사={source.id.Length}:{source.id};종류={source.kind};기준={Key(config.Origin)};원={Key(config.Center)}/{Raw(radius)};꼭짓점={string.Join("/", vertices.Select(Key))};표시={Key(Q(source.renderCenter))}/{Key(Q(source.renderSize))}");
+            }
+        }
+
+        // 판정은 ID 순이지만 겹친 윗변은 가장 높은 값이 이기므로 순서가 결과를 바꾸지 않는다. 정렬은 해시 안정성용이다.
+        private static void AddOneWays(QuantumMapConversion result, List<string> lines, QuantumOneWaySource[] sources, string stageId)
+        {
+            if ((sources?.Length ?? 0) > MaxOneWays) throw new InvalidOperationException($"공식 스테이지 {stageId}: 일방통행 발판 {MaxOneWays}개 상한을 초과했습니다.");
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var source in (sources ?? Array.Empty<QuantumOneWaySource>()).OrderBy(s => s?.id, StringComparer.Ordinal))
+            {
+                string at = $"공식 스테이지 {stageId}: 일방통행 {source?.id} 위치=({source?.left},{source?.top})";
+                if (source == null || string.IsNullOrWhiteSpace(source.id) || !ids.Add(source.id)) throw new InvalidOperationException(at + ": ID가 없거나 중복입니다.");
+                if (!float.IsFinite(source.left) || !float.IsFinite(source.right) || !float.IsFinite(source.top) || !Finite(source.renderCenter) || !Finite(source.renderSize) ||
+                    source.renderSize.x <= 0 || source.renderSize.y <= 0)
+                    throw new InvalidOperationException(at + ": 좌우·윗변·표시 범위가 유효하지 않습니다.");
+                var config = new Quantum.FlipFriendsOneWayConfig { Id = source.id, Left = QuantumMapConverter.Q(source.left), Right = QuantumMapConverter.Q(source.right), Top = QuantumMapConverter.Q(source.top) };
+                if (config.Right <= config.Left) throw new InvalidOperationException(at + ": FP 변환 뒤 폭이 0 이하입니다.");
+                result.OneWays.Add(config); result.OneWayVisuals.Add(source);
+                lines.Add($"일방1={source.id.Length}:{source.id};좌={Raw(config.Left)};우={Raw(config.Right)};위={Raw(config.Top)};표시={Key(Q(source.renderCenter))}/{Key(Q(source.renderSize))}");
             }
         }
 

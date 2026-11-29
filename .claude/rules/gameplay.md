@@ -28,7 +28,7 @@ paths:
 
 ## 레이어와 태그
 
-- 태그: `"Ground"`는 지형 Tilemap, `"Reset"`은 구간 복귀 트리거. 원본 프리팹에는 `"Trap"`·`"Enemy"`·`"Rope"`·`"Finish"`·`"Bounce"`·`"Spring"`이 남아 있다.
-- 레이어: `"Ground"`, `"Reset"`, `"Player"`, `"Pickable"`
+- 태그: `"Ground"`는 지형 Tilemap, `"Reset"`은 구간 복귀 트리거, `"Through"`는 일방통행 Tilemap(판정은 `QuantumStageOneWay`가 정하고 태그는 표식). 원본 프리팹에는 `"Trap"`·`"Enemy"`·`"Rope"`·`"Finish"`·`"Bounce"`·`"Spring"`이 남아 있다.
+- 레이어: `"Ground"`, `"Reset"`, `"Player"`, `"Pickable"`, `"Through"`
 
 새 태그나 레이어를 만들기 전에 위 목록으로 해결되는지 본다. 추가하면 이 파일에 적는다.

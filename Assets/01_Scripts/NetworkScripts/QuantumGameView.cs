@@ -86,6 +86,8 @@ namespace FlipFriends.Network
             }
             foreach (var launcher in flow.Content.LauncherVisuals)
                 AddSprite("스프링/바운스 표시 " + launcher.id, launcher.renderCenter, launcher.renderSize, launcher.sprite);
+            foreach (var platform in flow.Content.OneWayVisuals)
+                AddTiled("일방통행 표시 " + platform.id, platform.renderCenter, platform.renderSize, platform.sprite);
             if (flow.Content.TerrainContours != null)
             foreach (var contour in flow.Content.TerrainContours)
             for (int i = 0; i < contour.Vertices.Length; i++)

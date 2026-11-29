@@ -32,6 +32,8 @@ namespace FlipFriends.Maps
         public readonly List<QuantumMotionSource> MotionVisuals = new();
         public readonly List<Quantum.FlipFriendsCannonConfig> Cannons = new();
         public readonly List<QuantumCannonSource> CannonVisuals = new();
+        public readonly List<Quantum.FlipFriendsOneWayConfig> OneWays = new();
+        public readonly List<QuantumOneWaySource> OneWayVisuals = new();
         public FP MinX, MaxX, MinY;
         public int Version => HasTerrain ? 6 : HasDevices ? 5 : HasRespawn ? 4 : MovableBoxes.Count > 0 ? 3 : 2;
         public readonly List<FPVector2> Spawns = new();
@@ -56,6 +58,7 @@ namespace FlipFriends.Maps
             config.StageSwitches = StageSwitches.ToArray();
             config.Conveyors = Conveyors.ToArray();
             config.Cannons = Cannons.ToArray();
+            config.OneWays = OneWays.ToArray();
         }
 
         public void ApplyFallBoundary(Quantum.RuntimeConfig config)

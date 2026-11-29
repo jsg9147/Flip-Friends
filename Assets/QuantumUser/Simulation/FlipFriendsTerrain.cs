@@ -85,6 +85,21 @@ namespace Quantum
             return result;
         }
 
+        // 원본 Controller2D는 아래로 향하는 수직 레이만 Through에 막혔다. 이동 전 발이 윗변 이상일 때만 막아,
+        // 아래에서 뚫고 올라오다 겹친 채 떨어지는 경우는 원본(겹친 위치에서 정지)과 달리 그대로 통과시킨다.
+        public static FP LimitOneWay(FlipFriendsOneWayConfig[] platforms, FPVector2 center, FPVector2 half, FP amount)
+        {
+            if (platforms == null || amount >= 0) return amount;
+            var foot = center.Y - half.Y;
+            var result = amount;
+            foreach (var platform in platforms)
+            {
+                if (platform.Left >= center.X + half.X || platform.Right <= center.X - half.X || foot < platform.Top) continue;
+                result = FPMath.Max(result, platform.Top - foot);
+            }
+            return result;
+        }
+
         // 매개변수를 FP로 먼저 반올림하면 미세 기울기의 천장에서 1raw를 관통할 수 있어 정수 유리수로 자른다.
         private static bool Range(FP a, FP b, FP min, FP max, FP x, FP y, out FP low, out FP high)
         {

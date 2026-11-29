@@ -365,6 +365,8 @@ namespace Quantum
                     allowed = FPMath.Min(allowed, FPMath.Max(0, (hit.Value.Point - origin).Magnitude - Skin));
             }
             var terrain = FlipFriendsTerrain.Limit(frame.RuntimeConfig.TerrainContours, center, half, allowed * sign, isHorizontal);
+            // 이동 발판 자신의 경로 검사(ignoredMotion>=0)는 원본처럼 Through에 막히지 않는다. 플레이어·상자만 올라선다.
+            if (!isHorizontal && ignoredMotion < 0) terrain = FlipFriendsTerrain.LimitOneWay(frame.RuntimeConfig.OneWays, center, half, terrain);
             return FlipFriendsMotionSystem.Limit(frame, center, half, terrain, isHorizontal, ignoredMotion);
         }
 

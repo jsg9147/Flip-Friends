@@ -47,6 +47,16 @@ namespace FlipFriends.Maps
         public Sprite sprite;
     }
 
+    // 일방통행 Tilemap의 한 행에서 같은 스프라이트로 이어진 칸 묶음. 판정은 윗변 한 줄이고 표시는 칸 높이 사각형이다.
+    [Serializable]
+    public sealed class QuantumOneWaySource
+    {
+        public string id;
+        public float left, right, top;
+        public Vector2 renderCenter, renderSize;
+        public Sprite sprite;
+    }
+
     // 공식 스테이지 프리팹에서 읽은 지형·장치 밖의 배치 원본. 실행 시 이 값으로 변환을 다시 만들어 해시를 대조한다.
     [Serializable]
     public sealed class QuantumOfficialStageData
@@ -63,6 +73,7 @@ namespace FlipFriends.Maps
         public QuantumStageSwitchSource[] switches;
         public QuantumConveyorSource[] conveyors;
         public QuantumCannonSource[] cannons;
+        public QuantumOneWaySource[] oneWays;
         public Bounds renderBounds;
     }
 }

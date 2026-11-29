@@ -27,6 +27,15 @@
         public FlipFriendsStageSwitchConfig[] StageSwitches;
         public FlipFriendsConveyorConfig[] Conveyors;
         public FlipFriendsCannonConfig[] Cannons;
+        public FlipFriendsOneWayConfig[] OneWays;
+    }
+
+    // 원본 Through 발판. 윗변(Top)만 판정이며 그 위에서 내려오는 이동만 막는다. 위로·옆으로는 통과한다.
+    [System.Serializable]
+    public struct FlipFriendsOneWayConfig
+    {
+        public string Id;
+        public Photon.Deterministic.FP Left, Right, Top;
     }
 
     [System.Serializable]

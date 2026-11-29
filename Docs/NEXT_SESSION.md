@@ -10,11 +10,11 @@
 
 ## 현재 상태
 
-- 제품15/ff-product-15. 사용례 6종과 공식 시험 맵 8종은 에디터 회귀 검사에 사용한다. 플레이어는 저장 맵과 등록된 출시용 공식 맵을 선택한다. 공식 작성기의 FP 변환과 스위치/문·수동 전환·컨베이어·대포의 제품 경로는 [현재 범위](QUANTUM_MIGRATION.md#현재-상태)를 따른다.
+- 제품16/ff-product-17. 사용례 6종과 공식 시험 맵 8종은 에디터 회귀 검사에 사용한다. 플레이어는 저장 맵과 등록된 출시용 공식 맵을 선택한다. 공식 작성기의 FP 변환과 스위치/문·수동 전환·컨베이어·대포의 제품 경로는 [현재 범위](QUANTUM_MIGRATION.md#현재-상태)를 따른다.
 - 2026-11-15 Mirror·NGO를 제거했다. 제품 경로는 Quantum뿐이다. Steam 로비는 Main 씬 오브젝트가 일찍 만드는 `SteamLobbyService`가 소유하고 Quantum 로비 준비 화면으로만 연결한다. 팔레트는 `QuantumMapEditorPalette` 하나다. [제거 기록](Notes/2026-11-15-mirror-removal-baseline.md). Quantum 제품은 맵별 최소 인원과 최대 4인, 시작점 부족 시 옆 칸 생성, 입력 장치 배정과 프레임 기반 연출을 지원한다.
 - Quantum 준비 화면은 저장 맵 선택과 출시 Steam 인증을 거치는 Photon 친구 방의 Steam 오버레이 초대·코드 참가를 지원한다. [콘텐츠 검증과 전송](CUSTOM_MAP_NETWORK.md#현재-상태).
 - MapEditor HUD는 미저장 편집본을 QuantumPlay 오프라인 1인 세션으로 실행한다. 지원 범위와 실제 실행 결과는 [맵 에디터 문서](MAP_EDITOR.md#검증)를 따른다.
-- 기존21개 스테이지는 사용자가 새로 구성해 프리팹 기반 공식 맵으로 등록할 예정이다. 원본 `03_Prefabs/Stage`·`Obstacle` 프리팹은 장치 스크립트를 뗀 지형·스프라이트 참고용이며, 원본 장치 수치는 [Notes](Notes/2026-11-15-mirror-device-values.md)에 있다. 지금은 플레이 경로가 없다.
+- 기존21개 스테이지는 프리팹 기반 공식 맵으로 재구성한다. Stage 1은 `03_Prefabs/OfficialStages/Stage 1.prefab`(`official-stage-1`)으로 등록했고 나머지 20개가 남았다. 원본 `03_Prefabs/Stage`·`Obstacle` 프리팹은 장치 스크립트를 뗀 지형·스프라이트 참고용이며, 원본 장치 수치는 [Notes](Notes/2026-11-15-mirror-device-values.md)에 있다. 지금은 플레이 경로가 없다.
 - 최신 검증과 미실행 환경은 [공통 검증](QUANTUM_MIGRATION.md#검증)을 따른다. 문서 정리로 새 실행 통과를 주장하지 않는다.
 - 실제 프로젝트 버전은 ProjectSettings/ProjectVersion.txt의6000.6.8f1, SDK는 Quantum3.0.14 Stable2241이다. 임의 업그레이드하지 않는다.
 
