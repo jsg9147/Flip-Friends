@@ -17,9 +17,7 @@ public static class SettingsTypographyUnifier
         "settings",
         "settings-graphics-audio",
         "settings-color",
-        "key-binding",
-        "key-binding-keyboard",
-        "key-binding-gamepad"
+        "key-binding"
     };
 
     [MenuItem("Tools/Flip Friends/UI/Unify Settings Typography")]
@@ -60,11 +58,11 @@ public static class SettingsTypographyUnifier
         {
             var actionName = root.transform.Find("ActionName")?.GetComponent<TMP_Text>();
             if (actionName != null)
-                ApplyRange(actionName, 20f, 32f);
+                ApplyRange(actionName, 20f, 28f);
 
             var keyBindText = root.transform.Find("KeyBindButton/Text (TMP)")?.GetComponent<TMP_Text>();
             if (keyBindText != null)
-                ApplyRange(keyBindText, 18f, 30f);
+                ApplyRange(keyBindText, 16f, 26f);
 
             PrefabUtility.SaveAsPrefabAsset(root, KeyBindingRowPrefabPath);
         }
