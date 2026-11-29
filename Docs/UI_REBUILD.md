@@ -10,7 +10,7 @@
 
 - QuantumPlay 상단 HUD는 맵 제목과 조작 안내 길이에 맞춰 줄어든다. 전원 도착 뒤에는 조작 입력을 끄고 결과 배너를 유지한다. `다시 하기`는 오프라인에서 같은 맵과 장치 배정으로, 온라인에서는 방장이 기존 참가자와 새 플레이 세션으로 시작한다. `메뉴`는 기존 준비 화면 또는 대기실로 돌아간다.
 - 온라인에서 맵을 다시 확정하면 준비 초기화 이유를 방장과 게스트에게 표시한다. 대기실 하단은 현재 조작 모드와 메뉴 키를 안내한다. QuantumPlay HUD는 로컬 참가자에게 운반·탈출·도착 상황에 맞는 조작만 표시하며, 장치별 바인딩과 오프라인 참가 슬롯을 반영한다. 대기실 메뉴 키와 인게임 조작 안내에 키보드 입력은 글자, 게임패드 입력은 같은 TMP 스프라이트를 표시한다.
-- 설정의 다섯 버튼과 키 설정의 네 버튼은 1040×640 패널에 배치한다. 그래픽/사운드와 플레이어 색은 1280×780 패널에서 같은 열 위치를 쓴다. 오프라인 준비는 장치 배정 안내와 변경 칩의 글자를 키웠으며, 맵 선택 팝업을 닫으면 준비 패널을 다시 표시한다.
+- 설정의 다섯 버튼은 1040×640 패널에 배치한다. 그래픽/사운드와 플레이어 색은 1280×780 패널에서 같은 열 위치를 쓰며, 키 설정(`KeyBindingScreen`)은 1400×960 단일 통합 화면에서 상단 3탭(`키보드 1P` · `키보드 2P` · `게임패드`)을 전환한다. 오프라인 준비는 장치 배정 안내와 변경 칩의 글자를 키웠으며, 맵 선택 팝업을 닫으면 준비 패널을 다시 표시한다.
 - Main의 `오프라인`과 게임 복귀는 전용 `offline-setup`을 연다. Main의 `온라인`은 `online-entry`를 열고, 방 생성·참가 성공이나 Steam 로비 초대 수락 시 `online-lobby`로 이동한다. [이관 기준](UI_PLAY_REDESIGN.md).
 - `OnlineLobbyScreen`은 양쪽 가장자리에 Gemini 동굴 배경을 고정하고 오른쪽 위 크림색 카드에 선택한 맵의 지형을 표시한다. 좌상단 방 코드 카드 아래에 `코드 복사`·`친구 초대`(`180×64`)를 묶고, 하단 바(`128px`) 세로 중앙에 좌측 `나가기`(메뉴 모드 시 `캐릭터 조작` 표시)·중앙 상태 안내·우측 `맵 선택`→`준비`→`시작`(높이 72 통일) 순으로 배치한다. 맵 미선택 시 `맵 선택`을 선택 프레임으로 강조하고, 준비 완료는 `준비 완료` 라벨·선택 프레임으로, `시작`은 조건 충족 시에만 연두 활성 톤으로 표시한다. 메뉴 조작 진입 시 이탈 버튼 대신 현재 단계 핵심 진행 버튼에 기본 포커스를 둔다. 평상시 나가기는 확인 창을 열고 시작 중에는 시작 취소를 제공한다.
 - 온라인 입장의 `방 코드로 참가`는 붙여넣기·참가·취소를 지원하는 `JoinCodeDialog`를 연다. 연결 중에는 배경과 중복 제출을 막는다. 실패하면 입력한 코드를 보존해 다시 시도할 수 있다. 개발 빌드는 실행 옵션 없이 온라인 화면에 `개발 온라인 플레이`를 표시한다. 방을 만들고 준비 로비의 `코드 복사`로 공유하거나, 친구가 준 `DEV-ASIA-` 코드를 입력해 참가한다.
@@ -23,20 +23,20 @@
 - 오프라인 준비와 온라인 방장은 `맵 선택`에서 공통 모달을 열고 공식·저장 맵을 직접 고른다. 지형 미리보기와 검증 사유를 표시하고, 취소 시 확정 맵·로비 준비를 유지하며 호출 버튼으로 포커스를 복원한다. 사용례 6종과 공식 시험 맵 8종은 에디터 회귀 검사에서 선택한다. [콘텐츠·검증](QUANTUM_MIGRATION.md).
 - 오프라인 준비에서 참가 슬롯을 1~4명까지 추가·제거하고, 키보드 최대 두 개 키맵과 게임패드를 슬롯별로 배정한다. 맵이나 인원·장치 조건이 부족하면 시작을 차단하고 이유를 표시한다. 연결 순서가 바뀌어도 배정된 패드는 같은 슬롯을 유지한다.
 - `InputManager`가 공통 `UIInputModeController`를 생성한다. 마우스 이동(3px 누적)·클릭·휠은 포인터 모드, 기존 Move/Navigate·Submit·Cancel·Menu 액션은 탐색 모드로 전환한다(방향 입력 임계값 0.5). 포인터 모드는 버튼 포커스를 해제하고 텍스트 입력 포커스는 유지하며, 탐색 모드는 커서와 uGUI 포인터 판정을 쉬고 마지막 유효 선택을 복원한다. 화면 기본 선택과 `ButtonSelectController` 자동 복원도 모드를 따른다. 탐색 모드로 바꾼 첫 입력은 선택만 복원하고 이동하지 않는다(복원을 LateUpdate로 미룸). 뒤로 가면 `ScreenNavigator` 기록에 남긴, 그 화면을 연 버튼이 다시 선택된다. 확정 맵·열린 탭의 표시는 변경하지 않는다.
-- 키 설정은 높이 100의 2열 목록이다. 행 이름(동작)은 한국어 단조, 키보드 입력값은 짙은 청록색 Kenney Mini이고, 게임패드 입력값은 재지정 경로와 연결된 패드 형식에 맞는 도트 아이콘이다. 두 이동 행은 이동 (스틱)·이동 (방향 패드)로 구분한다. 옅은 배경 위 입력 버튼은 기존 StageControlFrame의 하늘색 프레임이며 호버·선택 시 연두색으로 바뀐다. 스크롤바는 각진 청록 손잡이·옅은 트랙을 쓴다. 한 줄 표시·자동 크기 조절을 유지하며 이동 위/아래/왼쪽/오른쪽, 확인, 뒤로, 들기/던지기, 점프, 이전/다음 카메라, 달리기, 리스폰, 메뉴로 표시한다. 저장값은 바인딩 ID로 행을 찾고, 그룹이 비어 있는 게임패드 Respawn/Menu도 장치 경로로 분류한다.
+- 키 설정(`KeyBindingScreen`, 1400×960)은 상단 3탭(`키보드 1P` · `키보드 2P` · `게임패드`, 패드 LB/RB 순환) + 카테고리 섹션(`이동` · `행동` · `카메라 · 시스템`) + 높이 84의 2열 목록 + 하단 상태 바 및 2단계 확인 `기본값 초기화`·`뒤로` 버튼으로 구성한다. 1P 키보드 기본 이동은 `WASD`로 인게임과 일치시켰고, 로컬 2인 공유 키보드(2P) 바인딩은 `Player2KeyboardBindings`(`PlayerPrefs` `"bindings_p2"`)에 저장해 `QuantumPlayerInput`·오프라인 준비 안내에 직접 반영한다. UI 소프트락을 막기 위해 `Submit`/`Cancel`은 목록에서 제외하고 `이전/다음 카메라`는 유지한다. 리바인딩 시 장치 필터링·`Esc`/Start 취소·같은 탭 내 자동 맞바꾸기(Swap)·1P↔2P 교차 충돌 차단을 수행하며, 대기 중에는 `gemini_button_primary`와 단조 폰트로 전환한다. 게임패드 목록은 PlayStation 연결 시 `L1/R1/L2/R2` 텍스트와 아이콘+보조 라벨을 병기한다. `ScrollRect.scrollSensitivity`는 40이다. 제목은 `Menu`의 `settings.controls`로 표시한다.
 - 타이틀 메뉴는 온라인 → 오프라인 → 설정 → 맵 에디터 → 종료 순서로 배치와 `ButtonSelectController` 선택 목록을 맞춘다.
 - Main의 `오프라인`은 맵 선택 → 최대 4인 → QuantumPlay → 완료/메뉴 종료 → 오프라인 준비로 복귀한다. 맵을 선택하기 전에는 시작 버튼을 비활성화한다. 복귀한 준비 화면 또는 `온라인`으로 열린 입장에서 뒤로 가면 Main 메뉴로 돌아간다. 준비 화면은 기존 취소 입력을 사용하며 미지원 콘텐츠 위치·원인과 출시 설정 실패를 표시한다.
 - 2026-11-15 Mirror 제거로 모드 선택·호스트·공개 로비·비공개 참가 화면, Quantum 준비 화면의 `기존 Steam 게임 (Mirror)` 버튼, GameRoom 스테이지 선택 UI(`StageMapTabs`·`MapChoiceFeedback`·`StageCustomMapItem`·`StageLoadFailureNotice`)를 지웠다.
 - `Assets/01_Scripts/UI Scripts/Rebuild`에 공통 화면·내비게이션과 Main, Settings, KeyBinding, Quantum 준비 전용 화면이 있다.
 - `Main.unity`의 `MainUIManager`에 연결된 `ScreenNavigator`가 `UIScreen` 10개를 전환한다. 온라인 입장·대기실은 화면 프리팹, 코드 참가·대기실 나가기는 모달 프리팹이다. `QuantumWaitingRoomView`는 배경·맵 패널과 Quantum 예측 프레임으로 갱신하는 슬라임 표시를 담당한다.
-- 설정 트리의 창 6개는 모두 같은 내비게이터의 화면이다. 설정 루트는 `SettingsScreen`, 키 바인딩 단계는 `KeyBindingScreen`, 하위 창 4개는 공통 `NavigableScreen`을 쓴다.
+- 설정 트리의 창 4개(`SettingsScreen`, `GraphicsAndAudioScreen`, `PlayerColorScreen`, `KeyBindingScreen`)는 모두 같은 내비게이터의 화면이다. 구형 하위 창(`KeyboardBindingScreen`, `GamepadBindingScreen`)은 2026-11-29 통합 탭 개편으로 제거했다.
 - `NavigableScreen`은 `InputManager.OnCancelEvent`를 받아 보이는 화면에서만 `OnCancel()`을 호출하고, 기본 구현은 `ScreenNavigator.Back()`이다.
 - 코드에서 `AddListener`로 연결하는 버튼(Host의 Room Type·Create·Cancel, 공개 로비의 Refresh·Back, 비공개 참가의 Join·Back)은 Inspector `onClick`을 비워 둔다. 둘 다 있으면 한 번 클릭에 두 번 실행된다.
 - 설정 값의 ± 버튼은 `ValueAdjuster.Increase`/`Decrease`와 `ResolutionAdjuster.NextResolution`/`PreviousResolution`, `ScreenModeAdjuster.NextScreenMode`/`PreviousScreenMode`에 연결되어, 마우스 클릭과 키보드·게임패드 입력이 같은 증감 경로를 쓴다.
 - 설정 값의 저장은 `ValueAdjuster`·`ResolutionAdjuster`·`ScreenModeAdjuster`·`PlayerColorPalette`가 각자 맡고, `SettingManager`는 저장된 값을 게임에 적용하는 책임만 갖는다. 화면 전환용 `GameObject` 필드 6개와 `WindowReset`, `Open*Window` 6개, `SettingActive`, `CancelBtnEvent`는 제거됐다.
-- 음량은 ± 조작마다, 색은 10색 팔레트에서 확정할 때 즉시 저장되고, 해상도와 화면 모드는 `SettingsScreen`이 보이거나 숨을 때 `SettingManager.ApplySettings`가 확정한다. 둘은 `Screen.SetResolution` 한 번으로 같이 적용한다. 같은 프레임에 `Screen.fullScreenMode`를 따로 바꾸면 한쪽 요청이 다른 쪽을 덮을 수 있기 때문이다. 조작 중에는 창 크기가 바뀌지 않고, 하위 창에서 바꾼 값은 설정 루트로 돌아오는 시점에 적용된다.
+- 음량은 ± 조작마다, 색은 10색 팔레트에서 확정할 때 즉시 저장된다. 해상도와 화면 모드는 각 Adjuster(`DisplaySettingCore` 공유)가 로드·저장만 맡고, 시작 시 저장값이 있으면 `SettingManager.Start()`가 `Screen.SetResolution` 한 번으로 동시 적용한다. `1600x900`이 모니터 목록에 없어도 최소 해상도로 떨어지지 않고 현재 창·최근접 해상도를 고르며, `ScreenModeAdjuster`는 4개 언어 키(`settings.fullscreen`/`settings.windowed`)로 표시한다. `GraphicsAndAudioScreen`(1280×780)은 `디스플레이`/`오디오` 섹션 구분, `gemini_selected_frame` 상시 스테퍼(`Left/Right` `42×42` 안쪽 배치로 `Focus Indicator` 화살표 비겹침), `Navigation` 통일, 하단 `Status Text`와 `적용`(`PixelButton Primary`)·`기본값 초기화`·`뒤로` 버튼을 둔다. 변경분은 `적용` 클릭 또는 `SettingsScreen` 복귀 시 `SettingManager.ApplyPendingSettings`로 확정하고, `기본값 초기화`는 그래픽·오디오 4개 항목을 즉시 복원한다.
 - 화면 모드는 `FullScreenWindow`(Fullscreen)와 `Windowed` 두 가지다. 삭제된 `SettingsMenu`와 같은 구성이다. 저장값이 없으면 현재 창의 모드를 따르고, `ScreenMode` 키에 enum 이름 문자열로 저장한다.
-- Adjuster의 키보드·게임패드 좌우 입력은 `HorizontalStepInput`이 해석한다. 해상도·화면 모드는 누른 순간에만 한 칸 바뀌고(`PressOnly`), 음량은 누른 순간 한 칸, 계속 누르고 있으면 `repeatDelay`(0.4초) 뒤 `repeatInterval`(0.1초)마다 한 칸씩 바뀐다(`Repeating`, `ValueAdjuster` Inspector 필드). 시간은 `Time.unscaledTime` 기준이다.
+- Adjuster의 키보드·게임패드 좌우 입력은 `HorizontalStepInput`이 해석한다. 해상도·화면 모드는 누른 순간에만 한 칸 바뀌고(`PressOnly`), 음량은 누른 순간 한 칸, 계속 누르고 있으면 `repeatDelay`(0.4초) 뒤 `repeatInterval`(0.1초)마다 한 칸씩 바뀐다(`Repeating`, `ValueAdjuster` Inspector 필드). 시간은 `Time.unscaledTime` 기준이다. 좌우 값은 게임플레이 `Move`(1P 키 설정을 따르고 방향키 없음)가 아니라 EventSystem UI 모듈의 `Navigate`(WASD·방향키·게임패드)에서 읽어, 키 설정을 바꿔도 메뉴 조작이 바뀌지 않는다.
 - 수치 설정의 `PlayerPrefs` 저장 형식은 0~1 float으로 통일했다. 키는 `BGMVolume`, `SFXVolume`, `Red`, `Green`, `Blue`이고(`SavedResolution`·`ScreenMode`는 문자열), 이전 정수 값은 처음 불러올 때 변환한다. 사용자 지정 색은 프리셋을 확정할 때까지 유지되고, 선택한 색은 설정 미리보기와 자신의 화면에 표시되는 첫 로컬 슬라임에 반영된다.
 - `SoundManager`는 `ApplyBGMVolume`과 `ApplySFXVolume`로 적용만 하고 저장은 하지 않는다. `ValueAdjuster.ValueChanged`를 `SettingManager`가 받아 호출하며, UI 클릭음도 효과음 설정을 따른다.
 - `MainUIManager`는 화면 전환을 하지 않는다. Main 씬 진입 시 BGM 재생, 커서 잠금, 목표 프레임만 적용한다. `instance`, 화면별 `GameObject` 필드, `UIReset`, `*UIOpen`, `GameQuit`은 제거됐다.
@@ -62,6 +62,8 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 검증
 
+- 2026-11-29 `GraphicsAndAudioScreen` 디자인·레이아웃·표시 설정 버그 수정(`GraphicsAudioUiUnifier.Run`): Unity 6000.6.8f1 에디터 컴파일 오류·경고 0건(수정 파일 기준), `Main.unity`·`Menu` 4개 언어 테이블(`ko`/`en`/`zh-Hans`/`ja`) 갱신, 1920×1080 `RenderTexture` 캡처 2종(일반 상태·포커스/미적용 안내 상태) 시각 검수 및 `Focus Indicator`↔`Left Button` 비겹침 확인, Edit Mode `DisplaySettingCoreTests` 6/6 통과. Play 모드 4개 언어 런타임 전환·실물 패드 조작은 미실행이다.
+- 2026-11-29 키 설정 3탭 통합 UI·2P 공유 키보드 커스터마이징 개편(`KeyBindingUiRebuildBuilder.Run`): Unity 6000.6.8f1 `script_recompile` 컴파일 오류 0건, `Main.unity`·`KeyBindingRow.prefab`·`Menu` 4개 언어 테이블(`ko`/`en`/`zh-Hans`/`ja`) 갱신 완료. 다만 작업 후반 Unity Editor 무응답(MCP 504 / `UnityLockfile` 점유)으로 통합 화면 Play Mode 시각 캡처·Edit Mode 테스트 재실행·`.csproj` 동기화 후 `dotnet build`는 미실행이다. 제목 번역 수정 후 Play Mode의 한국어 제목 `조작 설정`과 같은 키에 연결된 네 언어 번역을 확인했다.
 - 2026-11-29 설정창 6개 화면 글자 크기 통일 및 4개 언어(`en`/`ko`/`zh-Hans`/`ja`) 통합: `SettingsTypographyUnifier.Run`으로 설정 6화면 제목(`36–52` → 전원 `52pt`), 메뉴·뒤로 버튼(`20–28`, 세로 인셋 `10px`, `"Language < {0} >"` Title Case 통일 → 전원 `28pt`), 그래픽/사운드 항목명·설정 값(`20–36` → 전원 `36pt`), 플레이어 색 스와치 10종(`16–22`, 라벨 폭 `108px` → 전원 `22pt`), `KeyBindingRow`(`20–32` / `18–30`)를 통일하고 4개 언어 1600×900 캡처 및 정량 계측(비균일 0건)을 확인했다. `MapEditor` 다국어 키 74건을 4개 언어 테이블에 병합했고 Edit Mode 테스트 103/103을 통과했다.
 - 중국어 간체·일본어 Play 검증에서 기본값 영어, 언어 순환과 재시작 시 선택 복원, 오프라인 준비·맵 선택·방 코드·모의 대기실, 실제 오프라인 QuantumPlay HUD와 완료 문구를 확인했다. 일본어는 `CSV(Merge)`로 추가했고 `Menu`의 키가 네 언어(`en`/`ko`/`zh-Hans`/`ja`)에 모두 있다.
 - 2026-11-29 3단계 QuantumPlay HUD·결과 배너 및 MapEditor 인터페이스 다국어 연결: `Menu` String Table(`ko`/`en`/`zh-Hans`/`ja`)에 맵 에디터 키 추가, `MapEditor.unity` 정적 `LocalizedLabel` 연결, `PaletteUI`·`MapEditorHUD` 런타임 현지화 및 언어 변경 구독, 설정 화면 `LANGUAGE` 버튼 신규 프레임 통일 완료. Unity 6000.6.8f1 배치 모드 컴파일 오류 0, Edit Mode 테스트 103/103 통과.
@@ -90,7 +92,7 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 남은 작업
 
-- 설정 기본값 복귀 수단이 없다. 호출하는 곳이 없던 `SettingManager.ResetSettings`는 제거했다. 기본값 버튼이 필요해지면 `ValueAdjuster`에 기본값 적용 경로를 다시 두고 화면에 연결한다.
+- 플레이어 색 화면의 기본값 복귀 수단이 없다. 그래픽/사운드(`기본값 초기화`)와 키 설정(`기본값 초기화`)은 구현됐다.
 - 공개 로비 목록에는 스크롤바가 없다. 마우스 휠과 방향키·게임패드로만 스크롤된다.
 
 ## 다음 작업

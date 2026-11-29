@@ -66,6 +66,11 @@ public class ValueAdjuster : MonoBehaviour
         ChangeValue(-1);
     }
 
+    public void ResetToDefault()
+    {
+        SetValue(defaultValue);
+    }
+
     private void UpdateValueText()
     {
         if (valueText == null)
