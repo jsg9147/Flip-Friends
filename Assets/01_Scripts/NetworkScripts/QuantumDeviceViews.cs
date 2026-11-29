@@ -55,7 +55,12 @@ namespace FlipFriends.Network
                 int i = state.ContentIndex; var config = content.Devices[i]; var source = content.DeviceVisuals[i];
                 int ticks = Math.Max(0, state.CooldownUntil - frame.Number);
                 if (source.defaultSprite != null) sprites[i].sprite = ticks > 0 && source.pressedSprite != null ? source.pressedSprite : source.defaultSprite;
-                labels[i].text = config.Kind == 0 ? "체크포인트 " + config.CheckpointId : config.Kind == 1 ? (config.OnlyBoxReset ? "상자를 들고 구간 복귀" : "구간 복귀") : ticks > 0 ? $"소환 {(ticks + 59) / 60}초" : "상자 소환";
+                labels[i].text = config.Kind switch
+                {
+                    0 => GameLanguage.Source("체크포인트 {0}", config.CheckpointId),
+                    1 => GameLanguage.Source(config.OnlyBoxReset ? "상자를 들고 구간 복귀" : "구간 복귀"),
+                    _ => ticks > 0 ? GameLanguage.Source("소환 {0}초", (ticks + 59) / 60) : GameLanguage.Source("상자 소환")
+                };
             }
         }
         public void Dispose() { foreach (var root in roots) if (root != null) UnityEngine.Object.Destroy(root); roots.Clear(); }

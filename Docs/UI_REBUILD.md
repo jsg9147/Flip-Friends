@@ -6,7 +6,7 @@
 
 ## 현재 상태
 
-- Main 설정의 `Language / 언어` 버튼은 조작 설정과 뒤로 사이에 있다. 클릭 또는 선택 후 좌우 입력으로 즉시 전환한다. 기본값은 영어이며 마지막 선택을 `PlayerPrefs`에서 복원한다. Main·설정, Quantum 오프라인 준비, 맵 선택, 온라인 입장·코드 입력, 대기실·나가기 확인에 선택한 언어를 적용한다. 공식 맵은 ID로 번역하고 저장 맵 이름·플레이어 이름·방 코드는 원문을 표시한다.
+- Main 설정의 언어 버튼은 조작 설정과 뒤로 사이에 있다. 클릭 또는 좌우 입력으로 영어·한국어·중국어 간체·일본어를 전환한다. 기본값은 영어이며 마지막 선택을 `PlayerPrefs`에서 복원한다. Main·설정, Quantum 준비·맵 선택·온라인 입장·대기실, 플레이 HUD·장치 안내·결과 화면에 적용한다. 공식 맵 이름은 ID로 번역하고 저장 맵 이름·플레이어 이름·방 코드는 원문을 표시한다. Unity의 `Window > Asset Management > Localization Tables`에서 `Menu` 컬렉션을 열어 언어별 문구를 편집한다.
 
 - QuantumPlay 상단 HUD는 맵 제목과 조작 안내 길이에 맞춰 줄어든다. 전원 도착 뒤에는 조작 입력을 끄고 결과 배너를 유지한다. `다시 하기`는 오프라인에서 같은 맵과 장치 배정으로, 온라인에서는 방장이 기존 참가자와 새 플레이 세션으로 시작한다. `메뉴`는 기존 준비 화면 또는 대기실로 돌아간다.
 - 온라인에서 맵을 다시 확정하면 준비 초기화 이유를 방장과 게스트에게 표시한다. 대기실 하단은 현재 조작 모드와 메뉴 키를 안내한다. QuantumPlay HUD는 로컬 참가자에게 운반·탈출·도착 상황에 맞는 조작만 표시하며, 장치별 바인딩과 오프라인 참가 슬롯을 반영한다. 대기실 메뉴 키와 인게임 조작 안내에 키보드 입력은 글자, 게임패드 입력은 같은 TMP 스프라이트를 표시한다.
@@ -62,6 +62,7 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 검증
 
+- 중국어 간체·일본어 Play 검증에서 기본값 영어, 언어 순환과 재시작 시 선택 복원, 오프라인 준비·맵 선택·방 코드·모의 대기실, 실제 오프라인 QuantumPlay HUD와 완료 문구를 확인했다. 일본어는 `CSV(Merge)`로 추가했고 `Menu`의 295개 키가 네 언어에 모두 있다.
 - 2026-11-29 신규 Gemini 공통 UI 프레임 4종(`gemini_button_primary`·`gemini_button_secondary`·`gemini_popup_panel`·`gemini_hud_bar_frame`) 적용 및 `PixelButton` 정렬·다국어 규칙 단일화: Unity 6000.6.8f1 배치 모드 Sprite 임포트·9-slice 설정(16/16/32/16px) 및 `UiFrameFamilyApplier.Run` 실행(컴파일 오류 0, 구형 `codex_online_panel/primary/secondary` 잔존 참조 0건), 11개 핵심 화면(메인·설정·플레이어 색·오프라인 준비·온라인 입장·온라인 대기실·모달 3종·맵 에디터 HUD·QuantumPlay 완료 배너) 1600×900 캡처 육안 검수 및 버튼 텍스트 정량 감사(오버플로우·잘림 0건, 아이콘 버튼 대칭 중앙 정렬 확인), Edit Mode 테스트 102/102 통과. Play 모드 다국어 최장 문자열 피팅·다해상도 캡처·실물 패드는 다국어(Language) 연동 후 4단계에서 진행 예정이다.
 - Unity 6000.6.8f1 Play에서 Language 버튼 표시·클릭·저장, 양쪽 언어의 오프라인 준비·맵 모달, 잘못된 방 코드 안내와 입력 유지, 모의 로비의 공식 맵 이름·준비 상태·복사 코드·미리보기 대기 문구를 확인했다. 설정과 모의 대기실은 1600×900 게임 뷰 캡처로 확인했다. SDK 런타임·에디터 빌드와 Unity 재컴파일 오류 0건, 오프라인 제품 검사와 모의 Steam·실제 개발 Photon 두 연결 회귀 검사를 통과했다. 출시 Steam은 미실행이다.
 - 2026-11-29 온라인 대기실 UI 재배치 및 버튼 텍스트 피팅: Unity 6000.6.8f1 배치 모드 컴파일 오류 0, `OnlineAndModalUiUnifier.Run` 프리팹 저장(`OnlineEntryScreen.prefab`·`OnlineLobbyScreen.prefab`), Edit Mode 테스트 102/102 통과, 1600×900 `RenderTexture` 캡처 3종(온라인 입장·대기실 맵 미선택·전원 준비 완료) 시각 검수를 완료했다. Play 모드 `QuantumLobbyChecks` 실행·다해상도 캡처·실물 패드·출시 Steam은 미실행이다.
@@ -92,7 +93,7 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 다음 작업
 
-- QuantumPlay HUD와 맵 에디터 인터페이스에 언어 선택을 연결한다.
+- 맵 에디터 인터페이스에 언어 선택을 연결한다.
 
 - [S6 통합·정리](UI_PLAY_REDESIGN.md#세션별-구현-순서)(대기)에서 이번 전체 UI 변경분의 실제 진입·복귀, Inspector 참조, 단일 클릭 콜백, 입력과 해상도를 최종 점검한다.
 - 맵 에디터 편집 영역(오브젝트 배치·삭제·카메라 이동)은 `ObjectTransformEditor`·`MapEditorCamera`가 `Mouse.current`만 읽어 패드로 할 수 없다. 패드 커서와 버튼 배치를 정해 추가한다. 실물 패드 손 조작으로 전체 흐름을 한 번 더 확인한다.

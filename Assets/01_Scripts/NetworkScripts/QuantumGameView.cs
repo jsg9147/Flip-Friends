@@ -104,22 +104,28 @@ namespace FlipFriends.Network
             inputManager = InputManager.instance;
             if (inputManager != null) inputManager.OnMenuEvent += ReturnToMenu;
             if (resultBanner != null) resultBanner.SetActive(false);
-            if (mapTitleText != null)
-            {
-                if (flow.IsEditorTest)
-                {
-                    mapTitleText.text = "맵 에디터 테스트";
-                }
-                else
-                {
-                    string modeTag = flow.Lobby != null || flow.Session?.Client != null ? "온라인" : "오프라인";
-                    string mapName = flow.Lobby?.MapName ?? flow.SelectedMapDisplayName;
-                    mapTitleText.text = string.IsNullOrWhiteSpace(mapName) || mapName == "선택 안 함"
-                        ? $"플레이 중 · {modeTag}"
-                        : $"{mapName} · {modeTag}";
-                }
-            }
             status.text = string.Empty;
+            GameLanguage.Changed += RefreshLanguage;
+            RefreshLanguage(null);
+        }
+
+        private void RefreshLanguage(UnityEngine.Localization.Locale locale)
+        {
+            var flow = QuantumGameFlow.Instance;
+            if (flow == null || mapTitleText == null) return;
+            if (flow.IsEditorTest)
+            {
+                mapTitleText.text = GameLanguage.Source("맵 에디터 테스트");
+            }
+            else
+            {
+                string mode = GameLanguage.Source(flow.Lobby != null || flow.Session?.Client != null ? "온라인" : "오프라인");
+                string map = flow.LocalizedLobbyMapName ?? (flow.HasSelectedPlayableMap ? flow.LocalizedSelectedMapName : null);
+                mapTitleText.text = string.IsNullOrWhiteSpace(map)
+                    ? GameLanguage.Source("플레이 중 · {0}", mode)
+                    : GameLanguage.Source("{0} · {1}", map, mode);
+            }
+            Array.Clear(displayedHints, 0, displayedHints.Length);
             ResizeStatusPanel();
         }
 
@@ -304,18 +310,17 @@ namespace FlipFriends.Network
                 switch (hint.Kind)
                 {
                     case Hint.Carry:
-                        if (hint.Target > 0) hintText.Append(hint.Target).Append("P 들고 있음 · ");
-                        hintText.Append(hint.Primary).Append(" 던지기 / ")
-                            .Append(hint.Secondary).Append('+').Append(hint.Primary).Append(" 놓기");
+                        if (hint.Target > 0) hintText.Append(GameLanguage.Source("{0}P 들고 있음 · ", hint.Target));
+                        hintText.Append(GameLanguage.Source("{0} 던지기 / {1}+{0} 놓기", hint.Primary, hint.Secondary));
                         break;
                     case Hint.EscapeWaiting:
-                        hintText.Append("들려 있음 · 잠시 후 탈출 가능");
+                        hintText.Append(GameLanguage.Source("들려 있음 · 잠시 후 탈출 가능"));
                         break;
                     case Hint.Escape:
-                        hintText.Append("이동 / ").Append(hint.Primary).Append(" 탈출");
+                        hintText.Append(GameLanguage.Source("이동 / {0} 탈출", hint.Primary));
                         break;
                     case Hint.Goal:
-                        hintText.Append(hint.Primary).Append(" 도착");
+                        hintText.Append(GameLanguage.Source("{0} 도착", hint.Primary));
                         break;
                 }
                 count++;
@@ -379,6 +384,7 @@ namespace FlipFriends.Network
 
         private void OnDestroy()
         {
+            GameLanguage.Changed -= RefreshLanguage;
             if (inputManager != null) inputManager.OnMenuEvent -= ReturnToMenu;
             if (returnButton != null) returnButton.onClick.RemoveListener(ReturnToMenu);
             if (retryButton != null) retryButton.onClick.RemoveListener(Retry);
