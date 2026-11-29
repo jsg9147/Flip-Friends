@@ -15,6 +15,9 @@ public static class OnlineAndModalUiUnifier
     private const string JoinCodePrefabPath = "Assets/03_Prefabs/UI/JoinCodeDialog.prefab";
     private const string LeaveRoomPrefabPath = "Assets/03_Prefabs/UI/LeaveRoomDialog.prefab";
     private const string HostIconPath = "Assets/02_Sprites/Generated/Codex/codex_online_host_icon.png";
+    private const string PrimaryFramePath = "Assets/02_Sprites/Generated/Gemini/gemini_button_primary.png";
+    private const string PopupPanelPath = "Assets/02_Sprites/Generated/Gemini/gemini_popup_panel.png";
+    private const string HudBarFramePath = "Assets/02_Sprites/Generated/Gemini/gemini_hud_bar_frame.png";
     private const string DanjoFontPath = "Assets/Font/Danjo-bold-Regular SDF.asset";
 
     private static readonly Color32 DimColor = new(5, 38, 52, 189);
@@ -319,34 +322,34 @@ public static class OnlineAndModalUiUnifier
         }
     }
 
-    // 도트 프레임 하단 베벨(4px)과 단조 글꼴 베이스라인을 보정해 텍스트를 시각적 세로 중앙에 둔다.
+    // 4방향 대칭 도트 프레임 기준으로 텍스트를 가로/세로 정중앙에 두고 다국어 1줄 자동 축소 규칙을 적용한다.
     private static void CenterLabelVertically(PixelButton pb)
     {
         if (pb == null || pb.Label == null) return;
-        var rect = pb.Label.rectTransform;
-        rect.offsetMin = new Vector2(rect.offsetMin.x, 16f);
-        rect.offsetMax = new Vector2(rect.offsetMax.x, -12f);
-        pb.Label.alignment = TextAlignmentOptions.Center;
-        pb.Label.textWrappingMode = TextWrappingModes.NoWrap;
-        pb.Label.overflowMode = TextOverflowModes.Overflow;
+        pb.ApplyStandardLabelLayout();
     }
 
+    // 새 연두 프레임은 바깥 투명 여백이 0px이므로 별도 Primary Frame 자식 보정 없이 버튼 본체 Image에 직접 적용한다.
     private static void MatchHostFrame(Button button)
     {
+        if (button == null) return;
+        var primarySprite = AssetDatabase.LoadAssetAtPath<Sprite>(PrimaryFramePath);
         var hitArea = button.GetComponent<Image>();
-        var frame = EnsurePanelPlate((RectTransform)button.transform, "Primary Frame", Color.white);
-        frame.SetAsFirstSibling();
-        frame.anchorMin = Vector2.zero;
-        frame.anchorMax = Vector2.one;
-        // 연두 프레임의 여분 투명 여백을 보정하고 클릭 영역은 버튼 크기로 유지한다.
-        frame.offsetMin = new Vector2(0f, -4f);
-        frame.offsetMax = new Vector2(0f, 4f);
-        var image = frame.GetComponent<Image>();
-        image.sprite = hitArea.sprite;
-        image.type = Image.Type.Sliced;
-        hitArea.color = Color.clear;
-        hitArea.pixelsPerUnitMultiplier = 1f;
-        button.targetGraphic = image;
+        var legacyChild = button.transform.Find("Primary Frame");
+        if (legacyChild != null)
+        {
+            if (primarySprite == null && legacyChild.TryGetComponent<Image>(out var legacyImg))
+                primarySprite = legacyImg.sprite;
+            Object.DestroyImmediate(legacyChild.gameObject);
+        }
+        if (hitArea != null)
+        {
+            if (primarySprite != null) hitArea.sprite = primarySprite;
+            hitArea.type = Image.Type.Sliced;
+            hitArea.color = Color.white;
+            hitArea.pixelsPerUnitMultiplier = 1f;
+            button.targetGraphic = hitArea;
+        }
     }
 
     private static void PolishJoinCodePrefab()

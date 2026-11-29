@@ -16,7 +16,7 @@ public static class PlayUiPrefabBuilder
     private const string PixelButtonPath = "Assets/03_Prefabs/UI/Common/PixelButton.prefab";
     private const string PixelPrimaryButtonPath = "Assets/03_Prefabs/UI/Common/PixelButton Primary.prefab";
     private const string PixelBackButtonPath = "Assets/03_Prefabs/UI/Common/PixelButton Back.prefab";
-    private const string PanelSpritePath = "Assets/02_Sprites/Generated/Codex/codex_online_panel.png";
+    private const string PanelSpritePath = "Assets/02_Sprites/Generated/Gemini/gemini_popup_panel.png";
     private const string DanjoFontPath = "Assets/Font/Danjo-bold-Regular SDF.asset";
     private const string SlimeSpritePath = "Assets/02_Sprites/PlayerSprites/White/WhiteSlimeIdle-Sheet.png";
 

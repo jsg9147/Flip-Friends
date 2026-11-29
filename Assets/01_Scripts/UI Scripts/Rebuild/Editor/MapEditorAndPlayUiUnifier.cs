@@ -13,7 +13,8 @@ public static class MapEditorAndPlayUiUnifier
     private const string MainScenePath = "Assets/00_Scenes/Main.unity";
     private const string MapEditorScenePath = "Assets/00_Scenes/MapEditor.unity";
     private const string QuantumPlayScenePath = "Assets/00_Scenes/QuantumPlay.unity";
-    private const string PanelSpritePath = "Assets/02_Sprites/Generated/Codex/codex_online_panel.png";
+    private const string PanelSpritePath = "Assets/02_Sprites/Generated/Gemini/gemini_popup_panel.png";
+    private const string HudBarSpritePath = "Assets/02_Sprites/Generated/Gemini/gemini_hud_bar_frame.png";
     private const string DanjoFontPath = "Assets/Font/Danjo-bold-Regular SDF.asset";
 
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
@@ -72,8 +73,10 @@ public static class MapEditorAndPlayUiUnifier
             return;
         }
         var root = (RectTransform)canvas.transform;
+        var hudBarSprite = AssetDatabase.LoadAssetAtPath<Sprite>(HudBarSpritePath);
+        var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>(PanelSpritePath);
 
-        // 1. 상단 HUD 막대 슬림화 (88 -> 76px) 및 중복 '맵 관리' 숨김
+        // 1. 상단 HUD 막대 슬림화 (88 -> 76px) 및 16px HUD 바 프레임 적용
         if (root.Find("HUDPanel") is RectTransform hudPanel)
         {
             hudPanel.anchorMin = new Vector2(0f, 1f);
@@ -81,8 +84,12 @@ public static class MapEditorAndPlayUiUnifier
             hudPanel.pivot = new Vector2(0.5f, 1f);
             hudPanel.anchoredPosition = new Vector2(0f, -6f);
             hudPanel.sizeDelta = new Vector2(-12f, 76f);
-            // 76px 얇은 막대에서 48px 9-slice 코너가 뭉개지지 않도록 2배 밀도로 렌더링한다.
-            if (hudPanel.TryGetComponent<Image>(out var hudImg)) hudImg.pixelsPerUnitMultiplier = 2f;
+            if (hudPanel.TryGetComponent<Image>(out var hudImg))
+            {
+                if (hudBarSprite != null) hudImg.sprite = hudBarSprite;
+                hudImg.type = Image.Type.Sliced;
+                hudImg.pixelsPerUnitMultiplier = 1f;
+            }
         }
 
         if (root.Find("ManagementTitle") is RectTransform mgmt) mgmt.gameObject.SetActive(false);
@@ -122,6 +129,12 @@ public static class MapEditorAndPlayUiUnifier
             palettePanel.pivot = new Vector2(0.5f, 0.5f);
             palettePanel.anchoredPosition = new Vector2(110f, 0f);
             palettePanel.sizeDelta = new Vector2(208f, -176f);
+            if (palettePanel.TryGetComponent<Image>(out var palImg) && hudBarSprite != null)
+            {
+                palImg.sprite = hudBarSprite;
+                palImg.type = Image.Type.Sliced;
+                palImg.pixelsPerUnitMultiplier = 1f;
+            }
 
             if (palettePanel.Find("tile_icon") is RectTransform icon)
             {
@@ -153,6 +166,13 @@ public static class MapEditorAndPlayUiUnifier
             toolRail.pivot = new Vector2(0.5f, 0.5f);
             toolRail.anchoredPosition = new Vector2(-110f, 0f);
             toolRail.sizeDelta = new Vector2(208f, -176f);
+            if (toolRail.TryGetComponent<Image>(out var toolImg) && hudBarSprite != null)
+            {
+                toolImg.sprite = hudBarSprite;
+                toolImg.type = Image.Type.Sliced;
+                toolImg.pixelsPerUnitMultiplier = 1f;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(toolImg);
+            }
 
             if (toolRail.Find("Title") is RectTransform toolTitle)
             {
@@ -191,7 +211,7 @@ public static class MapEditorAndPlayUiUnifier
             }
         }
 
-        // 3. 하단 상태 막대(76px) 및 48px 코너 브래킷 안쪽 여백 확보
+        // 3. 하단 상태 막대(76px) 16px HUD 바 프레임 적용
         if (root.Find("StatusBar") is RectTransform statusBar)
         {
             statusBar.anchorMin = new Vector2(0f, 0f);
@@ -199,7 +219,12 @@ public static class MapEditorAndPlayUiUnifier
             statusBar.pivot = new Vector2(0.5f, 0f);
             statusBar.anchoredPosition = new Vector2(0f, 4f);
             statusBar.sizeDelta = new Vector2(-12f, 76f);
-            if (statusBar.TryGetComponent<Image>(out var sbImg)) sbImg.pixelsPerUnitMultiplier = 2f;
+            if (statusBar.TryGetComponent<Image>(out var sbImg))
+            {
+                if (hudBarSprite != null) sbImg.sprite = hudBarSprite;
+                sbImg.type = Image.Type.Sliced;
+                sbImg.pixelsPerUnitMultiplier = 1f;
+            }
         }
 
         if (root.Find("StatusText") is RectTransform statusText)
