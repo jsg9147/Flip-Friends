@@ -1295,8 +1295,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 72, y: -44}
-  m_SizeDelta: {x: 1256, y: 62}
+  m_AnchoredPosition: {x: 72, y: -36}
+  m_SizeDelta: {x: 1256, y: 74}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &718472620788174019
 CanvasRenderer:
@@ -1353,12 +1353,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
+  m_fontSize: 48
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 40
-  m_fontSizeMax: 52
+  m_fontSizeMin: 36
+  m_fontSizeMax: 48
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -4074,7 +4074,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 620, y: -146}
-  m_SizeDelta: {x: 410, y: 32}
+  m_SizeDelta: {x: 410, y: 36}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &3121881989449284769
 CanvasRenderer:
@@ -4131,12 +4131,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
+  m_fontSize: 22
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 20
-  m_fontSizeMax: 25
+  m_fontSizeMin: 18
+  m_fontSizeMax: 22
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -4424,7 +4424,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 72, y: -146}
-  m_SizeDelta: {x: 380, y: 32}
+  m_SizeDelta: {x: 380, y: 36}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &5331532219964874488
 CanvasRenderer:
@@ -4481,12 +4481,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
+  m_fontSize: 22
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 20
-  m_fontSizeMax: 25
+  m_fontSizeMin: 18
+  m_fontSizeMax: 22
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -4574,8 +4574,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 624, y: -714}
-  m_SizeDelta: {x: 700, y: 44}
+  m_AnchoredPosition: {x: 624, y: -708}
+  m_SizeDelta: {x: 700, y: 52}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &3390871881082873583
 CanvasRenderer:
@@ -4636,8 +4636,8 @@ MonoBehaviour:
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 18
-  m_fontSizeMax: 20
+  m_fontSizeMin: 14
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -4649,7 +4649,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
@@ -6842,6 +6842,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8544044585161207446}
     m_Modifications:
+    - target: {fileID: 2174557625728014967, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
+      objectReference: {fileID: 0}
     - target: {fileID: 2300688074103154389, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_fontSizeMax
       value: 26
@@ -6849,6 +6853,10 @@ PrefabInstance:
     - target: {fileID: 2300688074103154389, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_fontSizeMin
       value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 3318212442343975320, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
+      propertyPath: frameInset.y
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 5736347270759762166, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_Pivot.x
@@ -7118,6 +7126,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8544044585161207446}
     m_Modifications:
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.y
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_text
       value: "\uB9F5 \uC120\uD0DD"
@@ -7129,6 +7141,10 @@ PrefabInstance:
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMin
       value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
       objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
@@ -7269,17 +7285,33 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8383863580687796898}
     m_Modifications:
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.x
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.y
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_text
       value: "\uC81C\uAC70"
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMax
-      value: 22
+      value: 21
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMin
-      value: 18
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -28
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
       objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
@@ -7499,13 +7531,25 @@ PrefabInstance:
       propertyPath: m_Name
       value: Start Offline Button
       objectReference: {fileID: 0}
+    - target: {fileID: 6342172190990351351, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
+      objectReference: {fileID: 0}
     - target: {fileID: 6468250159419541333, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
       propertyPath: m_text
       value: "\uC2DC\uC791"
       objectReference: {fileID: 0}
     - target: {fileID: 6468250159419541333, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      propertyPath: m_fontSizeMax
+      value: 26
+      objectReference: {fileID: 0}
+    - target: {fileID: 6468250159419541333, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
       propertyPath: m_fontSizeMin
-      value: 22
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 7503788629555415064, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      propertyPath: frameInset.y
+      value: 10
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7837,17 +7881,33 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2842979188370768535}
     m_Modifications:
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.x
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.y
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_text
       value: "\uC81C\uAC70"
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMax
-      value: 22
+      value: 21
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMin
-      value: 18
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -28
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
       objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
@@ -8263,17 +8323,33 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 86554161282543081}
     m_Modifications:
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.x
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.y
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_text
       value: "\uC81C\uAC70"
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMax
-      value: 22
+      value: 21
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMin
-      value: 18
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -28
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
       objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
@@ -8409,17 +8485,33 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 932471681508591974}
     m_Modifications:
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.x
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.y
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_text
       value: "\uC81C\uAC70"
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMax
-      value: 22
+      value: 21
       objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_fontSizeMin
-      value: 18
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -28
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
       objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
