@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.UI;
 
 public class MapEditorHUD : MonoBehaviour
@@ -11,6 +13,14 @@ public class MapEditorHUD : MonoBehaviour
         Overwrite,
         Delete
     }
+
+    private static readonly Regex MinCountPattern = new(@"^(.+?)(?:은\(는\)|은|는) 최소 (\d+)개가 필요하지만 현재 (\d+)개입니다\.$", RegexOptions.Compiled);
+    private static readonly Regex MaxCountPattern = new(@"^(.+?) \(([^)]+)\)은\(는\) 최대 (\d+)개만 배치할 수 있습니다\.$", RegexOptions.Compiled);
+    private static readonly Regex UnknownPalettePattern = new(@"^오브젝트 #(\d+)의 팔레트 ID가 없거나 등록되지 않았습니다\.$", RegexOptions.Compiled);
+    private static readonly Regex OutOfBoundsPattern = new(@"^오브젝트 #(\d+) \(([^)]+)\)의 좌표가 맵 경계 밖입니다: (.+)$", RegexOptions.Compiled);
+    private static readonly Regex OverlapPattern = new(@"^오브젝트 #(\d+) \(([^)]+)\)과 #(\d+) \(([^)]+)\)의 위치가 겹칩니다\.$", RegexOptions.Compiled);
+    private static readonly Regex PrefixedErrorPattern = new(@"^(맵을 저장할 수 없습니다|맵을 불러올 수 없습니다|맵을 삭제할 수 없습니다|맵 파일을 확인할 수 없습니다|맵 저장 중 오류가 발생했습니다|맵 불러오기 중 오류가 발생했습니다|맵 삭제 중 오류가 발생했습니다|맵 파일 존재 여부 확인 중 오류가 발생했습니다|맵 파일을 찾을 수 없습니다|삭제할 맵 파일을 찾을 수 없습니다): (.+)$", RegexOptions.Compiled);
+    private static readonly Regex ReservedNamePattern = new(@"^'(.+)'은\(는\) 파일명으로 사용할 수 없는 이름입니다\.$", RegexOptions.Compiled);
 
     [Header("맵 이름")]
     [SerializeField] private TMP_InputField mapNameInput;
@@ -57,7 +67,7 @@ public class MapEditorHUD : MonoBehaviour
     private ConfirmationAction pendingConfirmation;
     private string pendingDeleteMapName;
     private bool isStartingTestPlay;
-    private string selectedObjectLabel = "오브젝트를 선택하세요";
+    private string selectedObjectLabel;
 
     // 배치는 MapEditor 씬에 있다(1600×900 기준). 여기서는 동작만 연결한다.
     private void Start()
@@ -69,9 +79,10 @@ public class MapEditorHUD : MonoBehaviour
         confirmButton.Button.onClick.AddListener(ConfirmPendingAction);
         cancelButton.Button.onClick.AddListener(CancelConfirmation);
         overwritePopup.SetActive(false);
-        statusText.text = $"배치 도구 | {selectedObjectLabel} 선택됨";
+        RefreshToolStatusText();
         ShowCurrentValidation();
         MapDataRepository.OperationFailed += ShowError;
+        GameLanguage.Changed += OnLanguageChanged;
         SubscribeToMapChanges();
         InitializeDeleteModeUI();
         mapNameInput.onEndEdit.AddListener(OnMapNameChanged);
@@ -81,6 +92,33 @@ public class MapEditorHUD : MonoBehaviour
         SubscribeToCancel();
         // Main에서 남은 선택은 씬과 함께 사라졌다. 키보드·패드로 처음 움직일 때 배치 도구부터 고르게 한다.
         if (placeButton != null) UIInputModeController.RequestSelection(placeButton.gameObject);
+    }
+
+    private void OnLanguageChanged(Locale _)
+    {
+        RefreshToolStatusText();
+        ShowCurrentValidation();
+        if (loadPopup != null && loadPopup.activeSelf)
+            PopulateLoadList();
+    }
+
+    private string CurrentSelectedObjectText() =>
+        string.IsNullOrWhiteSpace(selectedObjectLabel)
+            ? GameLanguage.Source("오브젝트를 선택하세요")
+            : selectedObjectLabel;
+
+    private void RefreshToolStatusText()
+    {
+        string currentObj = CurrentSelectedObjectText();
+        if (selectedObjectText != null)
+            selectedObjectText.text = GameLanguage.Source("선택됨\n{0}", currentObj);
+        if (statusText != null)
+        {
+            bool isDelete = transformEditor != null && transformEditor.IsDeleteMode;
+            statusText.text = isDelete
+                ? GameLanguage.Source("지우개 도구 선택됨")
+                : GameLanguage.Source("배치 도구 · {0} 선택됨", currentObj);
+        }
     }
 
     // 자동 탐색은 화면 가운데가 비어 있어 반전↓대포, 새 맵↓대포처럼 먼 버튼으로 튄다.
@@ -145,11 +183,12 @@ public class MapEditorHUD : MonoBehaviour
 
     public void SetSelectedObjectLabel(string label)
     {
-        selectedObjectLabel = string.IsNullOrWhiteSpace(label) ? "오브젝트를 선택하세요" : label;
+        selectedObjectLabel = string.IsNullOrWhiteSpace(label) ? null : label;
+        string currentObj = CurrentSelectedObjectText();
         if (selectedObjectText != null)
-            selectedObjectText.text = $"선택됨\n{selectedObjectLabel}";
+            selectedObjectText.text = GameLanguage.Source("선택됨\n{0}", currentObj);
         if (statusText != null && (transformEditor == null || !transformEditor.IsDeleteMode))
-            statusText.text = $"배치 도구 | {selectedObjectLabel} 선택됨";
+            statusText.text = GameLanguage.Source("배치 도구 · {0} 선택됨", currentObj);
     }
 
     private void ObjectTransformEditorMode(bool isDeleteMode)
@@ -206,7 +245,7 @@ public class MapEditorHUD : MonoBehaviour
         ObjectPlacer.instance?.ClearDisplayObjects();
         mapNameInput.text = manager.CurrentMapData.mapName;
         ShowValidation(manager.ValidateCurrentMap());
-        ShowStatus($"새 맵 생성: {manager.CurrentMapData.mapName}", Color.white);
+        ShowStatus(GameLanguage.Source("새 맵 생성: {0}", manager.CurrentMapData.mapName), Color.white);
     }
 
     public void OnLoadButtonClicked()
@@ -241,14 +280,14 @@ public class MapEditorHUD : MonoBehaviour
         isStartingTestPlay = true;
         try
         {
-            ShowStatus("테스트 플레이를 시작합니다...", Color.white);
+            ShowStatus(GameLanguage.Source("테스트 플레이를 시작합니다..."), Color.white);
             string error = await manager.StartTestPlayAsync();
             if (this != null && error != null) ShowError(error);
         }
         catch (System.Exception error)
         {
             Debug.LogException(error, this);
-            if (this != null) ShowError("테스트 플레이를 시작하지 못했습니다.");
+            if (this != null) ShowError(GameLanguage.Source("테스트 플레이를 시작하지 못했습니다."));
         }
         finally
         {
@@ -306,7 +345,7 @@ public class MapEditorHUD : MonoBehaviour
         rect.sizeDelta = new Vector2(460f, 80f);
         var label = noticeObj.GetComponent<TextMeshProUGUI>();
         if (statusText != null) label.font = statusText.font;
-        label.text = "저장된 맵이 없습니다.";
+        label.text = GameLanguage.Source("저장된 맵이 없습니다.");
         label.color = new Color32(44, 89, 93, 255);
         label.alignment = TextAlignmentOptions.Center;
         label.enableAutoSizing = true;
@@ -377,9 +416,9 @@ public class MapEditorHUD : MonoBehaviour
         deleteRect.anchorMax = new Vector2(1f, 0.5f);
         deleteRect.anchoredPosition = new Vector2(-70f, 0f);
         deleteRect.sizeDelta = new Vector2(100f, 48f);
-        deleteItemButton.Text = "삭제";
+        deleteItemButton.Text = GameLanguage.Source("삭제");
         deleteItemButton.SetFontRange(14f, 20f);
-        deleteItemButton.SetLabelInsets(18f, 18f);
+        deleteItemButton.SetLabelInsets(16f, 16f);
         deleteItemButton.Button.onClick.AddListener(() => ShowDeletePopup(mapName, deleteItemButton.gameObject));
         return deleteItemButton.Button;
     }
@@ -426,7 +465,9 @@ public class MapEditorHUD : MonoBehaviour
     private void OnDeleteModeChanged(bool isEnabled)
     {
         if (statusText != null)
-            statusText.text = isEnabled ? "지우개 도구 선택됨" : $"배치 도구 | {selectedObjectLabel} 선택됨";
+            statusText.text = isEnabled
+                ? GameLanguage.Source("지우개 도구 선택됨")
+                : GameLanguage.Source("배치 도구 · {0} 선택됨", CurrentSelectedObjectText());
 
         if (deleteButton != null) deleteButton.SetHighlighted(isEnabled);
         if (placeButton != null) placeButton.SetHighlighted(!isEnabled);
@@ -435,6 +476,7 @@ public class MapEditorHUD : MonoBehaviour
     private void OnDestroy()
     {
         MapDataRepository.OperationFailed -= ShowError;
+        GameLanguage.Changed -= OnLanguageChanged;
         if (isCancelSubscribed && InputManager.instance != null)
             InputManager.instance.OnCancelEvent -= HandleCancel;
         UnsubscribeFromMapChanges();
@@ -466,7 +508,7 @@ public class MapEditorHUD : MonoBehaviour
     private void ShowOverwritePopup(string mapName)
     {
         pendingConfirmation = ConfirmationAction.Overwrite;
-        overwriteMessage.text = $"'{mapName}' 맵이 이미 존재합니다.\n덮어쓰시겠습니까?";
+        overwriteMessage.text = GameLanguage.Source("'{0}' 맵이 이미 존재합니다.\n덮어쓰시겠습니까?", mapName);
         OpenConfirmation(saveButton != null ? saveButton.gameObject : null);
     }
 
@@ -474,7 +516,7 @@ public class MapEditorHUD : MonoBehaviour
     {
         pendingDeleteMapName = mapName;
         pendingConfirmation = ConfirmationAction.Delete;
-        overwriteMessage.text = $"'{mapName}' 맵을 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.";
+        overwriteMessage.text = GameLanguage.Source("'{0}' 맵을 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.", mapName);
         OpenConfirmation(returnSelection);
     }
 
@@ -509,8 +551,8 @@ public class MapEditorHUD : MonoBehaviour
     {
         CloseConfirmation();
         string message = pendingConfirmation == ConfirmationAction.Delete
-            ? "삭제를 취소했습니다."
-            : "저장을 취소했습니다.";
+            ? GameLanguage.Source("삭제를 취소했습니다.")
+            : GameLanguage.Source("저장을 취소했습니다.");
         ClearPendingConfirmation();
         ShowStatus(message, Color.white);
     }
@@ -523,7 +565,7 @@ public class MapEditorHUD : MonoBehaviour
         MapValidationReport report = manager.ValidateCurrentMap();
         ShowValidation(report);
         if (manager.SaveMap(replaceExistingFile, out MapSaveResult _))
-            ShowStatus($"저장 완료: {manager.CurrentMapData.mapName}", Color.white);
+            ShowStatus(GameLanguage.Source("저장 완료: {0}", manager.CurrentMapData.mapName), Color.white);
     }
 
     private void ShowCurrentValidation()
@@ -538,9 +580,9 @@ public class MapEditorHUD : MonoBehaviour
         if (validationText == null || report == null) return;
         if (report.Issues.Count == 0)
         {
-            validationText.text = "플레이 가능성 검증 통과";
+            validationText.text = GameLanguage.Source("플레이 가능성 검증 통과");
             validationText.color = new Color32(7, 53, 56, 255);
-            if (testHintText != null) testHintText.text = "테스트 플레이를 실행할 수 있어요";
+            if (testHintText != null) testHintText.text = GameLanguage.Source("테스트 플레이를 실행할 수 있어요");
             return;
         }
 
@@ -550,19 +592,20 @@ public class MapEditorHUD : MonoBehaviour
             : new Color32(7, 53, 56, 255);
         if (testHintText != null)
             testHintText.text = report.CanStartPlay
-                ? "테스트 플레이를 실행할 수 있어요"
-                : "시작점과 도착점을 배치하면 테스트할 수 있어요";
+                ? GameLanguage.Source("테스트 플레이를 실행할 수 있어요")
+                : GameLanguage.Source("시작점과 도착점을 배치하면 테스트할 수 있어요");
     }
 
     private string BuildValidationMessage(MapValidationReport report)
     {
         if (report.CanStartPlay)
-            return $"플레이 가능 | 경고 {report.Issues.Count}건";
+            return GameLanguage.Source("플레이 가능 · 경고 {0}건", report.Issues.Count);
 
         MapValidationIssue firstIssue = report.Issues[0];
+        string firstMessage = LocalizeCoreMessage(firstIssue.Message, firstIssue.PrefabID);
         return report.Issues.Count == 1
-            ? firstIssue.Message
-            : $"{firstIssue.Message} 외 {report.Issues.Count - 1}건";
+            ? firstMessage
+            : GameLanguage.Source("{0} 외 {1}건", firstMessage, report.Issues.Count - 1);
     }
 
     private void DeletePendingMap()
@@ -571,7 +614,7 @@ public class MapEditorHUD : MonoBehaviour
         if (!MapDataRepository.Delete(mapName)) return;
 
         PopulateLoadList();
-        ShowStatus($"삭제 완료: {mapName}", Color.white);
+        ShowStatus(GameLanguage.Source("삭제 완료: {0}", mapName), Color.white);
     }
 
     private void ClearPendingConfirmation()
@@ -590,7 +633,7 @@ public class MapEditorHUD : MonoBehaviour
 
     private void ShowError(string message)
     {
-        ShowStatus(message, new Color32(166, 43, 51, 255));
+        ShowStatus(LocalizeCoreMessage(message), new Color32(166, 43, 51, 255));
     }
 
     private void ShowStatus(string message, Color color)
@@ -599,6 +642,59 @@ public class MapEditorHUD : MonoBehaviour
 
         statusText.text = message;
         statusText.color = color == Color.white ? new Color32(7, 53, 56, 255) : color;
+    }
+
+    // FlipFriends.MapEditorCore 어셈블리의 검증·저장소 원문 메시지를 표시 시점에 현지화한다.
+    private static string LocalizeCoreMessage(string message, string prefabId = null)
+    {
+        if (string.IsNullOrEmpty(message)) return message;
+
+        Match minMatch = MinCountPattern.Match(message);
+        if (minMatch.Success)
+        {
+            string subject = !string.IsNullOrEmpty(prefabId)
+                ? GameLanguage.Lookup("palette." + prefabId, GameLanguage.Source(minMatch.Groups[1].Value))
+                : GameLanguage.Source(minMatch.Groups[1].Value);
+            return GameLanguage.Source("{0}은(는) 최소 {1}개가 필요하지만 현재 {2}개입니다.",
+                subject, minMatch.Groups[2].Value, minMatch.Groups[3].Value);
+        }
+
+        Match maxMatch = MaxCountPattern.Match(message);
+        if (maxMatch.Success)
+        {
+            string subject = GameLanguage.Lookup("palette." + maxMatch.Groups[2].Value, GameLanguage.Source(maxMatch.Groups[1].Value));
+            return GameLanguage.Source("{0}은(는) 최대 {1}개만 배치할 수 있습니다.",
+                subject, maxMatch.Groups[3].Value);
+        }
+
+        Match unknownMatch = UnknownPalettePattern.Match(message);
+        if (unknownMatch.Success)
+            return GameLanguage.Source("오브젝트 #{0}의 팔레트 ID가 없거나 등록되지 않았습니다.", unknownMatch.Groups[1].Value);
+
+        Match boundsMatch = OutOfBoundsPattern.Match(message);
+        if (boundsMatch.Success)
+            return GameLanguage.Source("오브젝트 #{0} ({1})의 좌표가 맵 경계 밖입니다: {2}",
+                boundsMatch.Groups[1].Value, boundsMatch.Groups[2].Value, boundsMatch.Groups[3].Value);
+
+        Match overlapMatch = OverlapPattern.Match(message);
+        if (overlapMatch.Success)
+            return GameLanguage.Source("오브젝트 #{0} ({1})과 #{2} ({3})의 위치가 겹칩니다.",
+                overlapMatch.Groups[1].Value, overlapMatch.Groups[2].Value,
+                overlapMatch.Groups[3].Value, overlapMatch.Groups[4].Value);
+
+        Match reservedMatch = ReservedNamePattern.Match(message);
+        if (reservedMatch.Success)
+            return GameLanguage.Source("'{0}'은(는) 파일명으로 사용할 수 없는 이름입니다.", reservedMatch.Groups[1].Value);
+
+        Match prefixedMatch = PrefixedErrorPattern.Match(message);
+        if (prefixedMatch.Success)
+        {
+            string prefix = GameLanguage.Source(prefixedMatch.Groups[1].Value);
+            string detail = LocalizeCoreMessage(prefixedMatch.Groups[2].Value);
+            return $"{prefix}: {detail}";
+        }
+
+        return GameLanguage.Source(message);
     }
 
     private bool ValidateReference(Object reference, string fieldName)

@@ -351,6 +351,28 @@ public static class UiFrameFamilyApplier
         var canvas = Object.FindAnyObjectByType<Canvas>();
         if (canvas != null)
         {
+            var primarySprite = AssetDatabase.LoadAssetAtPath<Sprite>(PrimaryFramePath);
+            var popupSprite = AssetDatabase.LoadAssetAtPath<Sprite>(PopupPanelPath);
+
+            // 씬 내 구형 codex_online_* 프레임(Language 버튼, 복제 메뉴 버튼 등)을 전수 교체한다.
+            foreach (var img in canvas.GetComponentsInChildren<Image>(true))
+            {
+                if (img.sprite == null) continue;
+                string spriteName = img.sprite.name;
+                Sprite replacement = spriteName.StartsWith("codex_online_secondary_frame") ? secondarySprite
+                    : spriteName.StartsWith("codex_online_primary_frame") ? primarySprite
+                    : spriteName.StartsWith("codex_online_panel") ? popupSprite
+                    : null;
+                if (replacement == null) continue;
+
+                var imgSo = new SerializedObject(img);
+                imgSo.FindProperty("m_Sprite").objectReferenceValue = replacement;
+                imgSo.FindProperty("m_Type").enumValueIndex = (int)Image.Type.Sliced;
+                imgSo.FindProperty("m_PixelsPerUnitMultiplier").floatValue = 1f;
+                imgSo.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.RecordPrefabInstancePropertyModifications(img);
+            }
+
             foreach (var pb in canvas.GetComponentsInChildren<PixelButton>(true))
             {
                 // 커스텀 내부 배치(장치 변경 버튼, 플레이어 색 스와치 버튼)는 라벨 좌표를 건드리지 않는다.

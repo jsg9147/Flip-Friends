@@ -1,6 +1,7 @@
 using TMPro;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.UI;
 
 public class PaletteUI : MonoBehaviour
@@ -12,7 +13,9 @@ public class PaletteUI : MonoBehaviour
     [SerializeField] private Sprite selectedFrame;
 
     private Button selectedButton;
+    private string selectedPrefabId;
     private readonly Dictionary<string, Button> buttonsById = new();
+    private readonly Dictionary<string, (TMP_Text Label, PaletteEntry Entry)> entriesById = new();
     private readonly List<Button> orderedButtons = new();
     private bool isBuilt;
     private static readonly Color LabelInk = new Color32(7, 53, 56, 255);
@@ -27,9 +30,33 @@ public class PaletteUI : MonoBehaviour
         }
     }
 
+    public static string LocalizedEntryName(PaletteEntry entry)
+    {
+        if (entry == null) return string.Empty;
+        return GameLanguage.Lookup("palette." + entry.id, entry.displayName);
+    }
+
     private void Start()
     {
         BuildPalette();
+        GameLanguage.Changed += OnLanguageChanged;
+    }
+
+    private void OnDestroy()
+    {
+        GameLanguage.Changed -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(Locale _)
+    {
+        foreach (var pair in entriesById.Values)
+        {
+            if (pair.Label != null)
+                pair.Label.text = LocalizedEntryName(pair.Entry);
+        }
+
+        if (!string.IsNullOrEmpty(selectedPrefabId) && entriesById.TryGetValue(selectedPrefabId, out var selected))
+            FindAnyObjectByType<MapEditorHUD>()?.SetSelectedObjectLabel(LocalizedEntryName(selected.Entry));
     }
 
     private void BuildPalette()
@@ -69,7 +96,7 @@ public class PaletteUI : MonoBehaviour
     {
         GameObject btnObj = Instantiate(paletteButtonPrefab, buttonContainer);
         TMP_Text label = btnObj.GetComponentInChildren<TMP_Text>();
-        label.text = entry.displayName;
+        label.text = LocalizedEntryName(entry);
         // 밝은 도트 프레임 위라 짙은 글자를 쓴다. 흰 글자는 흰 바탕에서 보이지 않았다.
         label.color = LabelInk;
         Image buttonImage = btnObj.GetComponent<Image>();
@@ -102,6 +129,7 @@ public class PaletteUI : MonoBehaviour
         button.transition = Selectable.Transition.None;
         button.onClick.AddListener(() => SelectPrefab(prefabID));
         buttonsById[prefabID] = button;
+        entriesById[prefabID] = (label, entry);
         orderedButtons.Add(button);
     }
 
@@ -109,12 +137,13 @@ public class PaletteUI : MonoBehaviour
     {
         if (selectedButton != null) selectedButton.image.sprite = normalFrame;
 
+        selectedPrefabId = prefabID;
         buttonsById.TryGetValue(prefabID, out selectedButton);
         if (selectedButton != null) selectedButton.image.sprite = selectedFrame;
 
         MapEditorManager.instance?.SelectPrefab(prefabID);
         ObjectPlacer.instance?.OnPaletteChanged(prefabID);
         if (MapEditorManager.instance?.palette != null && MapEditorManager.instance.palette.TryGetEntry(prefabID, out PaletteEntry entry))
-            FindAnyObjectByType<MapEditorHUD>()?.SetSelectedObjectLabel(entry.displayName);
+            FindAnyObjectByType<MapEditorHUD>()?.SetSelectedObjectLabel(LocalizedEntryName(entry));
     }
 }
