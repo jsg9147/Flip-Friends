@@ -26,6 +26,11 @@ namespace FlipFriends.Network
         public static QuantumGameFlow Instance { get; private set; }
         public QuantumGameState State { get; private set; }
         public bool IsBusy => State == QuantumGameState.Starting || State == QuantumGameState.Playing || State == QuantumGameState.Stopping;
+        private bool isMapSelectionMessage;
+        internal int MessageVersion { get; private set; }
+        internal string LocalizedMessage => isMapSelectionMessage
+            ? GameLanguage.Source("선택: {0}", LocalizedSelectedMapName)
+            : GameLanguage.Source(Message);
         public string Message { get; private set; } = "맵과 참가 인원을 선택하고 장치 배정을 확인하세요.";
         public QuantumCustomMapAsset[] SupportedMaps => supportedMaps;
         // 공식 스테이지는 기존 사용례 뒤의 선택 번호를 쓴다. 기존 사용례 번호(0~5)는 바꾸지 않는다.
@@ -64,6 +69,16 @@ namespace FlipFriends.Network
         internal bool HasSelectedPlayableMap => !HasRejectedSavedMap && (SavedMapName != null || SelectedContent != null);
         internal int SelectedMapMinimumPlayers => SavedMapName != null ? 1 : SelectedContent?.MinimumPlayers ?? 1;
         internal string SelectedMapDisplayName => HasRejectedSavedMap ? "선택할 수 없음" : SavedMapName ?? SelectedContent?.DisplayName ?? "선택 안 함";
+        internal string LocalizedSelectedMapName => HasRejectedSavedMap ? GameLanguage.Source("선택할 수 없음")
+            : SavedMapName ?? (SelectedContent is QuantumOfficialStageAsset stage ? LocalizedStageName(stage)
+                : GameLanguage.Source(SelectedContent?.DisplayName ?? "선택 안 함"));
+
+        internal string LocalizedLobbyMapName => Lobby?.MapId is string id && FindLobbyStage(id) is { } stage
+            ? LocalizedStageName(stage) : Lobby?.MapName;
+
+        internal string LocalizedStageName(QuantumOfficialStageAsset stage) =>
+            GameLanguage.Lookup("stage." + stage.StageId, stage.DisplayName);
+
         internal string SelectedMapSourceLabel => !HasSelectedPlayableMap ? "미선택" : SavedMapName != null ? "저장 맵" : "공식 맵";
         internal string SelectedMapPreview => selectedMapPreview ??= ComputeSelectedMapPreview();
         public QuantumGameSession Session { get; private set; }
@@ -305,6 +320,8 @@ namespace FlipFriends.Network
         internal void ReportLobby(string message)
         {
             Message = message;
+            MessageVersion++;
+            isMapSelectionMessage = false;
             RefreshLobby();
         }
 
@@ -450,7 +467,7 @@ namespace FlipFriends.Network
             ClearSavedSelection();
             SelectedMap = index;
             selectedMapPreview = encodedPreview;
-            SetState(QuantumGameState.Ready, "선택: " + SelectedContent.DisplayName);
+            SetState(QuantumGameState.Ready, "선택: " + SelectedContent.DisplayName, isMapSelection: true);
             return true;
         }
 
@@ -497,7 +514,7 @@ namespace FlipFriends.Network
             savedContentHash = snapshot.ContentHash;
             SavedMapName = entry.MapName;
             selectedMapPreview = encodedPreview;
-            SetState(QuantumGameState.Ready, "선택: " + SavedMapName);
+            SetState(QuantumGameState.Ready, "선택: " + SavedMapName, isMapSelection: true);
         }
 
         public void SelectNextSavedMap()
@@ -679,32 +696,32 @@ namespace FlipFriends.Network
 
         internal string GetOfflineStartBlockReason()
         {
-            if (HasRejectedSavedMap) return "선택한 맵을 불러올 수 없습니다.";
-            if (!HasSelectedPlayableMap) return "플레이할 맵을 선택하세요.";
+            if (HasRejectedSavedMap) return GameLanguage.Source("선택한 맵을 불러올 수 없습니다.");
+            if (!HasSelectedPlayableMap) return GameLanguage.Source("플레이할 맵을 선택하세요.");
             int minimum = SelectedMapMinimumPlayers;
-            if (PlayerCount < minimum) return $"이 맵은 최소 {minimum}명이 필요합니다. (현재 {PlayerCount}명)";
+            if (PlayerCount < minimum) return GameLanguage.Source("이 맵은 최소 {0}명이 필요합니다. (현재 {1}명)", minimum, PlayerCount);
             for (int i = 0; i < localSlots.Count; i++)
                 if (!IsLocalSlotConnected(i))
-                    return $"{i + 1}P의 {FormatLocalDeviceLabel(localSlots[i])} 장치를 연결하거나 배정을 변경하세요.";
+                    return GameLanguage.Source("{0}P의 {1} 장치를 연결하거나 배정을 변경하세요.", i + 1, FormatLocalDeviceLabel(localSlots[i]));
             return null;
         }
 
         internal static string FormatLocalDeviceLabel(LocalInputDeviceKind kind) => kind switch
         {
-            LocalInputDeviceKind.Keyboard1 => "키보드 1P",
-            LocalInputDeviceKind.Keyboard2 => "키보드 2P",
-            _ => $"패드 {QuantumPlayerInput.GamepadSlotIndex(kind) + 1}"
+            LocalInputDeviceKind.Keyboard1 => GameLanguage.Source("키보드 1P"),
+            LocalInputDeviceKind.Keyboard2 => GameLanguage.Source("키보드 2P"),
+            _ => GameLanguage.Source("패드 {0}", QuantumPlayerInput.GamepadSlotIndex(kind) + 1)
         };
 
         internal string FormatLocalDeviceHint(LocalInputDeviceKind kind, bool isConnected)
         {
             if (kind == LocalInputDeviceKind.Keyboard1)
-                return isConnected ? "설정된 키 배치" : "키보드 연결 안 됨";
+                return isConnected ? GameLanguage.Source("설정된 키 배치") : GameLanguage.Source("키보드 연결 안 됨");
             if (kind == LocalInputDeviceKind.Keyboard2)
-                return isConnected ? "방향키 / RCtrl / Enter" : "키보드 연결 안 됨";
-            if (!isConnected) return "장치가 분리됨 — 재연결 또는 제거";
+                return isConnected ? GameLanguage.Source("방향키 / RCtrl / Enter") : GameLanguage.Source("키보드 연결 안 됨");
+            if (!isConnected) return GameLanguage.Source("장치가 분리됨 — 재연결 또는 제거");
             string displayName = GetLocalGamepad(kind)?.displayName;
-            return string.IsNullOrWhiteSpace(displayName) ? "연결됨" : $"연결됨 ({displayName})";
+            return string.IsNullOrWhiteSpace(displayName) ? GameLanguage.Source("연결됨") : GameLanguage.Source("연결됨 ({0})", displayName);
         }
 
         private static readonly LocalInputDeviceKind[] AllLocalDeviceKinds =
@@ -964,10 +981,12 @@ namespace FlipFriends.Network
             catch (Exception error) { Debug.LogException(error); }
         }
 
-        private void SetState(QuantumGameState state, string message)
+        private void SetState(QuantumGameState state, string message, bool isMapSelection = false)
         {
             State = state;
             Message = message;
+            MessageVersion++;
+            isMapSelectionMessage = isMapSelection;
             Changed?.Invoke();
         }
 

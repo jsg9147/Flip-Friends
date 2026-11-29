@@ -110,6 +110,7 @@ namespace FlipFriends.Network
         public bool IsReady => state != null && lobby.ReadReady(lobby.LocalId) == state.Epoch;
         public string Code => lobby.Code;
         public bool CanInvite => !isDevelopment;
+        internal string MapId => state?.Map;
         public string MapName => string.IsNullOrEmpty(state?.Name) ? null : state.Name;
         public string Preview => state?.Preview;
         public string Notice => state?.Notice;
@@ -136,21 +137,32 @@ namespace FlipFriends.Network
             string.Join("\n", state.Members.Select(id =>
                 $"{(id == state.Owner ? "[방장] " : "")}{LobbyDisplayName(id)}   {(lobby.ReadReady(id) == state.Epoch ? "준비 완료" : "준비 전")}")
                 .Concat(Enumerable.Repeat("빈 자리", QuantumGameContent.MaxPlayers - state.Members.Length)));
-        public bool CanStart => IsOwner && StartBlockReason == null;
+        public bool CanStart => IsOwner && GetStartBlockReason(out _) == null;
 
         public string StartBlockReason
         {
             get
             {
-                if (IsLocked) return "연결 상태를 확인하는 중…";
-                if (!state.Members.SequenceEqual(lobby.Members)) return "참가자 목록을 갱신하는 중…";
-                if (string.IsNullOrEmpty(state.Map)) return "맵을 선택하세요.";
-                int minimum = flow.LobbyMapMinimum(state.Map);
-                if (minimum == 0) return "다른 맵을 선택하세요.";
-                if (state.Members.Length < minimum) return $"이 맵은 최소 {minimum}명이 필요해요.";
-                int waiting = state.Members.Count(id => lobby.ReadReady(id) != state.Epoch);
-                return waiting == 0 ? null : $"{waiting}명이 아직 준비하지 않았어요.";
+                string reason = GetStartBlockReason(out int count);
+                return reason == null ? null : GameLanguage.Source(reason, count);
             }
+        }
+
+        private string GetStartBlockReason(out int count)
+        {
+            count = 0;
+            if (IsLocked) return "연결 상태를 확인하는 중…";
+            if (!state.Members.SequenceEqual(lobby.Members)) return "참가자 목록을 갱신하는 중…";
+            if (string.IsNullOrEmpty(state.Map)) return "맵을 선택하세요.";
+            int minimum = flow.LobbyMapMinimum(state.Map);
+            if (minimum == 0) return "다른 맵을 선택하세요.";
+            if (state.Members.Length < minimum)
+            {
+                count = minimum;
+                return "이 맵은 최소 {0}명이 필요해요.";
+            }
+            count = state.Members.Count(id => lobby.ReadReady(id) != state.Epoch);
+            return count == 0 ? null : "{0}명이 아직 준비하지 않았어요.";
         }
 
         private string LobbyDisplayName(string id)

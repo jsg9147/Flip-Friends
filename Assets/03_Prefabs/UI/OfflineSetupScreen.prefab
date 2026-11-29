@@ -1271,6 +1271,7 @@ GameObject:
   - component: {fileID: 2920652825289947282}
   - component: {fileID: 718472620788174019}
   - component: {fileID: 6304818808452428888}
+  - component: {fileID: 221039938039828522}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -1397,6 +1398,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &221039938039828522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1915171626126377231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uC624\uD504\uB77C\uC778 \uC900\uBE44"
 --- !u!1 &2407893937480916482
 GameObject:
   m_ObjectHideFlags: 0
@@ -4385,6 +4399,7 @@ GameObject:
   - component: {fileID: 6065531598631360083}
   - component: {fileID: 5331532219964874488}
   - component: {fileID: 6041983637563065085}
+  - component: {fileID: 8118262597366816431}
   m_Layer: 0
   m_Name: MapSectionHeader
   m_TagString: Untagged
@@ -4511,6 +4526,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8118262597366816431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7089693554423259763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uC120\uD0DD\uD55C \uB9F5"
 --- !u!1 &7113015364333932178
 GameObject:
   m_ObjectHideFlags: 0
@@ -4522,6 +4550,7 @@ GameObject:
   - component: {fileID: 3213201373468336686}
   - component: {fileID: 3390871881082873583}
   - component: {fileID: 1037344986718847476}
+  - component: {fileID: 4923650964172257453}
   m_Layer: 0
   m_Name: SlotGuideLabel
   m_TagString: Untagged
@@ -4648,6 +4677,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4923650964172257453
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7113015364333932178}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uD0A4\uBCF4\uB4DC 1P\uB294 \uC124\uC815 \uD0A4, 2P\uB294 \uBC29\uD5A5\uD0A4.\n\uC5F0\uACB0\uD55C \uD328\uB4DC\uB294 \uC2AC\uB86F\uC5D0 \uBC30\uC815\uD558\uC138\uC694."
 --- !u!1 &7134953791837363048
 GameObject:
   m_ObjectHideFlags: 0
@@ -7175,7 +7217,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7831395634038223337}
   m_SourcePrefab: {fileID: 100100000, guid: 165321575579a604ea84baa7a009b787, type: 3}
 --- !u!114 &269527700654965739 stripped
 MonoBehaviour:
@@ -7188,6 +7233,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 228dfe546bdc68549bd2af42bf81ba93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PixelButton
+--- !u!1 &6919494797307101427 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+  m_PrefabInstance: {fileID: 2021150371097702060}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7831395634038223337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6919494797307101427}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uB9F5 \uC120\uD0DD"
 --- !u!224 &7073677090455921285 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
@@ -7305,7 +7368,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8100792753837555723}
   m_SourcePrefab: {fileID: 100100000, guid: 165321575579a604ea84baa7a009b787, type: 3}
 --- !u!114 &4489272419609295185 stripped
 MonoBehaviour:
@@ -7318,6 +7384,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 228dfe546bdc68549bd2af42bf81ba93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PixelButton
+--- !u!1 &6770718548186151497 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+  m_PrefabInstance: {fileID: 2448839938842727446}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8100792753837555723
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6770718548186151497}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uC81C\uAC70"
 --- !u!224 &6906877693432584255 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
@@ -7426,8 +7510,29 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 835881583491255040, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4735243494938875788}
   m_SourcePrefab: {fileID: 100100000, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+--- !u!1 &3001276267556792796 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 835881583491255040, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+  m_PrefabInstance: {fileID: 2467701025868473052}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4735243494938875788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3001276267556792796}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uC2DC\uC791"
 --- !u!224 &3137576086479473578 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 699713607182543222, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
@@ -7831,7 +7936,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1159025584764542443}
   m_SourcePrefab: {fileID: 100100000, guid: 165321575579a604ea84baa7a009b787, type: 3}
 --- !u!114 &2729871534647541514 stripped
 MonoBehaviour:
@@ -7849,6 +7957,24 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
   m_PrefabInstance: {fileID: 4202821879357657677}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &5069089924780686354 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+  m_PrefabInstance: {fileID: 4202821879357657677}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1159025584764542443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5069089924780686354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uC81C\uAC70"
 --- !u!1001 &5072164523377597033
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8236,8 +8362,29 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5070517123302031568}
   m_SourcePrefab: {fileID: 100100000, guid: 165321575579a604ea84baa7a009b787, type: 3}
+--- !u!1 &2992979845331876692 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+  m_PrefabInstance: {fileID: 6161866680904635659}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5070517123302031568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2992979845331876692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uC81C\uAC70"
 --- !u!224 &3145051037023213858 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
@@ -8361,13 +8508,34 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6291942664665264637}
   m_SourcePrefab: {fileID: 100100000, guid: 165321575579a604ea84baa7a009b787, type: 3}
 --- !u!224 &2322985605911366928 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 9090003854100843561, guid: 165321575579a604ea84baa7a009b787, type: 3}
   m_PrefabInstance: {fileID: 6780953474133492025}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2454641117177032550 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8938073331161771615, guid: 165321575579a604ea84baa7a009b787, type: 3}
+  m_PrefabInstance: {fileID: 6780953474133492025}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6291942664665264637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2454641117177032550}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
+  key: "\uC81C\uAC70"
 --- !u!114 &4732111988709796990 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}

@@ -116,7 +116,7 @@ public static class QuantumLobbyChecks
             Require(SceneManager.GetActiveScene().name == "Main" && flow.Message.Contains("사라졌"), "Main 복귀·소멸 사유");
             Require(!UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().IsModalOpen, "방 소멸 시 맵 선택 창 종료");
             await WaitUntil(() => UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen is OnlineEntryScreen &&
-                UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.text == flow.Message),
+                UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.text == flow.LocalizedMessage),
                 "로비 소멸 후 온라인 입장과 실패 사유 표시");
             await QuantumProductChecks.Click("Online Back Button");
             Require(UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>()?.CurrentScreen is MainMenuScreen,
@@ -169,17 +169,18 @@ public static class QuantumLobbyChecks
             var roomStatus = UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>()
                 .Single(label => label.name == "Room Status");
             Require(!UnityEngine.EventSystems.EventSystem.current.sendNavigationEvents, "캐릭터 조작 중 UI 확인 입력 차단");
-            Require(roomStatus.text.Contains("캐릭터 조작 중") && roomStatus.text.Contains("메뉴 열기"), "대기실 캐릭터 조작 안내");
+            string menuHint = GameLanguage.Source(InputManager.instance.GetMenuBindingHint());
+            Require(roomStatus.text.Contains(GameLanguage.Source("캐릭터 조작 중 · {0}로 메뉴 열기", menuHint)), "대기실 캐릭터 조작 안내");
             await PressRoomMenu();
             Require(!hostWaiting.IsInputEnabled && UnityEngine.EventSystems.EventSystem.current.sendNavigationEvents &&
                 !host.IsReady, "메뉴 입력으로 캐릭터만 정지하고 준비 유지");
-            Require(roomStatus.text.Contains("메뉴 조작 중") && roomStatus.text.Contains("캐릭터 조작"), "대기실 메뉴 조작 안내");
+            Require(roomStatus.text.Contains(GameLanguage.Source("메뉴 조작 중 · {0}로 캐릭터 조작", menuHint)), "대기실 메뉴 조작 안내");
             var copy = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>().Single(button => button.name == "Copy Room Code Button");
             string previousClipboard = GUIUtility.systemCopyBuffer;
             try
             {
                 copy.onClick.Invoke();
-                Require(GUIUtility.systemCopyBuffer == host.Code && copy.GetComponent<PixelButton>().Text == "복사됨",
+                Require(GUIUtility.systemCopyBuffer == host.Code && copy.GetComponent<PixelButton>().Text == GameLanguage.Source("복사됨"),
                     "대기실 전용 코드 복사 버튼");
             }
             finally { GUIUtility.systemCopyBuffer = previousClipboard; }
@@ -263,9 +264,9 @@ public static class QuantumLobbyChecks
             var returnedRoomStatus = UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>()
                 .Single(label => label.name == "Room Status");
             Require(visitor.WasReadinessResetByMapSelection, "맵 선택에 따른 준비 초기화 안내 전파");
-            Require(returnedRoomStatus.text.Contains(visitor.Notice) &&
+            Require(returnedRoomStatus.text.Contains(GameLanguage.Source(visitor.Notice)) &&
                 UnityEngine.Object.FindObjectsByType<PixelButton>().Any(button => button.name == "Ready Button" &&
-                    button.Text == "다시 준비"), "맵 선택에 따른 준비 초기화 안내 표시");
+                    button.Text == GameLanguage.Source("다시 준비")), "맵 선택에 따른 준비 초기화 안내 표시");
             await RoundTrip(host, visitor, flow, guest, () => guestTransport.IsJoinable, waitForReadySync: true);
             guestWaiting = new QuantumGameSession();
             await guestWaiting.StartWaitingRoomAsync(null, 0, "ff-wait-" + visitor.WaitingRoom, null, visitor.LocalId, false, true, null);

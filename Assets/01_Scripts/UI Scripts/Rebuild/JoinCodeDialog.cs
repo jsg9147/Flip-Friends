@@ -42,9 +42,8 @@ public sealed class JoinCodeDialog : MonoBehaviour
         flow = QuantumGameFlow.Instance;
         gameObject.SetActive(true);
         codeField.SetTextWithoutNotify(owner.DraftCode);
-        hint.text = QuantumGameFlow.UseDevelopmentLobby ? "DEV-ASIA-로 시작하는 방 코드를 입력하세요." :
-            "친구가 보낸 방 코드를 입력하세요.";
         flow.Changed += Refresh;
+        GameLanguage.Changed += OnLanguageChanged;
         Refresh();
         UIInputModeController.RequestSelection(codeField.gameObject);
     }
@@ -59,6 +58,7 @@ public sealed class JoinCodeDialog : MonoBehaviour
 
     private void OnDisable()
     {
+        GameLanguage.Changed -= OnLanguageChanged;
         if (flow != null) flow.Changed -= Refresh;
         flow = null;
     }
@@ -84,8 +84,12 @@ public sealed class JoinCodeDialog : MonoBehaviour
         owner.SubmitCode();
     }
 
+    private void OnLanguageChanged(UnityEngine.Localization.Locale locale) => Refresh();
+
     private void Refresh()
     {
+        hint.text = QuantumGameFlow.UseDevelopmentLobby ? GameLanguage.Source("DEV-ASIA-로 시작하는 방 코드를 입력하세요.") :
+            GameLanguage.Source("친구가 보낸 방 코드를 입력하세요.");
         bool pending = owner.IsPending;
         codeField.interactable = pasteButton.Button.interactable = !pending;
         UpdateJoinButton();

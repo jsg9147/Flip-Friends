@@ -23,7 +23,7 @@ public sealed class OnlineEntryScreen : NavigableScreen
     [SerializeField] private PixelButton backButton;
 
     private QuantumGameFlow flow;
-    private string previousMessage;
+    private int? previousMessageVersion;
     private bool showNotice;
     private bool ownsRequest;
     private RectTransform panelRect;
@@ -32,8 +32,8 @@ public sealed class OnlineEntryScreen : NavigableScreen
     protected override string FallbackScreenId => "main-menu";
     internal string DraftCode { get; set; } = string.Empty;
     internal bool IsPending => flow?.IsOnlineEntryPending == true;
-    internal string StatusMessage => flow != null && (IsPending || previousMessage != flow.Message)
-        ? flow.Message : string.Empty;
+    internal string StatusMessage => flow != null && (IsPending || previousMessageVersion != flow.MessageVersion)
+        ? flow.LocalizedMessage : string.Empty;
 
     protected override void Awake()
     {
@@ -50,22 +50,23 @@ public sealed class OnlineEntryScreen : NavigableScreen
     {
         showNotice = display;
         if (!IsVisible || !display) return;
-        previousMessage = null;
+        previousMessageVersion = null;
         Refresh();
     }
 
     protected override void OnShow()
     {
         flow = QuantumGameFlow.Instance;
-        previousMessage = showNotice || flow.HasSteamInvite ? null : flow.Message;
+        previousMessageVersion = showNotice || flow.HasSteamInvite ? null : flow.MessageVersion;
         showNotice = false;
-        title.text = QuantumGameFlow.UseDevelopmentLobby ? "개발 온라인 플레이" : "온라인 플레이";
         flow.Changed += Refresh;
+        GameLanguage.Changed += OnLanguageChanged;
         Refresh();
     }
 
     protected override void OnHide()
     {
+        GameLanguage.Changed -= OnLanguageChanged;
         if (flow == null) return;
         flow.Changed -= Refresh;
         if (flow.Lobby == null) CancelOwnedRequest();
@@ -74,6 +75,7 @@ public sealed class OnlineEntryScreen : NavigableScreen
 
     protected override void OnDisable()
     {
+        GameLanguage.Changed -= OnLanguageChanged;
         if (flow != null) flow.Changed -= Refresh;
         base.OnDisable();
     }
@@ -86,7 +88,7 @@ public sealed class OnlineEntryScreen : NavigableScreen
     {
         if (!IsVisible || flow == null || IsPending || flow.Lobby != null) return;
         ownsRequest = true;
-        previousMessage = null;
+        previousMessageVersion = null;
         try { await begin(); }
         catch (Exception error)
         {
@@ -114,15 +116,18 @@ public sealed class OnlineEntryScreen : NavigableScreen
         UIInputModeController.RequestSelection(IsPending ? backButton.gameObject : hostButton.gameObject);
     }
 
+    private void OnLanguageChanged(UnityEngine.Localization.Locale locale) => Refresh();
+
     private void Refresh()
     {
+        title.text = GameLanguage.Source(QuantumGameFlow.UseDevelopmentLobby ? "개발 온라인 플레이" : "온라인 플레이");
         bool pending = IsPending;
         if (!pending) ownsRequest = false;
         hostButton.Button.interactable = joinCodeButton.Button.interactable = !pending;
         bool hasInvite = flow.HasSteamInvite;
         inviteButton.gameObject.SetActive(hasInvite);
         inviteButton.Button.interactable = !pending;
-        backButton.Text = ownsRequest && pending ? "취소" : "뒤로";
+        backButton.Text = ownsRequest && pending ? GameLanguage.Source("취소") : GameLanguage.Source("뒤로");
         string message = StatusMessage;
         status.text = message;
         float panelHeight = basePanelHeight;

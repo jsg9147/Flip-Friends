@@ -54,9 +54,10 @@ public sealed class OnlineLobbyScreen : NavigableScreen
     {
         flow = QuantumGameFlow.Instance;
         flow.Changed += Refresh;
+        GameLanguage.Changed += OnLanguageChanged;
         input = InputManager.instance;
         waitingRoomView.SetLocalColor(PlayerColorPalette.ReadSavedColor());
-        menuBindingHint = input?.GetMenuBindingHint() ?? "메뉴 키";
+        menuBindingHint = input?.GetMenuBindingHint();
         if (input != null) input.OnMenuEvent += HandleMenuInput;
         Refresh();
     }
@@ -71,6 +72,7 @@ public sealed class OnlineLobbyScreen : NavigableScreen
 
     private void StopViewing()
     {
+        GameLanguage.Changed -= OnLanguageChanged;
         if (input != null) input.OnMenuEvent -= HandleMenuInput;
         input = null;
         if (flow != null)
@@ -163,7 +165,7 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         ApplyInputMode(lobby);
         if (copiedUntil <= 0 || Time.unscaledTime < copiedUntil) return;
         copiedUntil = 0;
-        copy.Text = "코드 복사";
+        copy.Text = GameLanguage.Source("코드 복사");
     }
 
     private void LateUpdate()
@@ -172,8 +174,10 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         if (flow?.Lobby is not { } lobby) return;
         waitingRoomView.UpdateLayout();
         waitingRoomView.Draw(flow.WaitingSession, lobby,
-            lobby.HasStartAttempt ? "게임으로 이동 중…" : flow.WaitingMessage);
+            lobby.HasStartAttempt ? GameLanguage.Source("게임으로 이동 중…") : GameLanguage.Source(flow.WaitingMessage));
     }
+
+    private void OnLanguageChanged(UnityEngine.Localization.Locale locale) => Refresh();
 
     private void Refresh()
     {
@@ -196,17 +200,17 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         invite.Button.interactable = !lobby.IsLocked;
         leave.Button.interactable = flow.State != QuantumGameState.Stopping;
         selectMap.SetHighlighted(lobby.IsOwner && lobby.MapName == null && !lobby.IsLocked);
-        ready.Text = lobby.IsReady ? "준비 완료" : lobby.WasReadinessResetByMapSelection ? "다시 준비" : "준비";
+        ready.Text = lobby.IsReady ? GameLanguage.Source("준비 완료") : lobby.WasReadinessResetByMapSelection ? GameLanguage.Source("다시 준비") : GameLanguage.Source("준비");
         ready.SetHighlighted(lobby.IsReady);
         start.Label.color = lobby.CanStart ? StartActiveLabelColor : StartDisabledLabelColor;
         developmentBadge.SetActive(lobby.IsDevelopment);
-        copy.Text = copiedUntil > Time.unscaledTime ? "복사됨" : "코드 복사";
-        leave.Text = starting ? "시작 취소" : "나가기";
-        mode.Text = "캐릭터 조작";
-        roomCode.text = "방 코드  " + (lobby.Code ?? "발급 중…");
+        copy.Text = copiedUntil > Time.unscaledTime ? GameLanguage.Source("복사됨") : GameLanguage.Source("코드 복사");
+        leave.Text = starting ? GameLanguage.Source("시작 취소") : GameLanguage.Source("나가기");
+        mode.Text = GameLanguage.Source("캐릭터 조작");
+        roomCode.text = GameLanguage.Source("방 코드  {0}", lobby.Code ?? GameLanguage.Source("발급 중…"));
         status.text = StatusMessage(lobby);
         ApplyStatusLayout(showModeButton, lobby.IsOwner && !starting, starting);
-        waitingRoomView.RefreshMap(lobby.MapName, lobby.Preview);
+        waitingRoomView.RefreshMap(flow.LocalizedLobbyMapName, lobby.Preview);
         WireNavigation();
         SelectDefault();
     }
@@ -223,15 +227,15 @@ public sealed class OnlineLobbyScreen : NavigableScreen
 
     private string StatusMessage(QuantumLobby lobby)
     {
-        if (flow.State is QuantumGameState.Failed or QuantumGameState.Stopping || lobby.HasStartAttempt) return flow.Message;
-        string instruction = lobby.IsOwner ? lobby.StartBlockReason ?? "모두 준비했어요." :
-            lobby.MapName == null ? "방장이 맵을 고르는 중이에요." :
-            lobby.IsReady ? "방장이 시작하기를 기다려요." : "맵을 확인하고 준비하세요.";
+        if (flow.State is QuantumGameState.Failed or QuantumGameState.Stopping || lobby.HasStartAttempt) return flow.LocalizedMessage;
+        string instruction = lobby.IsOwner ? lobby.StartBlockReason ?? GameLanguage.Source("모두 준비했어요.") :
+            lobby.MapName == null ? GameLanguage.Source("방장이 맵을 고르는 중이에요.") :
+            lobby.IsReady ? GameLanguage.Source("방장이 시작하기를 기다려요.") : GameLanguage.Source("맵을 확인하고 준비하세요.");
         string inputMode = isMenuMode
-            ? $"메뉴 조작 중 · {menuBindingHint}로 캐릭터 조작"
-            : $"캐릭터 조작 중 · {menuBindingHint}로 메뉴 열기";
+            ? GameLanguage.Source("메뉴 조작 중 · {0}로 캐릭터 조작", menuBindingHint)
+            : GameLanguage.Source("캐릭터 조작 중 · {0}로 메뉴 열기", GameLanguage.Source(menuBindingHint ?? "메뉴 키"));
         string guidance = instruction + "\n" + inputMode;
-        return string.IsNullOrEmpty(lobby.Notice) ? guidance : lobby.Notice + "\n" + guidance;
+        return string.IsNullOrEmpty(lobby.Notice) ? guidance : GameLanguage.Source(lobby.Notice) + "\n" + guidance;
     }
 
     private void WireNavigation()
