@@ -5,7 +5,6 @@ using Quantum;
 using FlipFriends.Maps;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Localization;
 using Button = UnityEngine.UI.Button;
 
 namespace FlipFriends.Network
@@ -105,37 +104,28 @@ namespace FlipFriends.Network
             inputManager = InputManager.instance;
             if (inputManager != null) inputManager.OnMenuEvent += ReturnToMenu;
             if (resultBanner != null) resultBanner.SetActive(false);
-            RefreshMapTitle(flow);
-            GameLanguage.Changed += OnLanguageChanged;
             status.text = string.Empty;
-            ResizeStatusPanel();
+            GameLanguage.Changed += RefreshLanguage;
+            RefreshLanguage(null);
         }
 
-        private void OnLanguageChanged(Locale _)
+        private void RefreshLanguage(UnityEngine.Localization.Locale locale)
         {
             var flow = QuantumGameFlow.Instance;
-            if (flow != null) RefreshMapTitle(flow);
-            Array.Clear(displayedHints, 0, displayedHints.Length);
-            if (!isResultOpen && flow?.Session?.Runner?.Game?.Frames?.Predicted != null)
-                RefreshPlayHints(flow.Session, flow.Session.Runner.Game.Frames.Predicted);
-        }
-
-        private void RefreshMapTitle(QuantumGameFlow flow)
-        {
-            if (mapTitleText == null) return;
+            if (flow == null || mapTitleText == null) return;
             if (flow.IsEditorTest)
             {
                 mapTitleText.text = GameLanguage.Source("맵 에디터 테스트");
             }
             else
             {
-                string modeTag = GameLanguage.Source(flow.Lobby != null || flow.Session?.Client != null ? "온라인" : "오프라인");
-                string mapName = flow.LocalizedLobbyMapName ?? flow.LocalizedSelectedMapName;
-                string unselected = GameLanguage.Source("선택 안 함");
-                mapTitleText.text = string.IsNullOrWhiteSpace(mapName) || mapName == "선택 안 함" || mapName == unselected
-                    ? GameLanguage.Source("플레이 중 · {0}", modeTag)
-                    : $"{mapName} · {modeTag}";
+                string mode = GameLanguage.Source(flow.Lobby != null || flow.Session?.Client != null ? "온라인" : "오프라인");
+                string map = flow.LocalizedLobbyMapName ?? (flow.HasSelectedPlayableMap ? flow.LocalizedSelectedMapName : null);
+                mapTitleText.text = string.IsNullOrWhiteSpace(map)
+                    ? GameLanguage.Source("플레이 중 · {0}", mode)
+                    : GameLanguage.Source("{0} · {1}", map, mode);
             }
+            Array.Clear(displayedHints, 0, displayedHints.Length);
             ResizeStatusPanel();
         }
 
@@ -394,7 +384,7 @@ namespace FlipFriends.Network
 
         private void OnDestroy()
         {
-            GameLanguage.Changed -= OnLanguageChanged;
+            GameLanguage.Changed -= RefreshLanguage;
             if (inputManager != null) inputManager.OnMenuEvent -= ReturnToMenu;
             if (returnButton != null) returnButton.onClick.RemoveListener(ReturnToMenu);
             if (retryButton != null) retryButton.onClick.RemoveListener(Retry);

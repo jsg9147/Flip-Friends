@@ -19,36 +19,40 @@ public class LanguageAdjuster : MonoBehaviour
 
     private void OnEnable()
     {
-        button.onClick.AddListener(SwitchLanguage);
+        button.onClick.AddListener(NextLanguage);
         LocalizationSettings.SelectedLocaleChanged += Refresh;
         Refresh(LocalizationSettings.SelectedLocale);
     }
 
     private void OnDisable()
     {
-        button.onClick.RemoveListener(SwitchLanguage);
+        button.onClick.RemoveListener(NextLanguage);
         LocalizationSettings.SelectedLocaleChanged -= Refresh;
         stepInput.Reset();
     }
 
     private void Update()
     {
-        if (stepInput.Read(gameObject) != 0)
-        {
-            SwitchLanguage();
-        }
+        int direction = stepInput.Read(gameObject);
+        if (direction != 0)
+            SwitchLanguage(direction);
     }
 
-    private static void SwitchLanguage()
+    private void NextLanguage() => SwitchLanguage(1);
+
+    private static void SwitchLanguage(int direction)
     {
-        bool isKorean = LocalizationSettings.SelectedLocale?.Identifier.Code == GameLanguage.Korean;
-        GameLanguage.Select(isKorean ? GameLanguage.English : GameLanguage.Korean);
+        var locales = LocalizationSettings.AvailableLocales.Locales;
+        if (locales.Count < 2) return;
+        int current = locales.IndexOf(LocalizationSettings.SelectedLocale);
+        int next = (Mathf.Max(0, current) + direction + locales.Count) % locales.Count;
+        GameLanguage.Select(locales[next].Identifier.Code);
     }
 
     private void Refresh(Locale locale)
     {
-        bool isKorean = locale?.Identifier.Code == GameLanguage.Korean;
-        string languageName = isKorean ? "한국어" : "English";
+        string code = locale?.Identifier.Code ?? GameLanguage.English;
+        string languageName = GameLanguage.Lookup("language." + code, locale?.LocaleName ?? "English");
         label.text = GameLanguage.Get("settings.language", languageName);
     }
 }

@@ -15,7 +15,7 @@ MonoBehaviour:
   m_DefaultGroup: 47b0608ad11c71d4ea4a5b25d25d25bb
   m_currentHash:
     serializedVersion: 2
-    Hash: 00000000000000000000000000000000
+    Hash: 0f0bcf4e588e42383610997f40cce9e0
   m_ExtractTypeTreeData: 0
   m_DisableWriteTypeTree: 0
   m_OptimizeCatalogSize: 0
@@ -57,15 +57,17 @@ MonoBehaviour:
     m_Id: 
   m_RemoteCatalogLoadPath:
     m_Id: 
-  m_ContentStateBuildPathProfileVariableName: 
+  m_ContentStateBuildPathProfileVariableName: <default settings path>
   m_CustomContentStateBuildPath: 
   m_ContentStateBuildPath: 
   m_BuildAddressablesWithPlayerBuild: 1
   m_overridePlayerVersion: '[UnityEditor.PlayerSettings.bundleVersion]'
   m_GroupAssets:
   - {fileID: 11400000, guid: e8cd99c348077c6419725b4865c46238, type: 2}
+  - {fileID: 11400000, guid: 849f90cf226583847a845b0b9e303399, type: 2}
   - {fileID: 11400000, guid: 9daf2f9ebff443f4db490a0884ffec7f, type: 2}
   - {fileID: 11400000, guid: 3762cf1c8c7301f408744b770a833d0f, type: 2}
+  - {fileID: 11400000, guid: 3b1fcb5e9759d4c43b8c3c9780b3f839, type: 2}
   - {fileID: 11400000, guid: 3454ca90ddcdd30489e090622772b1f8, type: 2}
   - {fileID: 11400000, guid: ba77939a7cc1faf4e91d1863e7b1eb39, type: 2}
   m_BuildSettings:
@@ -111,6 +113,8 @@ MonoBehaviour:
     - Locale-en
     - Locale-ko
     - Preload
+    - Locale-zh-Hans
+    - Locale-ja
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: 41bb27466163403459b37401bf85ee15, type: 2}
