@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using UnityEngine.UI;
 
 // 설정 값의 저장은 각 Adjuster가 직접 맡는다. 이 클래스는 저장된 값을 실제 게임에 적용하는 책임만 갖는다
@@ -16,8 +17,13 @@ public class SettingManager : MonoBehaviour
     [SerializeField] private ValueAdjuster greenAdjuster;
     [SerializeField] private ValueAdjuster blueAdjuster;
 
-    // 설정 창의 Adjuster는 화면을 처음 열 때 깨어난다. 그래서 Start에서 미리 적용하지 않고,
-    // Adjuster가 값을 불러오며 보내는 ValueChanged만으로 적용한다
+    public event Action DisplayStateChanged;
+
+    public bool HasPendingDisplayChanges =>
+        (resolutionAdjuster != null && resolutionAdjuster.HasPendingChange)
+        || (screenModeAdjuster != null && screenModeAdjuster.HasPendingChange);
+
+    // 설정 창의 ValueAdjuster는 화면을 처음 열 때 깨어나므로 ValueChanged 구독으로 적용한다
     private void OnEnable()
     {
         Subscribe(bgmAdjuster, HandleBgmChanged);
@@ -25,6 +31,16 @@ public class SettingManager : MonoBehaviour
         Subscribe(redAdjuster, HandleColorChanged);
         Subscribe(greenAdjuster, HandleColorChanged);
         Subscribe(blueAdjuster, HandleColorChanged);
+
+        if (resolutionAdjuster != null)
+        {
+            resolutionAdjuster.SelectionChanged += HandleDisplaySelectionChanged;
+        }
+
+        if (screenModeAdjuster != null)
+        {
+            screenModeAdjuster.SelectionChanged += HandleDisplaySelectionChanged;
+        }
     }
 
     private void OnDisable()
@@ -34,10 +50,75 @@ public class SettingManager : MonoBehaviour
         Unsubscribe(redAdjuster, HandleColorChanged);
         Unsubscribe(greenAdjuster, HandleColorChanged);
         Unsubscribe(blueAdjuster, HandleColorChanged);
+
+        if (resolutionAdjuster != null)
+        {
+            resolutionAdjuster.SelectionChanged -= HandleDisplaySelectionChanged;
+        }
+
+        if (screenModeAdjuster != null)
+        {
+            screenModeAdjuster.SelectionChanged -= HandleDisplaySelectionChanged;
+        }
     }
 
-    // 해상도와 화면 모드는 ±를 누를 때마다 바꾸면 조작 중 창이 계속 흔들려서, 설정 화면을 벗어날 때 한 번만 확정한다
+    // Awake에서 로드된 해상도와 화면 모드를 시작 시 한 번에 적용한다. 저장값이 전혀 없으면 프로젝트 기본 창 설정을 유지한다
+    private void Start()
+    {
+        bool hasSavedDisplaySetting =
+            (resolutionAdjuster != null && resolutionAdjuster.HasSavedResolution)
+            || (screenModeAdjuster != null && screenModeAdjuster.HasSavedMode);
+
+        if (hasSavedDisplaySetting)
+        {
+            ApplyDisplaySettings(saveToPrefs: false);
+        }
+    }
+
+    // APPLY 버튼이나 설정 화면 복귀 시 변경된 해상도·화면 모드만 확정한다
     public void ApplySettings()
+    {
+        ApplyPendingSettings();
+    }
+
+    public bool ApplyPendingSettings()
+    {
+        if (!HasPendingDisplayChanges)
+        {
+            return false;
+        }
+
+        ApplyDisplaySettings(saveToPrefs: true);
+        return true;
+    }
+
+    // 그래픽·오디오 4개 항목을 기본값으로 되돌리고 즉시 적용·저장한다
+    public void ResetGraphicsAndAudioSettings()
+    {
+        if (resolutionAdjuster != null)
+        {
+            resolutionAdjuster.ResetToDefault();
+        }
+
+        if (screenModeAdjuster != null)
+        {
+            screenModeAdjuster.ResetToDefault();
+        }
+
+        if (bgmAdjuster != null)
+        {
+            bgmAdjuster.ResetToDefault();
+        }
+
+        if (sfxAdjuster != null)
+        {
+            sfxAdjuster.ResetToDefault();
+        }
+
+        ApplyDisplaySettings(saveToPrefs: true);
+    }
+
+    private void ApplyDisplaySettings(bool saveToPrefs)
     {
         if (resolutionAdjuster == null)
         {
@@ -48,12 +129,25 @@ public class SettingManager : MonoBehaviour
         if (screenModeAdjuster == null)
         {
             Debug.LogWarning("ScreenModeAdjuster가 연결되지 않아 현재 화면 모드를 유지합니다.", this);
-            resolutionAdjuster.ApplyResolution(Screen.fullScreenMode);
+            resolutionAdjuster.ApplyResolution(Screen.fullScreenMode, saveToPrefs);
             return;
         }
 
-        resolutionAdjuster.ApplyResolution(screenModeAdjuster.SelectedMode);
-        screenModeAdjuster.SaveScreenMode();
+        resolutionAdjuster.ApplyResolution(screenModeAdjuster.SelectedMode, saveToPrefs);
+
+        if (saveToPrefs)
+        {
+            screenModeAdjuster.SaveScreenMode();
+        }
+        else
+        {
+            screenModeAdjuster.MarkApplied();
+        }
+    }
+
+    private void HandleDisplaySelectionChanged()
+    {
+        DisplayStateChanged?.Invoke();
     }
 
     private void HandleBgmChanged(int value)
@@ -101,7 +195,7 @@ public class SettingManager : MonoBehaviour
         playerImage.color = new Color(redAdjuster.NormalizedValue, greenAdjuster.NormalizedValue, blueAdjuster.NormalizedValue);
     }
 
-    private static void Subscribe(ValueAdjuster adjuster, System.Action<int> handler)
+    private static void Subscribe(ValueAdjuster adjuster, Action<int> handler)
     {
         if (adjuster == null)
         {
@@ -111,7 +205,7 @@ public class SettingManager : MonoBehaviour
         adjuster.ValueChanged += handler;
     }
 
-    private static void Unsubscribe(ValueAdjuster adjuster, System.Action<int> handler)
+    private static void Unsubscribe(ValueAdjuster adjuster, Action<int> handler)
     {
         if (adjuster == null)
         {

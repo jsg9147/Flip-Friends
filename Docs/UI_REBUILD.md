@@ -1,7 +1,7 @@
 # Main 메뉴 UI 재구축 현재 상태
 
 - 상태: Active
-- 문서 정리: 2026-11-08 (실행 검증 날짜는 검증 절 참조)
+- 문서 정리: 2026-11-29 (실행 검증 날짜는 검증 절 참조)
 - 범위: `Main.unity` 화면 전환, 로비 진입 UI, 설정과 키 바인딩
 
 ## 현재 상태
@@ -27,7 +27,7 @@
 - 코드에서 `AddListener`로 연결하는 버튼(Host의 Room Type·Create·Cancel, 공개 로비의 Refresh·Back, 비공개 참가의 Join·Back)은 Inspector `onClick`을 비워 둔다. 둘 다 있으면 한 번 클릭에 두 번 실행된다.
 - 설정 값의 ± 버튼은 `ValueAdjuster.Increase`/`Decrease`와 `ResolutionAdjuster.NextResolution`/`PreviousResolution`, `ScreenModeAdjuster.NextScreenMode`/`PreviousScreenMode`에 연결되어, 마우스 클릭과 키보드·게임패드 입력이 같은 증감 경로를 쓴다.
 - 설정 값의 저장은 `ValueAdjuster`·`ResolutionAdjuster`·`ScreenModeAdjuster`가 각자 맡고, `SettingManager`는 저장된 값을 게임에 적용하는 책임만 갖는다. 화면 전환용 `GameObject` 필드 6개와 `WindowReset`, `Open*Window` 6개, `SettingActive`, `CancelBtnEvent`는 제거됐다.
-- 음량과 색은 ± 조작마다 즉시 저장되고, 해상도와 화면 모드는 `SettingsScreen`이 보이거나 숨을 때 `SettingManager.ApplySettings`가 확정한다. 둘은 `Screen.SetResolution` 한 번으로 같이 적용한다. 같은 프레임에 `Screen.fullScreenMode`를 따로 바꾸면 한쪽 요청이 다른 쪽을 덮을 수 있기 때문이다. 조작 중에는 창 크기가 바뀌지 않고, 하위 창에서 바꾼 값은 설정 루트로 돌아오는 시점에 적용된다.
+- 음량과 색은 ± 조작마다 즉시 저장된다. 해상도와 화면 모드는 각 Adjuster(`DisplaySettingCore` 공유)가 로드·저장만 맡고, 시작 시 저장값이 있으면 `SettingManager.Start()`가 `Screen.SetResolution` 한 번으로 동시 적용한다. `1600x900`이 모니터 목록에 없어도 최소 해상도로 떨어지지 않고 현재 창·최근접 해상도를 고른다. `Graphics and Audio Window`는 `GRAPHIC & SOUND` 제목, `DISPLAY`/`AUDIO` 섹션 구분, 키 설정 UI와 동일한 옅은 민트 행 카드·짙은 청록 본문·상시 표시 9-slice `StageControlFrame`(하늘색→호버·선택 연두색), 채움 강조 `APPLY`·외곽선 `RESET`/`BACK`·상태 문구, 자동 크기 조절 여백, 21:9 안전 앵커, `Screen Mode` 내비게이션 통일을 적용한다. 변경분은 `APPLY` 버튼이나 `SettingsScreen` 복귀 시 `SettingManager.ApplyPendingSettings`로 확정하고, `RESET`은 그래픽·오디오 4개 항목을 기본값으로 즉시 복원한다.
 - 화면 모드는 `FullScreenWindow`(Fullscreen)와 `Windowed` 두 가지다. 삭제된 `SettingsMenu`와 같은 구성이다. 저장값이 없으면 현재 창의 모드를 따르고, `ScreenMode` 키에 enum 이름 문자열로 저장한다.
 - Adjuster의 키보드·게임패드 좌우 입력은 `HorizontalStepInput`이 해석한다. 해상도·화면 모드는 누른 순간에만 한 칸 바뀌고(`PressOnly`), 음량·색은 누른 순간 한 칸, 계속 누르고 있으면 `repeatDelay`(0.4초) 뒤 `repeatInterval`(0.1초)마다 한 칸씩 바뀐다(`Repeating`, `ValueAdjuster` Inspector 필드). 시간은 `Time.unscaledTime` 기준이다.
 - 수치 설정의 `PlayerPrefs` 저장 형식은 0~1 float으로 통일했다. 키는 `BGMVolume`, `SFXVolume`, `Red`, `Green`, `Blue`이고(`SavedResolution`·`ScreenMode`는 문자열), 값을 읽는 `SoundManager`·`PlayerSound`·`PlayerController2D`·`CustomRoomPlayer`와 형식이 같다. 이전 빌드가 같은 키에 정수로 저장한 값은 처음 불러올 때 변환해서 다시 쓴다.
@@ -62,6 +62,8 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 검증
 
+- 2026-11-29 Unity 6000.6.8f1 배치모드 컴파일 오류·경고 0건(수정 파일 기준), `GraphicsAudioUISetup.ApplyToMainScene`으로 `Main.unity` 디자인·구조·Navigation·9-slice 프레임·상시 표시·여백·16:9/16:10/21:9/4:3 겹침 0건 검증 통과. EditMode 테스트 108건 전원 통과(`DisplaySettingCoreTests` 6건이 해상도 중복 제거·파싱·`1600x900` 미지원 폴백·화면 모드 정규화를 보장). 실제 게임 뷰 시각 확인과 Windows 빌드·패드 실조작은 미실행이다.
+
 - 친구 초대 PNG의 투명 배경과 Unity 에셋 임포트, 스크립트 재컴파일을 확인했다. 실제 로비에서 버튼 아트와 라벨의 시각 검증은 남아 있다.
 
 - 2026-11-14 지정 SDK 빌드와 Unity 재컴파일 오류 0건. Main 제품 검사에서 잘못된 코드 안내·입력 유지·오프라인 복귀를 확인했다. 모의 Steam 로비와 개발 Photon 두 연결에서 시작 차단·공식 맵·커스텀 맵 공유·로비 복귀를 통과했다. 출시 Steam 앱의 코드 검색·초대, 실제 패드 조작과 해상도별 시각 검증은 미실행이다.
@@ -82,7 +84,7 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 남은 작업
 
-- 설정 기본값 복귀 수단이 없다. 호출하는 곳이 없던 `SettingManager.ResetSettings`는 제거했다. 기본값 버튼이 필요해지면 `ValueAdjuster`에 기본값 적용 경로를 다시 두고 화면에 연결한다.
+- 플레이어 색·키 바인딩 화면의 기본값 복귀 수단이 없다. 그래픽·오디오 화면은 `RESET` 버튼과 `SettingManager.ResetGraphicsAndAudioSettings`로 복구한다.
 - 공개 로비 목록에는 스크롤바가 없다. 마우스 휠과 방향키·게임패드로만 스크롤된다.
 
 ## 다음 작업

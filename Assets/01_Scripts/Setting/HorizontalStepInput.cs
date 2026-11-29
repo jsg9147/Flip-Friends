@@ -33,7 +33,7 @@ public class HorizontalStepInput
     public int Read(GameObject targetUI)
     {
         // 선택이 풀리면 누름 상태를 지운다. 다시 선택됐을 때 이전 누름이 이어지지 않게 하기 위함이다
-        if (EventSystem.current == null || EventSystem.current.currentSelectedGameObject != targetUI)
+        if (EventSystem.current == null || EventSystem.current.currentSelectedGameObject != targetUI || InputManager.instance == null)
         {
             heldDirection = 0;
             return 0;

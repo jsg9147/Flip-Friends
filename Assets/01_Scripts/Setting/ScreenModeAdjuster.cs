@@ -1,6 +1,7 @@
 using System;
-using UnityEngine;
+using FlipFriends.Setting;
 using TMPro;
+using UnityEngine;
 
 public class ScreenModeAdjuster : MonoBehaviour
 {
@@ -14,21 +15,28 @@ public class ScreenModeAdjuster : MonoBehaviour
     };
 
     private const string ScreenModeKey = "ScreenMode";
+    private const FullScreenMode DefaultScreenMode = FullScreenMode.Windowed;
 
     private int currentIndex;
+    private int appliedIndex;
+    private bool hasSavedMode;
 
     // 값이 둘뿐이라 누르고 있는 동안 반복하면 깜빡이다가 임의의 값에서 멈춘다
     private readonly HorizontalStepInput stepInput = HorizontalStepInput.PressOnly();
 
-    public FullScreenMode SelectedMode => SupportedModes[currentIndex];
+    public event Action SelectionChanged;
 
-    void Awake()
+    public FullScreenMode SelectedMode => SupportedModes[currentIndex];
+    public bool HasSavedMode => hasSavedMode;
+    public bool HasPendingChange => currentIndex != appliedIndex;
+
+    private void Awake()
     {
         LoadScreenMode();
         UpdateScreenModeText();
     }
 
-    void Update()
+    private void Update()
     {
         int direction = stepInput.Read(targetUI);
 
@@ -49,11 +57,19 @@ public class ScreenModeAdjuster : MonoBehaviour
         ChangeScreenMode(-1);
     }
 
-    // 표시만 바꾼다. 실제 적용은 해상도와 함께 설정 화면을 벗어날 때 SettingManager.ApplySettings가 맡는다
+    public void ResetToDefault()
+    {
+        currentIndex = IndexOf(DefaultScreenMode);
+        UpdateScreenModeText();
+        SelectionChanged?.Invoke();
+    }
+
+    // 표시만 바꾼다. 실제 적용은 해상도와 함께 APPLY 클릭 또는 설정 루트 복귀 시 SettingManager가 맡는다
     private void ChangeScreenMode(int direction)
     {
         currentIndex = (currentIndex + direction + SupportedModes.Length) % SupportedModes.Length;
         UpdateScreenModeText();
+        SelectionChanged?.Invoke();
     }
 
     private void UpdateScreenModeText()
@@ -69,44 +85,58 @@ public class ScreenModeAdjuster : MonoBehaviour
     private void LoadScreenMode()
     {
         // 저장값이 없으면 지금 창의 모드를 따른다. Player Settings 기본값이나 실행 인자로 정해진 모드를 덮어쓰지 않기 위함이다
-        FullScreenMode mode = Screen.fullScreenMode;
+        currentIndex = IndexOf(Screen.fullScreenMode);
+        hasSavedMode = false;
 
         if (PlayerPrefs.HasKey(ScreenModeKey))
         {
             string savedMode = PlayerPrefs.GetString(ScreenModeKey);
 
-            if (!Enum.TryParse(savedMode, out mode))
+            if (DisplaySettingCore.TryParseSupportedScreenModeIndex(savedMode, out int savedIndex))
+            {
+                currentIndex = savedIndex;
+                hasSavedMode = true;
+            }
+            else
             {
                 Debug.LogWarning($"저장된 화면 모드 '{savedMode}'를 읽을 수 없어 현재 화면 모드를 씁니다.", this);
-                mode = Screen.fullScreenMode;
             }
         }
 
-        currentIndex = IndexOf(mode);
+        appliedIndex = currentIndex;
     }
 
     // 설정 화면을 드나들 때마다 호출되므로 저장값과 같으면 디스크에 쓰지 않는다
     public void SaveScreenMode()
     {
+        appliedIndex = currentIndex;
+        hasSavedMode = true;
+
         string selectedMode = SelectedMode.ToString();
 
-        if (PlayerPrefs.GetString(ScreenModeKey) == selectedMode)
+        if (!PlayerPrefs.HasKey(ScreenModeKey) || PlayerPrefs.GetString(ScreenModeKey) != selectedMode)
         {
-            return;
+            PlayerPrefs.SetString(ScreenModeKey, selectedMode);
+            PlayerPrefs.Save();
         }
 
-        PlayerPrefs.SetString(ScreenModeKey, selectedMode);
-        PlayerPrefs.Save();
+        SelectionChanged?.Invoke();
+    }
+
+    public void MarkApplied()
+    {
+        appliedIndex = currentIndex;
+        SelectionChanged?.Invoke();
     }
 
     // 목록에 없는 모드(ExclusiveFullScreen, MaximizedWindow)는 가장 가까운 쪽으로 묶는다
     private static int IndexOf(FullScreenMode mode)
     {
-        FullScreenMode supportedMode = mode == FullScreenMode.ExclusiveFullScreen ? FullScreenMode.FullScreenWindow
-            : mode == FullScreenMode.MaximizedWindow ? FullScreenMode.Windowed
-            : mode;
+        if (DisplaySettingCore.TryParseSupportedScreenModeIndex(mode.ToString(), out int index))
+        {
+            return index;
+        }
 
-        int index = Array.IndexOf(SupportedModes, supportedMode);
-        return index >= 0 ? index : 0;
+        return DisplaySettingCore.FullScreenWindowIndex;
     }
 }
