@@ -55,7 +55,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         }
     }
 
-    private readonly List<(PixelButton Button, Choice Choice)> rows = new();
+    private readonly List<(PixelButton Button, Choice Choice, TMP_Text Badge)> rows = new();
     private QuantumGameFlow flow;
     private QuantumLobby lobbyAtOpen;
     private Action<bool> close;
@@ -90,9 +90,12 @@ public sealed class MapSelectionDialog : MonoBehaviour
         lobbyAtOpen = flow.Lobby;
         close = onClose;
         gameObject.SetActive(true);
+        GameLanguage.Changed += OnLanguageChanged;
         UpdateHeaderContext();
         ShowTab(flow.SelectedSavedFileName != null || !flow.OfficialStages.Any(QuantumGameFlow.IsPlayerStage));
     }
+
+    private void OnDisable() => GameLanguage.Changed -= OnLanguageChanged;
 
     internal void Hide()
     {
@@ -107,22 +110,40 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void UpdateHeaderContext()
     {
         if (contextBadge != null)
-            contextBadge.text = lobbyAtOpen != null ? "온라인 방장" : "오프라인 준비";
+            contextBadge.text = lobbyAtOpen != null ? GameLanguage.Source("온라인 방장") : GameLanguage.Source("오프라인 준비");
 
         if (previousSelectionHint != null)
         {
             string applied = GetAppliedMapName();
             previousSelectionHint.text = string.IsNullOrEmpty(applied)
                 ? string.Empty
-                : $"취소 시 이전 선택 유지: {applied}";
+                : GameLanguage.Source("취소 시 이전 선택 유지: {0}", applied);
         }
     }
 
     private string GetAppliedMapName()
     {
         if (flow == null) return null;
-        if (lobbyAtOpen != null) return lobbyAtOpen.MapName;
-        return flow.HasSelectedPlayableMap ? flow.SelectedMapDisplayName : null;
+        if (lobbyAtOpen != null) return flow.LocalizedLobbyMapName;
+        return flow.HasSelectedPlayableMap ? flow.LocalizedSelectedMapName : null;
+    }
+
+    private string ChoiceName(Choice choice) => choice != null && choice.OfficialIndex >= 0
+        ? flow.LocalizedStageName(flow.OfficialStages[choice.OfficialIndex]) : choice?.Name;
+
+    private void OnLanguageChanged(UnityEngine.Localization.Locale locale)
+    {
+        UpdateHeaderContext();
+        officialTab.Text = GameLanguage.Source("공식 맵 ({0})", officialCount);
+        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
+        foreach (var row in rows)
+        {
+            row.Button.Text = ChoiceName(row.Choice);
+            if (row.Badge != null)
+                row.Badge.text = GameLanguage.Source(IsCurrentlyApplied(row.Choice) ? "적용 중" : "오류");
+        }
+        UpdateEmptyState();
+        SelectDraft(draft);
     }
 
     private void ShowTab(bool showSaved)
@@ -136,8 +157,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
 
         officialCount = officialEntries.Count;
         savedCount = savedEntries.Count;
-        officialTab.Text = $"공식 맵 ({officialCount})";
-        savedTab.Text = $"저장 맵 ({savedCount})";
+        officialTab.Text = GameLanguage.Source("공식 맵 ({0})", officialCount);
+        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
         officialTab.SetHighlighted(!showSaved);
         savedTab.SetHighlighted(showSaved);
         ClearRows();
@@ -151,15 +172,16 @@ public sealed class MapSelectionDialog : MonoBehaviour
             var row = Instantiate(rowPrefab, mapList.content);
             row.name = "Map Row";
             ((RectTransform)row.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, RowHeight);
-            row.Text = choice.Name;
+            row.Text = ChoiceName(choice);
             row.Label.alignment = TextAlignmentOptions.MidlineLeft;
             row.SetFontRange(18, 24);
             bool isApplied = IsCurrentlyApplied(choice);
             bool isInvalid = choice.Saved != null && !choice.Saved.CanSelect;
-            if (isApplied) AddRowBadge(row, "적용 중", BadgeBackgroundColor, BadgeTextColor);
-            else if (isInvalid) AddRowBadge(row, "오류", WarningColor, new Color32(246, 241, 220, 255));
+            TMP_Text badge = null;
+            if (isApplied) badge = AddRowBadge(row, GameLanguage.Source("적용 중"), BadgeBackgroundColor, BadgeTextColor);
+            else if (isInvalid) badge = AddRowBadge(row, GameLanguage.Source("오류"), WarningColor, new Color32(246, 241, 220, 255));
             row.Button.onClick.AddListener(() => SelectDraft(choice));
-            rows.Add((row, choice));
+            rows.Add((row, choice, badge));
         }
 
         UpdateEmptyState();
@@ -193,16 +215,16 @@ public sealed class MapSelectionDialog : MonoBehaviour
         if (!isEmpty) return;
 
         if (emptyStateTitle != null)
-            emptyStateTitle.text = isShowingSaved ? "저장된 맵이 없습니다" : "등록된 출시용 공식 맵이 없습니다";
+            emptyStateTitle.text = isShowingSaved ? GameLanguage.Source("저장된 맵이 없습니다") : GameLanguage.Source("등록된 출시용 공식 맵이 없습니다");
         if (emptyStateBody != null)
             emptyStateBody.text = isShowingSaved
-                ? "메인 메뉴의 '맵 에디터'에서 새 맵을 만들고\n저장하면 이 목록에서 선택할 수 있습니다."
-                : "저장 맵 탭에서 직접 만든 맵을 선택해\n바로 플레이할 수 있습니다.";
+                ? GameLanguage.Source("메인 메뉴의 '맵 에디터'에서 새 맵을 만들고\n저장하면 이 목록에서 선택할 수 있습니다.")
+                : GameLanguage.Source("저장 맵 탭에서 직접 만든 맵을 선택해\n바로 플레이할 수 있습니다.");
         if (emptyActionButton != null)
             emptyActionButton.gameObject.SetActive(!isShowingSaved && savedCount > 0);
     }
 
-    private static void AddRowBadge(PixelButton row, string text, Color32 backgroundColor, Color32 textColor)
+    private static TMP_Text AddRowBadge(PixelButton row, string text, Color32 backgroundColor, Color32 textColor)
     {
         var badgeObject = new GameObject("Status Badge", typeof(RectTransform), typeof(Image));
         var rect = (RectTransform)badgeObject.transform;
@@ -238,13 +260,14 @@ public sealed class MapSelectionDialog : MonoBehaviour
 
         // 배지와 본문 라벨이 겹치지 않도록 오른쪽 안쪽 여백을 넓힌다.
         row.SetLabelInsets(24f, 122f);
+        return label;
     }
 
     private PixelButton ActiveTab => isShowingSaved ? savedTab : officialTab;
 
     private void ClearRows()
     {
-        foreach (var (button, _) in rows)
+        foreach (var (button, _, _) in rows)
         {
             button.gameObject.SetActive(false);
             Destroy(button.gameObject);
@@ -271,11 +294,11 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void SelectDraft(Choice choice)
     {
         draft = choice;
-        foreach (var (button, item) in rows) button.SetHighlighted(item == draft);
+        foreach (var (button, item, _) in rows) button.SetHighlighted(item == draft);
 
         terrainPreview.enabled = false;
         confirmButton.Button.interactable = false;
-        detailTitle.text = choice?.Name ?? (isShowingSaved ? "저장 맵 없음" : "공식 맵 없음");
+        detailTitle.text = ChoiceName(choice) ?? (isShowingSaved ? GameLanguage.Source("저장 맵 없음") : GameLanguage.Source("공식 맵 없음"));
         detailInfo.text = string.Empty;
         notice.text = string.Empty;
         notice.color = SoftInkColor;
@@ -283,53 +306,53 @@ public sealed class MapSelectionDialog : MonoBehaviour
         if (choice == null)
         {
             detailInfo.text = isShowingSaved
-                ? "저장 맵을 만든 뒤 다시 열어 지형을 미리 보고 확정하세요."
-                : "출시용 공식 스테이지가 등록되면 이 목록에 표시됩니다.";
-            SetPreviewPlaceholder(isShowingSaved ? "미리볼 저장 맵 없음" : "선택 가능한 공식 맵 없음");
+                ? GameLanguage.Source("저장 맵을 만든 뒤 다시 열어 지형을 미리 보고 확정하세요.")
+                : GameLanguage.Source("출시용 공식 스테이지가 등록되면 이 목록에 표시됩니다.");
+            SetPreviewPlaceholder(isShowingSaved ? GameLanguage.Source("미리볼 저장 맵 없음") : GameLanguage.Source("선택 가능한 공식 맵 없음"));
         }
         else
         {
             try
             {
                 string encoded;
-                string appliedTag = IsCurrentlyApplied(choice) ? " · 현재 적용 중" : string.Empty;
+                string appliedTag = IsCurrentlyApplied(choice) ? GameLanguage.Source(" · 현재 적용 중") : string.Empty;
                 if (choice.Saved != null)
                 {
                     var entry = choice.Saved;
-                    detailInfo.text = $"저장 맵 · 제작자 {entry.AuthorName} · 최소 1명 · 최대 {QuantumGameContent.MaxPlayers}명{appliedTag}";
+                    detailInfo.text = GameLanguage.Source("저장 맵 · 제작자 {0} · 최소 1명 · 최대 {1}명{2}", entry.AuthorName, QuantumGameContent.MaxPlayers, appliedTag);
                     if (entry.Availability != SavedMapAvailability.Playable)
                     {
                         notice.color = WarningColor;
-                        notice.text = entry.Message;
+                        notice.text = GameLanguage.Source(entry.Message);
                     }
                     encoded = entry.CanSelect ? flow.PreviewSavedMap(entry) : null;
                 }
                 else
                 {
                     var stage = flow.OfficialStages[choice.OfficialIndex];
-                    detailInfo.text = $"공식 맵 · 최소 {stage.MinimumPlayers}명 · 최대 {QuantumGameContent.MaxPlayers}명{appliedTag}";
+                    detailInfo.text = GameLanguage.Source("공식 맵 · 최소 {0}명 · 최대 {1}명{2}", stage.MinimumPlayers, QuantumGameContent.MaxPlayers, appliedTag);
                     encoded = QuantumLobbyPreview.Encode(stage.ValidateAndApply(new RuntimeConfig()));
                 }
 
                 terrainPreview.enabled = QuantumLobbyPreview.TryPaint(previewTexture, encoded,
                     TerrainColor, TerrainBackgroundColor);
                 confirmButton.Button.interactable = terrainPreview.enabled;
-                SetPreviewPlaceholder(terrainPreview.enabled ? string.Empty : "지형 미리보기를 표시할 수 없습니다");
+                SetPreviewPlaceholder(terrainPreview.enabled ? string.Empty : GameLanguage.Source("지형 미리보기를 표시할 수 없습니다"));
 
                 if (terrainPreview.enabled && string.IsNullOrEmpty(notice.text))
                 {
                     notice.color = SoftInkColor;
                     notice.text = lobbyAtOpen != null
-                        ? "확정 시 대기실 맵이 변경되고 전원 준비가 초기화됩니다."
-                        : "확정하면 이 맵으로 오프라인 준비가 갱신됩니다.";
+                        ? GameLanguage.Source("확정 시 로비 맵이 바뀌고 모든 준비가 초기화됩니다.")
+                        : GameLanguage.Source("확정하면 이 맵으로 오프라인 준비가 갱신됩니다.");
                 }
             }
             catch (InvalidOperationException error)
             {
                 Debug.LogWarning(error.Message, this);
                 notice.color = WarningColor;
-                notice.text = error.Message;
-                SetPreviewPlaceholder("지형 검증에 실패했습니다");
+                notice.text = GameLanguage.Source(error.Message);
+                SetPreviewPlaceholder(GameLanguage.Source("지형 검증에 실패했습니다"));
             }
         }
         UpdateNavigation();
@@ -352,7 +375,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         else
         {
             notice.color = WarningColor;
-            notice.text = error ?? "지금은 맵을 확정할 수 없습니다.";
+            notice.text = GameLanguage.Source(error ?? "지금은 맵을 확정할 수 없습니다.");
         }
     }
 

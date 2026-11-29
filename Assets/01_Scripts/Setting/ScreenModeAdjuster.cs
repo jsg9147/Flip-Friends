@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using TMPro;
+using UnityEngine.Localization;
 
 public class ScreenModeAdjuster : MonoBehaviour
 {
@@ -25,6 +26,18 @@ public class ScreenModeAdjuster : MonoBehaviour
     void Awake()
     {
         LoadScreenMode();
+    }
+
+    private void OnEnable()
+    {
+        GameLanguage.Changed += OnLanguageChanged;
+        UpdateScreenModeText();
+    }
+
+    private void OnDisable() => GameLanguage.Changed -= OnLanguageChanged;
+
+    private void OnLanguageChanged(Locale locale)
+    {
         UpdateScreenModeText();
     }
 

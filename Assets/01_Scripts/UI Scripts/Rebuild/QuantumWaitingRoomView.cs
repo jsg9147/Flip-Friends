@@ -77,12 +77,13 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
 
     public void RefreshMap(string name, string encoded)
     {
-        mapName.text = name ?? "맵 선택 대기";
-        if (previousPreview == encoded && (encoded != null || !mapImage.enabled)) return;
-        previousPreview = encoded;
-        bool hasPreview = QuantumLobbyPreview.TryPaint(preview, encoded, PreviewTerrainColor, PreviewColor);
-        mapImage.enabled = hasPreview;
-        noPreview.text = hasPreview ? string.Empty : "지형 미리보기 대기 중";
+        mapName.text = name ?? GameLanguage.Source("맵 선택 대기");
+        if (previousPreview != encoded || (encoded == null && mapImage.enabled))
+        {
+            previousPreview = encoded;
+            mapImage.enabled = QuantumLobbyPreview.TryPaint(preview, encoded, PreviewTerrainColor, PreviewColor);
+        }
+        noPreview.text = mapImage.enabled ? string.Empty : GameLanguage.Source("지형 미리보기 대기 중");
     }
 
     public void Draw(QuantumGameSession session, QuantumLobby lobby, string message)
@@ -90,7 +91,7 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
         var game = session?.Runner?.Game;
         var frame = game?.Frames.Predicted;
         var previous = game?.Frames.PredictedPrevious;
-        connection.text = frame == null ? message ?? "대기실 연결 중…" : string.Empty;
+        connection.text = frame == null ? message ?? GameLanguage.Source("대기실 연결 중…") : string.Empty;
         visible.Clear();
         if (frame != null)
         {
@@ -130,7 +131,7 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
                 view.Body.rectTransform.localScale = new Vector3(player.Facing < 0 ? -1 : 1, player.ShrinkTicks > 0 ? 0.55f : 1, 1);
                 view.Plate.anchoredPosition = point + Vector2.up * (worldScale / 2 + NameplateSize.y / 2 + 8);
                 view.Name.text = label.Name;
-                view.Ready.text = label.IsReady ? "준비 완료" : "준비 전";
+                view.Ready.text = label.IsReady ? GameLanguage.Source("준비 완료") : GameLanguage.Source("준비 전");
                 view.Ready.color = label.IsReady ? ReadyColor : LabelColor;
             }
         }

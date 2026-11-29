@@ -226,7 +226,7 @@ public static class QuantumProductChecks
         const string inviteFailure = "초대받은 방에 들어갈 수 없어요.";
         flow.ShowLobbyNotice(inviteFailure);
         Require(navigator.CurrentScreen is OnlineEntryScreen &&
-            UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.text == inviteFailure),
+            UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.text == GameLanguage.Source(inviteFailure)),
             "초대 참가 실패는 온라인 입장을 열고 실패 사유 표시");
         await Click("Online Back Button");
         Require(navigator.CurrentScreen is MainMenuScreen, "초대 실패 안내에서 뒤로 한 번으로 Main 복귀");
@@ -237,7 +237,7 @@ public static class QuantumProductChecks
             var buttons = UnityEngine.Object.FindObjectsByType<Button>();
             Require(flow.SelectedContent == null && !buttons.Any(button => button.name == "Official Map Button") &&
                 !buttons.Single(button => button.name == "Start Offline Button").interactable &&
-                UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.name == "StartReasonLabel" && label.text.Contains("맵을 선택")),
+                UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>().Any(label => label.name == "StartReasonLabel" && label.text.Contains(GameLanguage.Source("플레이할 맵을 선택하세요."))),
                 "시험 공식 맵만 등록되어 있으면 공식 맵 버튼과 초기 선택 없이 시작 차단 및 1줄 사유 표시");
         }
         // 명시적 로컬 슬롯 추가·장치 전환·제거 검증

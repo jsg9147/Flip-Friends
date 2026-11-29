@@ -73,7 +73,12 @@ public class MainMenuScreen : UIScreen
         if (button.TryGetComponent<ScreenNavigationButton>(out var navigation)) Destroy(navigation);
         button.onClick = new Button.ButtonClickedEvent();
         button.onClick.AddListener(onClick);
-        if (button.GetComponentInChildren<TMP_Text>(true) is TMP_Text buttonLabel) buttonLabel.text = label;
+        if (button.GetComponentInChildren<TMP_Text>(true) is TMP_Text buttonLabel)
+        {
+            if (!buttonLabel.TryGetComponent<LocalizedLabel>(out var localized))
+                localized = buttonLabel.gameObject.AddComponent<LocalizedLabel>();
+            localized.SetKey(label);
+        }
         controller.tagetButtonList.Remove(button);
         insertionIndex = Mathf.Min(insertionIndex, controller.tagetButtonList.Count - 1);
         int siblingIndex = controller.tagetButtonList[insertionIndex].transform.GetSiblingIndex();

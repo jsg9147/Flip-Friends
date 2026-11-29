@@ -118,11 +118,13 @@ public sealed class OfflineSetupScreen : NavigableScreen
         pendingSlotFocusIndex = -1;
         pendingFocusAddButton = false;
         if (flow != null) flow.Changed += Refresh;
+        GameLanguage.Changed += OnLanguageChanged;
         Refresh();
     }
 
     protected override void OnHide()
     {
+        GameLanguage.Changed -= OnLanguageChanged;
         if (flow != null)
         {
             flow.Changed -= Refresh;
@@ -244,6 +246,8 @@ public sealed class OfflineSetupScreen : NavigableScreen
         }
     }
 
+    private void OnLanguageChanged(UnityEngine.Localization.Locale locale) => Refresh();
+
     private void Refresh()
     {
         if (this == null || flow == null || previewTexture == null) return;
@@ -268,7 +272,7 @@ public sealed class OfflineSetupScreen : NavigableScreen
     {
         if (mapSourceBadge != null)
         {
-            mapSourceBadge.text = flow.SelectedMapSourceLabel;
+            mapSourceBadge.text = GameLanguage.Source(flow.SelectedMapSourceLabel);
             mapSourceBadge.color = hasMap ? CreamColor : SoftInkColor;
         }
         if (mapSourceBadgeBackground != null)
@@ -276,15 +280,15 @@ public sealed class OfflineSetupScreen : NavigableScreen
 
         if (mapNameLabel != null)
         {
-            mapNameLabel.text = flow.SelectedMapDisplayName;
+            mapNameLabel.text = flow.LocalizedSelectedMapName;
             mapNameLabel.color = hasMap ? InkColor : SoftInkColor;
         }
 
         if (mapRequirementsLabel != null)
         {
             mapRequirementsLabel.text = hasMap
-                ? $"최소 {minimum}명 · 최대 {QuantumGameContent.MaxPlayers}명"
-                : "맵을 선택하면 인원 조건이 표시됩니다";
+                ? GameLanguage.Source("최소 {0}명 · 최대 {1}명", minimum, QuantumGameContent.MaxPlayers)
+                : GameLanguage.Source("맵을 선택하면 인원 조건이 표시됩니다");
             mapRequirementsLabel.color = isMinShortage ? WarningColor : SoftInkColor;
         }
 
@@ -301,7 +305,7 @@ public sealed class OfflineSetupScreen : NavigableScreen
         }
         if (mapPreviewPlaceholder != null)
         {
-            mapPreviewPlaceholder.text = hasMap ? "지형 미리보기 없음" : "선택된 맵이 없습니다";
+            mapPreviewPlaceholder.text = hasMap ? GameLanguage.Source("지형 미리보기 없음") : GameLanguage.Source("선택된 맵이 없습니다");
             mapPreviewPlaceholder.gameObject.SetActive(mapPreviewImage == null || !mapPreviewImage.enabled);
         }
     }
@@ -315,14 +319,14 @@ public sealed class OfflineSetupScreen : NavigableScreen
 
         if (participantsHeaderLabel != null)
         {
-            participantsHeaderLabel.text = $"참가자 및 장치 배정 ({activeCount} / {QuantumGameContent.MaxPlayers}명)";
+            participantsHeaderLabel.text = GameLanguage.Source("참가자 및 장치 배정 ({0} / {1}명)", activeCount, QuantumGameContent.MaxPlayers);
             participantsHeaderLabel.color = isMinShortage ? WarningColor : InkColor;
         }
 
         if (devicesSummaryLabel != null)
         {
-            string keyboardText = hasKeyboard ? "키보드 연결됨" : "키보드 없음";
-            string padText = $"패드 {connectedPads}대 연결";
+            string keyboardText = hasKeyboard ? GameLanguage.Source("키보드 연결됨") : GameLanguage.Source("키보드 없음");
+            string padText = GameLanguage.Source("패드 {0}대 연결", connectedPads);
             devicesSummaryLabel.text = $"{keyboardText} · {padText}";
             devicesSummaryLabel.color = isDeviceShortage ? WarningColor : SoftInkColor;
         }
@@ -374,7 +378,7 @@ public sealed class OfflineSetupScreen : NavigableScreen
                     view.deviceStatusBadgeBg.color = isDisconnected ? WarningColor : InkColor;
                 if (view.deviceStatusBadgeLabel != null)
                 {
-                    view.deviceStatusBadgeLabel.text = isDisconnected ? "연결 끊김" : "변경";
+                    view.deviceStatusBadgeLabel.text = isDisconnected ? GameLanguage.Source("연결 끊김") : GameLanguage.Source("변경");
                     view.deviceStatusBadgeLabel.color = isDisconnected ? CreamColor : LimeColor;
                 }
                 if (view.removeButton != null)
@@ -383,11 +387,11 @@ public sealed class OfflineSetupScreen : NavigableScreen
             else
             {
                 if (view.emptyHintLabel != null)
-                    view.emptyHintLabel.text = isFirstEmpty ? "참가 대기 중" : $"{i}P 추가 후 사용할 수 있습니다";
+                    view.emptyHintLabel.text = isFirstEmpty ? GameLanguage.Source("참가 대기 중") : GameLanguage.Source("{0}P 추가 후 사용할 수 있습니다", i);
                 if (view.addButton != null)
                 {
                     view.addButton.gameObject.SetActive(isFirstEmpty);
-                    view.addButton.Text = $"+ {i + 1}P 참가 추가";
+                    view.addButton.Text = GameLanguage.Source("+ {0}P 참가 추가", i + 1);
                     view.addButton.Button.interactable = isFirstEmpty && !isBusy && flow.CanAddLocalSlot;
                 }
             }
@@ -400,19 +404,19 @@ public sealed class OfflineSetupScreen : NavigableScreen
         if (backButton != null)
         {
             backButton.Button.interactable = flow.State != QuantumGameState.Stopping;
-            backButton.Text = flow.State == QuantumGameState.Starting ? "취소" : "뒤로";
+            backButton.Text = flow.State == QuantumGameState.Starting ? GameLanguage.Source("취소") : GameLanguage.Source("뒤로");
         }
 
         if (startReasonLabel == null) return;
         if (isBusy)
         {
             startReasonLabel.color = SoftInkColor;
-            startReasonLabel.text = flow.Message;
+            startReasonLabel.text = flow.LocalizedMessage;
         }
-        else if (flow.State == QuantumGameState.Failed && !string.IsNullOrWhiteSpace(flow.Message))
+        else if (flow.State == QuantumGameState.Failed && !string.IsNullOrWhiteSpace(flow.LocalizedMessage))
         {
             startReasonLabel.color = WarningColor;
-            startReasonLabel.text = "!  " + flow.Message;
+            startReasonLabel.text = "!  " + flow.LocalizedMessage;
         }
         else if (blockReason != null)
         {
@@ -422,7 +426,7 @@ public sealed class OfflineSetupScreen : NavigableScreen
         else
         {
             startReasonLabel.color = SoftInkColor;
-            startReasonLabel.text = "모든 조건이 준비되었습니다. 바로 시작할 수 있습니다.";
+            startReasonLabel.text = GameLanguage.Source("모든 조건이 준비되었습니다. 바로 시작할 수 있습니다.");
         }
     }
 

@@ -25,6 +25,15 @@ public class KeyRebindingManager : MonoBehaviour
     private bool isUiNavigationBlocked;
     private bool wasNavigationEnabled = true;
 
+    private void OnEnable() => GameLanguage.Changed += OnLanguageChanged;
+
+    private void OnDisable() => GameLanguage.Changed -= OnLanguageChanged;
+
+    private void OnLanguageChanged(UnityEngine.Localization.Locale locale)
+    {
+        if (!isUiNavigationBlocked) RefreshBindingLabels();
+    }
+
     private void Start()
     {
         StyleScrollView(keyboardRebindUIContainer);
@@ -117,12 +126,7 @@ public class KeyRebindingManager : MonoBehaviour
         KeyBindItem uiInstance = Instantiate(rebindUIPrefab, container.Content);
         RegisterRow(container, uiInstance.keyBindBtn);
 
-        uiInstance.antionNameText.text = (action.name, binding.path) switch
-        {
-            ("Move", "<Gamepad>/leftStick") => "이동 (스틱)",
-            ("Move", "<Gamepad>/dpad") => "이동 (방향 패드)",
-            _ => GetActionDisplayName(action.name)
-        };
+        uiInstance.antionNameText.text = GetBindingActionName(action, binding);
         bindingItems[binding.id] = uiInstance;
         UpdateBindingText(action, uiInstance.keyBindText, binding);
 
@@ -140,7 +144,7 @@ public class KeyRebindingManager : MonoBehaviour
         var keyBindItem = uiInstance.GetComponent<KeyBindItem>();
         RegisterRow(container, uiInstance.keyBindBtn);
 
-        keyBindItem.antionNameText.text = GetActionDisplayName(action.name) + " " + GetDirectionDisplayName(partBinding.name);
+        keyBindItem.antionNameText.text = GetBindingActionName(action, partBinding);
         bindingItems[partBinding.id] = keyBindItem;
         UpdateBindingText(action, keyBindItem.keyBindText, partBinding);
 
@@ -182,7 +186,7 @@ public class KeyRebindingManager : MonoBehaviour
         action.Disable();
         SetUiNavigationBlocked(true);
 
-        bindingText.text = "Press a control...";
+        bindingText.text = GameLanguage.Get("keys.listening");
         foreach (Transform child in keyboardRebindUIContainer.transform)
         {
             var keyBindItem = child.GetComponent<KeyBindItem>();
@@ -258,7 +262,7 @@ public class KeyRebindingManager : MonoBehaviour
     {
         if (binding.isComposite)
         {
-            bindingText.text = "Composite Binding";
+            bindingText.text = GameLanguage.Get("keys.composite");
         }
         else
         {
@@ -271,7 +275,7 @@ public class KeyRebindingManager : MonoBehaviour
     {
         if (action == null || action.bindings.Count == 0)
         {
-            bindingText.text = "Unbound";
+            bindingText.text = GameLanguage.Get("keys.unbound");
             return;
         }
 
@@ -298,7 +302,7 @@ public class KeyRebindingManager : MonoBehaviour
             }
         }
 
-        bindingText.text = string.IsNullOrEmpty(bindingDisplay) ? "Unbound" : bindingDisplay.TrimEnd('\n');
+        bindingText.text = string.IsNullOrEmpty(bindingDisplay) ? GameLanguage.Get("keys.unbound") : bindingDisplay.TrimEnd('\n');
     }
 
     public void SaveBindings()
@@ -362,20 +366,33 @@ public class KeyRebindingManager : MonoBehaviour
             }
         }
     }
+    private static string GetBindingActionName(InputAction action, InputBinding binding)
+    {
+        if (binding.isPartOfComposite)
+            return GameLanguage.Get("keys.directional-action", GetActionDisplayName(action.name), GetDirectionDisplayName(binding.name));
+
+        return (action.name, binding.path) switch
+        {
+            ("Move", "<Gamepad>/leftStick") => GameLanguage.Source("이동 (스틱)"),
+            ("Move", "<Gamepad>/dpad") => GameLanguage.Source("이동 (방향 패드)"),
+            _ => GetActionDisplayName(action.name)
+        };
+    }
+
     private static string GetActionDisplayName(string actionName)
     {
         switch (actionName)
         {
-            case "Move": return "이동";
-            case "Submit": return "확인";
-            case "Cancel": return "뒤로";
-            case "Interact": return "들기/던지기";
-            case "Jump": return "점프";
-            case "Previous": return "이전 카메라";
-            case "Next": return "다음 카메라";
-            case "Sprint": return "달리기";
-            case "Reset": return "리스폰";
-            case "Menu": return "메뉴";
+            case "Move": return GameLanguage.Get("keys.move");
+            case "Submit": return GameLanguage.Get("keys.confirm");
+            case "Cancel": return GameLanguage.Source("뒤로");
+            case "Interact": return GameLanguage.Get("keys.interact");
+            case "Jump": return GameLanguage.Get("keys.jump");
+            case "Previous": return GameLanguage.Get("keys.previous-camera");
+            case "Next": return GameLanguage.Get("keys.next-camera");
+            case "Sprint": return GameLanguage.Get("keys.run");
+            case "Reset": return GameLanguage.Get("keys.respawn");
+            case "Menu": return GameLanguage.Get("keys.menu");
             default: return actionName;
         }
     }
@@ -384,10 +401,10 @@ public class KeyRebindingManager : MonoBehaviour
     {
         switch (direction)
         {
-            case "up": return "위";
-            case "down": return "아래";
-            case "left": return "왼쪽";
-            case "right": return "오른쪽";
+            case "up": return GameLanguage.Get("keys.up");
+            case "down": return GameLanguage.Get("keys.down");
+            case "left": return GameLanguage.Get("keys.left");
+            case "right": return GameLanguage.Get("keys.right");
             default: return direction;
         }
     }
@@ -404,7 +421,10 @@ public class KeyRebindingManager : MonoBehaviour
     {
         // 표시명이 같아도 각 바인딩의 저장값을 해당 행에 반영한다.
         if (bindingItems.TryGetValue(binding.id, out var item))
+        {
+            item.antionNameText.text = GetBindingActionName(action, binding);
             UpdateBindingText(action, item.keyBindText, binding);
+        }
     }
     public void ResetBindings()
     {
