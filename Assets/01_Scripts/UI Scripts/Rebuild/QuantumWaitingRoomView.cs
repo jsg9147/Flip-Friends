@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 internal sealed class QuantumWaitingRoomView : MonoBehaviour
 {
-    private const float FooterHeight = 188;
+    private const float FooterHeight = 128;
     private const float HorizontalPadding = 112;
     private const float VerticalPadding = 28;
     private const float FloorThickness = 20;

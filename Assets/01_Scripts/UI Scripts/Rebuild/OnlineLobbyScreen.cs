@@ -7,6 +7,14 @@ using UnityEngine.UI;
 
 public sealed class OnlineLobbyScreen : NavigableScreen
 {
+    private static readonly Color32 StartActiveLabelColor = new(7, 53, 56, 255);
+    private static readonly Color32 StartDisabledLabelColor = new(196, 208, 204, 220);
+    private const float StatusLeftDefault = 240f;
+    private const float StatusLeftWithMode = 460f;
+    private const float StatusRightHost = 684f;
+    private const float StatusRightGuest = 264f;
+    private const float StatusHalfHeight = 42f;
+
     [SerializeField] private QuantumWaitingRoomView waitingRoomView;
     [SerializeField] private TMP_Text roomCode;
     [SerializeField] private GameObject developmentBadge;
@@ -32,7 +40,7 @@ public sealed class OnlineLobbyScreen : NavigableScreen
     protected override void Awake()
     {
         base.Awake();
-        controls = new[] { selectMap, copy, invite, mode, leave, ready, start };
+        controls = new[] { leave, mode, copy, invite, selectMap, ready, start };
         selectMap.Button.onClick.AddListener(() => UseMenu(selectMap, _ => Navigator.OpenMapSelection(this, selectMap.Button, flow)));
         ready.Button.onClick.AddListener(() => UseMenu(ready, lobby => lobby.ToggleReady()));
         start.Button.onClick.AddListener(() => UseMenu(start, lobby => lobby.Start()));
@@ -174,29 +182,43 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         if (flow?.Lobby is not { } lobby) return;
         ApplyInputMode(lobby);
         bool starting = lobby.HasStartAttempt;
+        bool showModeButton = !starting && isMenuMode;
         selectMap.gameObject.SetActive(lobby.IsOwner && !starting);
         start.gameObject.SetActive(lobby.IsOwner && !starting);
         ready.gameObject.SetActive(!starting);
         copy.gameObject.SetActive(!starting);
         invite.gameObject.SetActive(lobby.CanInvite && !starting);
-        mode.gameObject.SetActive(!starting);
+        mode.gameObject.SetActive(showModeButton);
         selectMap.Button.interactable = lobby.IsOwner && !lobby.IsLocked;
         ready.Button.interactable = lobby.MapName != null && !lobby.IsLocked;
         start.Button.interactable = lobby.CanStart;
         copy.Button.interactable = !string.IsNullOrEmpty(lobby.Code);
         invite.Button.interactable = !lobby.IsLocked;
         leave.Button.interactable = flow.State != QuantumGameState.Stopping;
-        ready.Text = lobby.IsReady ? "준비 해제" : lobby.WasReadinessResetByMapSelection ? "다시 준비" : "준비";
+        selectMap.SetHighlighted(lobby.IsOwner && lobby.MapName == null && !lobby.IsLocked);
+        ready.Text = lobby.IsReady ? "준비 완료" : lobby.WasReadinessResetByMapSelection ? "다시 준비" : "준비";
         ready.SetHighlighted(lobby.IsReady);
+        start.Label.color = lobby.CanStart ? StartActiveLabelColor : StartDisabledLabelColor;
         developmentBadge.SetActive(lobby.IsDevelopment);
         copy.Text = copiedUntil > Time.unscaledTime ? "복사됨" : "코드 복사";
         leave.Text = starting ? "시작 취소" : "나가기";
-        mode.Text = isMenuMode ? "캐릭터 조작" : "메뉴 조작";
+        mode.Text = "캐릭터 조작";
         roomCode.text = "방 코드  " + (lobby.Code ?? "발급 중…");
         status.text = StatusMessage(lobby);
+        ApplyStatusLayout(showModeButton, lobby.IsOwner && !starting, starting);
         waitingRoomView.RefreshMap(lobby.MapName, lobby.Preview);
         WireNavigation();
         SelectDefault();
+    }
+
+    // 좌측 이탈·모드 버튼과 우측 진행 버튼 사이에 상태 안내가 겹치지 않도록 가로 영역을 맞춘다.
+    private void ApplyStatusLayout(bool showModeButton, bool hasHostActions, bool starting)
+    {
+        var rect = status.rectTransform;
+        float left = showModeButton ? StatusLeftWithMode : StatusLeftDefault;
+        float right = starting ? 36f : hasHostActions ? StatusRightHost : StatusRightGuest;
+        rect.offsetMin = new Vector2(left, -StatusHalfHeight);
+        rect.offsetMax = new Vector2(-right, StatusHalfHeight);
     }
 
     private string StatusMessage(QuantumLobby lobby)
@@ -243,13 +265,23 @@ public sealed class OnlineLobbyScreen : NavigableScreen
     {
         if (flow?.Lobby is not { } lobby || !(isMenuMode || lobby.HasStartAttempt) || Navigator.IsModalOpen) return;
         var selected = EventSystem.current?.currentSelectedGameObject;
-        GameObject first = null;
         foreach (var control in controls)
         {
-            if (!control.Button.IsActive() || !control.Button.IsInteractable()) continue;
-            if (control.gameObject == selected) return;
-            first ??= control.gameObject;
+            if (control.gameObject == selected && control.Button.IsActive() && control.Button.IsInteractable()) return;
         }
-        if (first != null) UIInputModeController.RequestSelection(first);
+        // 메뉴 진입 시 이탈 버튼 대신 현재 단계의 핵심 진행 버튼에 기본 포커스를 둔다.
+        var preferred = lobby.HasStartAttempt
+            ? new[] { leave }
+            : lobby.IsOwner && lobby.MapName == null
+                ? new[] { selectMap, copy, invite, mode, leave }
+                : lobby.CanStart
+                    ? new[] { start, ready, selectMap, copy, invite, mode, leave }
+                    : new[] { ready, selectMap, start, copy, invite, mode, leave };
+        foreach (var control in preferred)
+        {
+            if (!control.Button.IsActive() || !control.Button.IsInteractable()) continue;
+            UIInputModeController.RequestSelection(control.gameObject);
+            return;
+        }
     }
 }

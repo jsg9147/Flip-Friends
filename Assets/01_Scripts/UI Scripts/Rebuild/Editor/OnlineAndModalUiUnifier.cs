@@ -11,6 +11,7 @@ public static class OnlineAndModalUiUnifier
 {
     private const string MainScenePath = "Assets/00_Scenes/Main.unity";
     private const string OnlineEntryPrefabPath = "Assets/03_Prefabs/UI/OnlineEntryScreen.prefab";
+    private const string OnlineLobbyPrefabPath = "Assets/03_Prefabs/UI/OnlineLobbyScreen.prefab";
     private const string JoinCodePrefabPath = "Assets/03_Prefabs/UI/JoinCodeDialog.prefab";
     private const string LeaveRoomPrefabPath = "Assets/03_Prefabs/UI/LeaveRoomDialog.prefab";
     private const string HostIconPath = "Assets/02_Sprites/Generated/Codex/codex_online_host_icon.png";
@@ -20,6 +21,7 @@ public static class OnlineAndModalUiUnifier
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
     private static readonly Color32 DividerColor = new(8, 85, 101, 90);
+    private static readonly Color LobbyStartDisabledTint = new(0.34f, 0.40f, 0.39f, 0.85f);
 
     [MenuItem("Tools/Flip Friends/UI/Unify Online And Modal Prefabs")]
     public static void Run()
@@ -33,6 +35,7 @@ public static class OnlineAndModalUiUnifier
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(DanjoFontPath);
         var hostIcon = AssetDatabase.LoadAssetAtPath<Sprite>(HostIconPath);
         PolishOnlineEntryPrefab(font, hostIcon);
+        PolishOnlineLobbyPrefab();
         PolishJoinCodePrefab();
         PolishLeaveRoomPrefab();
 
@@ -42,7 +45,22 @@ public static class OnlineAndModalUiUnifier
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[OnlineAndModalUiUnifier] 온라인 입장·코드 참가·나가기 확인 프리팹 시각 통일을 완료했습니다.");
+        Debug.Log("[OnlineAndModalUiUnifier] 온라인 입장·대기실·코드 참가·나가기 확인 프리팹 시각 통일을 완료했습니다.");
+    }
+
+    [MenuItem("Tools/Flip Friends/UI/Polish Online Lobby Prefab")]
+    public static void RunLobbyOnly()
+    {
+        if (EditorApplication.isPlaying)
+        {
+            Debug.LogError("Play 모드에서는 온라인 대기실 프리팹을 수정할 수 없습니다.");
+            return;
+        }
+
+        PolishOnlineLobbyPrefab();
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[OnlineAndModalUiUnifier] 온라인 대기실 프리팹 레이아웃 정리를 완료했습니다.");
     }
 
     private static void PolishOnlineEntryPrefab(TMP_FontAsset font, Sprite hostIcon)
@@ -125,8 +143,17 @@ public static class OnlineAndModalUiUnifier
                 if (back != null)
                 {
                     BottomCenter(back, 280f, 64f, 36f);
-                    if (back.TryGetComponent<PixelButton>(out var pb)) pb.SetFontRange(20f, 26f);
+                    if (back.TryGetComponent<PixelButton>(out var pb))
+                    {
+                        pb.SetFontRange(20f, 26f);
+                        pb.SetLabelInsets(60f, 60f);
+                        CenterLabelVertically(pb);
+                    }
                 }
+
+                CenterLabelVertically(host?.GetComponent<PixelButton>());
+                CenterLabelVertically(joinCode?.GetComponent<PixelButton>());
+                CenterLabelVertically(invite?.GetComponent<PixelButton>());
             }
 
             PrefabUtility.SaveAsPrefabAsset(root, OnlineEntryPrefabPath);
@@ -135,6 +162,173 @@ public static class OnlineAndModalUiUnifier
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
+    }
+
+    private static void PolishOnlineLobbyPrefab()
+    {
+        var root = PrefabUtility.LoadPrefabContents(OnlineLobbyPrefabPath);
+        try
+        {
+            var rootRect = (RectTransform)root.transform;
+            var footerBar = rootRect.Find("Lobby Footer Bar") as RectTransform;
+            var rightActions = (rootRect.Find("Lobby Actions") ?? footerBar?.Find("Lobby Actions")) as RectTransform;
+            var status = (rootRect.Find("Room Status") ?? footerBar?.Find("Room Status")) as RectTransform;
+
+            if (footerBar != null)
+            {
+                footerBar.anchorMin = new Vector2(0f, 0f);
+                footerBar.anchorMax = new Vector2(1f, 0f);
+                footerBar.pivot = new Vector2(0.5f, 0f);
+                footerBar.anchoredPosition = Vector2.zero;
+                footerBar.sizeDelta = new Vector2(0f, 128f);
+            }
+
+            // 좌상단 방 코드 카드 아래에 코드 복사·친구 초대 버튼을 64px 높이로 배치한다.
+            var headerActions = EnsureHorizontalGroup(rootRect, "Room Header Actions",
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -150f), new Vector2(372f, 64f), 12f, TextAnchor.MiddleLeft);
+
+            // 하단 바 좌측: 이탈(나가기)과 메뉴 조작 중일 때만 표시되는 캐릭터 복귀 버튼
+            var leftActions = footerBar != null
+                ? EnsureHorizontalGroup(footerBar, "Lobby Left Actions",
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(36f, 0f), new Vector2(396f, 68f), 12f, TextAnchor.MiddleLeft)
+                : null;
+
+            // 하단 바 우측: 진행 순서대로 [맵 선택] -> [준비] -> [시작] (모두 72px 높이 통일)
+            if (rightActions != null && footerBar != null)
+            {
+                rightActions.SetParent(footerBar, false);
+                ConfigureHorizontalGroup(rightActions,
+                    new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                    new Vector2(-36f, 0f), new Vector2(620f, 72f), 16f, TextAnchor.MiddleRight);
+            }
+
+            // 상태 안내는 하단 바 세로 중앙에 맞춰 좌우 버튼과 시선 축을 일치시킨다.
+            if (status != null && footerBar != null)
+            {
+                status.SetParent(footerBar, false);
+                status.anchorMin = new Vector2(0f, 0.5f);
+                status.anchorMax = new Vector2(1f, 0.5f);
+                status.pivot = new Vector2(0.5f, 0.5f);
+                status.offsetMin = new Vector2(240f, -42f);
+                status.offsetMax = new Vector2(-684f, 42f);
+                if (status.TryGetComponent<TMP_Text>(out var statusTmp))
+                {
+                    statusTmp.alignment = TextAlignmentOptions.MidlineLeft;
+                    statusTmp.fontSizeMin = 18f;
+                    statusTmp.fontSizeMax = 22f;
+                }
+            }
+
+            var copy = FindDescendant(rootRect, "Copy Room Code Button");
+            var invite = FindDescendant(rootRect, "Invite Friend Button");
+            var leave = FindDescendant(rootRect, "Leave Room Button");
+            var mode = FindDescendant(rootRect, "Room Input Mode Button");
+            var selectMap = FindDescendant(rootRect, "Map Selection Button");
+            var ready = FindDescendant(rootRect, "Ready Button");
+            var start = FindDescendant(rootRect, "Start Match Button");
+
+            MoveLobbyButton(copy, headerActions, 0, 180f, 64f, 18f, 22f);
+            MoveLobbyButton(invite, headerActions, 1, 180f, 64f, 18f, 22f);
+
+            if (leftActions != null)
+            {
+                MoveLobbyButton(leave, leftActions, 0, 176f, 68f, 18f, 22f);
+                MoveLobbyButton(mode, leftActions, 1, 208f, 68f, 18f, 22f);
+            }
+
+            if (rightActions != null)
+            {
+                MoveLobbyButton(selectMap, rightActions, 0, 184f, 72f, 18f, 24f);
+                MoveLobbyButton(ready, rightActions, 1, 200f, 72f, 18f, 24f);
+                MoveLobbyButton(start, rightActions, 2, 204f, 72f, 20f, 26f);
+            }
+
+            // 연두 프레임 여백을 보정하고 시작 불가 시 연두 활성 버튼처럼 보이지 않게 비활성 톤을 낮춘다.
+            if (start != null && start.TryGetComponent<Button>(out var startButton))
+            {
+                MatchHostFrame(startButton);
+                var colors = startButton.colors;
+                colors.disabledColor = LobbyStartDisabledTint;
+                startButton.colors = colors;
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(root, OnlineLobbyPrefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    private static RectTransform EnsureHorizontalGroup(RectTransform parent, string name,
+        Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size,
+        float spacing, TextAnchor alignment)
+    {
+        var rect = parent.Find(name) as RectTransform;
+        if (rect == null)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+        }
+        ConfigureHorizontalGroup(rect, anchorMin, anchorMax, pivot, pos, size, spacing, alignment);
+        return rect;
+    }
+
+    private static void ConfigureHorizontalGroup(RectTransform rect,
+        Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size,
+        float spacing, TextAnchor alignment)
+    {
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = pivot;
+        rect.anchoredPosition = pos;
+        rect.sizeDelta = size;
+        var layout = rect.GetComponent<HorizontalLayoutGroup>() ?? rect.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = spacing;
+        layout.childAlignment = alignment;
+        layout.childControlWidth = false;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+    }
+
+    private static RectTransform FindDescendant(Transform root, string targetName)
+    {
+        foreach (var child in root.GetComponentsInChildren<RectTransform>(true))
+        {
+            if (child.name == targetName) return child;
+        }
+        return null;
+    }
+
+    private static void MoveLobbyButton(RectTransform button, RectTransform parent, int siblingIndex,
+        float width, float height, float minFont, float maxFont)
+    {
+        if (button == null || parent == null) return;
+        button.SetParent(parent, false);
+        button.SetSiblingIndex(siblingIndex);
+        button.sizeDelta = new Vector2(width, height);
+        if (button.TryGetComponent<PixelButton>(out var pb))
+        {
+            pb.SetFontRange(minFont, maxFont);
+            pb.SetLabelInsets(24f, 24f);
+            CenterLabelVertically(pb);
+        }
+    }
+
+    // 도트 프레임 하단 베벨(4px)과 단조 글꼴 베이스라인을 보정해 텍스트를 시각적 세로 중앙에 둔다.
+    private static void CenterLabelVertically(PixelButton pb)
+    {
+        if (pb == null || pb.Label == null) return;
+        var rect = pb.Label.rectTransform;
+        rect.offsetMin = new Vector2(rect.offsetMin.x, 16f);
+        rect.offsetMax = new Vector2(rect.offsetMax.x, -12f);
+        pb.Label.alignment = TextAlignmentOptions.Center;
+        pb.Label.textWrappingMode = TextWrappingModes.NoWrap;
+        pb.Label.overflowMode = TextOverflowModes.Overflow;
     }
 
     private static void MatchHostFrame(Button button)
