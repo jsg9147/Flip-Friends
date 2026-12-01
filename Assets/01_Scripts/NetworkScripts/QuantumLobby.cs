@@ -56,6 +56,7 @@ namespace FlipFriends.Network
         public string WaitingRegion;
         public string Preview;
         public int MinimumPlayers = 1;
+        public bool IsPublicRoom;
 
         public bool HasAttempt => !string.IsNullOrEmpty(Attempt);
         public string Room => "ff-lobby-" + Attempt;
@@ -85,6 +86,7 @@ namespace FlipFriends.Network
         private readonly IQuantumLobbyGame flow;
         private readonly Func<double> clock;
         private readonly bool isDevelopment;
+        private readonly bool createsPublicRoom;
         private QuantumLobbyState state;
         private QuantumLobbyState active;
         private MapSessionSnapshot source;
@@ -99,8 +101,10 @@ namespace FlipFriends.Network
         private string retiredAttempt;
         private bool needsReopen;
 
-        public QuantumLobby(IQuantumLobby lobby, IQuantumLobbyGame flow, bool isDevelopment = false, Func<double> clock = null)
+        public QuantumLobby(IQuantumLobby lobby, IQuantumLobbyGame flow, bool isDevelopment = false,
+            Func<double> clock = null, bool isPublicRoom = false)
         {
+            createsPublicRoom = isPublicRoom;
             this.lobby = lobby;
             this.flow = flow;
             this.isDevelopment = isDevelopment;
@@ -108,6 +112,7 @@ namespace FlipFriends.Network
         }
 
         public bool IsOwner => lobby.OwnerId == lobby.LocalId;
+        public bool IsPublicRoom => state?.IsPublicRoom ?? createsPublicRoom;
         public bool IsLocked => state == null || state.HasAttempt || active != null || isReturning || flow.IsBusy;
         public bool IsReady => state != null && lobby.ReadReady(lobby.LocalId) == state.Epoch;
         public string Code => lobby.Code;
@@ -183,7 +188,7 @@ namespace FlipFriends.Network
 
         public bool Select(string map, string name, MapSessionSnapshot snapshot = null, string preview = null)
         {
-            if (!IsOwner || IsLocked) return false;
+            if (!IsOwner || IsLocked || IsPublicRoom && !string.IsNullOrEmpty(state?.Map)) return false;
             var previous = (selectedMap, selectedName, selectedPreview, source);
             selectedMap = map;
             selectedName = name;
@@ -245,7 +250,7 @@ namespace FlipFriends.Network
             {
                 Owner = previous.Owner, Epoch = previous.Epoch, Map = previous.Map, Name = previous.Name,
                 Members = previous.Members, Attempt = Guid.NewGuid().ToString("N"), Preview = previous.Preview,
-                MinimumPlayers = previous.MinimumPlayers
+                MinimumPlayers = previous.MinimumPlayers, IsPublicRoom = previous.IsPublicRoom
             };
             if (lobby.WriteState(JsonUtility.ToJson(start))) return state = start;
             flow.ReportLobby("로비에 시작 정보를 게시할 수 없습니다.");
@@ -376,6 +381,7 @@ namespace FlipFriends.Network
             Owner = lobby.LocalId, Epoch = epoch, Map = selectedMap, Name = selectedName,
             Members = members, Notice = notice, Preview = selectedPreview,
             MinimumPlayers = source?.MinimumPlayers ?? Math.Max(1, flow.LobbyMapMinimum(selectedMap ?? string.Empty)),
+            IsPublicRoom = IsPublicRoom,
             WaitingRoom = CanKeepWaitingRoom ? state.WaitingRoom : Guid.NewGuid().ToString("N"),
             WaitingRegion = CanKeepWaitingRoom ? state.WaitingRegion : null
         };

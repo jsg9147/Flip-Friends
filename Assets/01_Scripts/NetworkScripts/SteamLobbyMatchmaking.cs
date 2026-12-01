@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
+using FlipFriends.Network;
 
 /// <summary>
 /// Quantum용 Steam 로비 생성/참가/코드 검색만 담당한다.
@@ -19,6 +20,9 @@ public sealed class SteamLobbyMatchmaking : IDisposable
 
     public string LobbyKey { get; private set; }
     public CSteamID CurrentLobbyId { get; private set; }
+    internal QuantumRoomCreationSelection CreatedSelection { get; private set; }
+    private QuantumRoomCreationSelection pendingCreation;
+    private int pendingMaximumPlayers;
 
     public event Action LobbyCreateFailed;
     public event Action<bool> LobbyJoinFailed;
@@ -44,10 +48,18 @@ public sealed class SteamLobbyMatchmaking : IDisposable
         lobbyEntered = CallResult<LobbyEnter_t>.Create(OnLobbyEntered);
     }
 
-    // 코드 검색이 목록 조회로 로비를 찾으므로 비공개 방도 Steam에서는 공개 로비로 만든다. 코드를 모르면 찾을 수 없다.
-    public void CreateLobby(int maxPlayer)
+    // 코드 조회를 유지하기 위해 Steam 공개 로비를 쓰고, 게임의 공개 목록 노출 여부는 별도 메타데이터로 구분한다.
+    internal void CreateLobby(int maxPlayer, QuantumRoomCreationSelection creation)
     {
         if (IsPending || CurrentLobbyId != CSteamID.Nil) return;
+        var eligibility = creation.Evaluate(maxPlayer);
+        if (!eligibility.CanCreate)
+        {
+            QuantumGameFlow.Instance?.ReportLobby(QuantumRoomCreationSelection.BlockMessage(eligibility.BlockReason));
+            return;
+        }
+        pendingCreation = creation;
+        pendingMaximumPlayers = maxPlayer;
         isCreating = true;
         isCanceled = false;
         lobbyCreated.Set(SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePublic, maxPlayer));
@@ -121,6 +133,7 @@ public sealed class SteamLobbyMatchmaking : IDisposable
         Debug.Log("로비를 떠납니다: " + CurrentLobbyId);
         CurrentLobbyId = CSteamID.Nil;
         LobbyKey = null;
+        CreatedSelection = null;
     }
 
     private void OnLobbyCreated(LobbyCreated_t callback, bool ioFailure)
@@ -139,6 +152,7 @@ public sealed class SteamLobbyMatchmaking : IDisposable
             LobbyCreateFailed?.Invoke();
         }
         else if (ApplyCreatedLobbyData(id)) LobbyEntered?.Invoke(id, false);
+        pendingCreation = null;
         RequestChanged?.Invoke();
     }
 
@@ -146,8 +160,21 @@ public sealed class SteamLobbyMatchmaking : IDisposable
     {
         LobbyKey = GenerateLobbyKey();
         CurrentLobbyId = lobbyId;
+        var eligibility = pendingCreation?.Evaluate(pendingMaximumPlayers) ??
+            RoomCreationEligibility.Blocked(RoomCreationBlockReason.InvalidMapSelection);
+        if (!eligibility.CanCreate)
+        {
+            LeaveLobby();
+            QuantumGameFlow.Instance?.ReportLobby(QuantumRoomCreationSelection.BlockMessage(eligibility.BlockReason));
+            return false;
+        }
+        CreatedSelection = pendingCreation;
 
-        if (!SteamMatchmaking.SetLobbyData(CurrentLobbyId, QuantumModeKey, QuantumMode))
+        if (!SteamMatchmaking.SetLobbyData(CurrentLobbyId, QuantumModeKey, QuantumMode) ||
+            !SteamMatchmaking.SetLobbyData(CurrentLobbyId, "ff.q.visibility", CreatedSelection.IsPublicRoom ? "public" : "code") ||
+            !SteamMatchmaking.SetLobbyData(CurrentLobbyId, "ff.q.mapId", CreatedSelection.Metadata.MapKey.MapId) ||
+            !SteamMatchmaking.SetLobbyData(CurrentLobbyId, "ff.q.revision", CreatedSelection.CompletionTarget.Revision) ||
+            !SteamMatchmaking.SetLobbyData(CurrentLobbyId, "ff.q.minPlayers", CreatedSelection.Metadata.MinimumPlayersToClear.ToString()))
         {
             LeaveLobby();
             LobbyCreateFailed?.Invoke();
@@ -178,6 +205,7 @@ public sealed class SteamLobbyMatchmaking : IDisposable
         else
         {
             CurrentLobbyId = enteredId;
+            CreatedSelection = null;
             LobbyKey = SteamMatchmaking.GetLobbyData(CurrentLobbyId, LobbyCodeKey);
             LobbyEntered?.Invoke(CurrentLobbyId, isExternalJoin);
         }

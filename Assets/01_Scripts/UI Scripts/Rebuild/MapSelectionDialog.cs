@@ -64,6 +64,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private Texture2D previewTexture;
     private int officialCount;
     private int savedCount;
+    private bool isOnlineCreation;
 
     internal bool CanRemainOpen => flow != null && flow.Lobby == lobbyAtOpen && flow.CanChooseMap;
 
@@ -84,8 +85,9 @@ public sealed class MapSelectionDialog : MonoBehaviour
         terrainPreview.texture = previewTexture;
     }
 
-    internal void Show(QuantumGameFlow gameFlow, Action<bool> onClose)
+    internal void Show(QuantumGameFlow gameFlow, Action<bool> onClose, bool onlineCreation = false)
     {
+        isOnlineCreation = onlineCreation;
         flow = gameFlow;
         lobbyAtOpen = flow.Lobby;
         close = onClose;
@@ -110,7 +112,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void UpdateHeaderContext()
     {
         if (contextBadge != null)
-            contextBadge.text = lobbyAtOpen != null ? GameLanguage.Source("온라인 방장") : GameLanguage.Source("오프라인 준비");
+            contextBadge.text = GameLanguage.Source(lobbyAtOpen != null ? "온라인 방장" :
+                isOnlineCreation ? "온라인 방 생성" : "오프라인 준비");
 
         if (previousSelectionHint != null)
         {
@@ -319,19 +322,24 @@ public sealed class MapSelectionDialog : MonoBehaviour
                 if (choice.Saved != null)
                 {
                     var entry = choice.Saved;
-                    detailInfo.text = GameLanguage.Source("저장 맵 · 제작자 {0} · 최소 1명 · 최대 {1}명{2}", entry.AuthorName, QuantumGameContent.MaxPlayers, appliedTag);
+                    detailInfo.text = GameLanguage.Source("저장 맵 · 제작자 {0} · 최소 {1}명 · 최대 {2}명{3}",
+                        entry.AuthorName, entry.MinimumPlayersToClear, QuantumGameContent.MaxPlayers, appliedTag);
                     if (entry.Availability != SavedMapAvailability.Playable)
                     {
                         notice.color = WarningColor;
                         notice.text = GameLanguage.Source(entry.Message);
                     }
                     encoded = entry.CanSelect ? flow.PreviewSavedMap(entry) : null;
+                    if (MapCompletionTarget.TryCreateCustom(entry.MapId, entry.ContentHash, out var target))
+                        detailInfo.text += "\n" + CompletionLabel(target);
                 }
                 else
                 {
                     var stage = flow.OfficialStages[choice.OfficialIndex];
                     detailInfo.text = GameLanguage.Source("공식 맵 · 최소 {0}명 · 최대 {1}명{2}", stage.MinimumPlayers, QuantumGameContent.MaxPlayers, appliedTag);
                     encoded = QuantumLobbyPreview.Encode(stage.ValidateAndApply(new RuntimeConfig()));
+                    if (MapCompletionTarget.TryCreateOfficial("official." + stage.StageId, stage.CompletionRevision, out var target))
+                        detailInfo.text += "\n" + CompletionLabel(target);
                 }
 
                 terrainPreview.enabled = QuantumLobbyPreview.TryPaint(previewTexture, encoded,
@@ -421,6 +429,10 @@ public sealed class MapSelectionDialog : MonoBehaviour
             selectOnRight = right
         };
     }
+
+    private static string CompletionLabel(MapCompletionTarget target) => GameLanguage.Source(
+        MapCompletionProgress.GetVerificationState(target) == CurrentRevisionVerificationState.Unavailable
+            ? "완료 기록 확인 불가" : MapCompletionDisplay.GetLabel(MapCompletionProgress.GetState(target)));
 
     private void OnDestroy()
     {

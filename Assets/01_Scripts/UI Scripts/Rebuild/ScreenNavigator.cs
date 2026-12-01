@@ -36,13 +36,16 @@ public class ScreenNavigator : MonoBehaviour
     {
         if (!flow.CanChooseMap || mapSelectionDialog == null) return;
         var offline = owner as OfflineSetupScreen;
+        var online = owner as OnlineEntryScreen;
         if (!BeginModal(owner, opener, () =>
         {
             mapSelectionDialog.Hide();
             offline?.SetMapPickerOpen(false);
+            online?.SetMapPickerOpen(false);
         }, () => CloseModal(true))) return;
         offline?.SetMapPickerOpen(true);
-        mapSelectionDialog.Show(flow, CloseModal);
+        online?.SetMapPickerOpen(true);
+        mapSelectionDialog.Show(flow, CloseModal, online != null);
     }
 
     internal void OpenJoinCode(OnlineEntryScreen owner, Selectable opener)

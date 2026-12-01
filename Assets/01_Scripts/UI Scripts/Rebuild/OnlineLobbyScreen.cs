@@ -193,7 +193,8 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         copy.gameObject.SetActive(!starting);
         invite.gameObject.SetActive(lobby.CanInvite && !starting);
         mode.gameObject.SetActive(showModeButton);
-        selectMap.Button.interactable = lobby.IsOwner && !lobby.IsLocked;
+        selectMap.Button.interactable = flow.CanChooseMap;
+        selectMap.Text = GameLanguage.Source(lobby.IsPublicRoom ? "공개방 맵 고정" : "맵 선택");
         ready.Button.interactable = lobby.MapName != null && !lobby.IsLocked;
         start.Button.interactable = lobby.CanStart;
         copy.Button.interactable = !string.IsNullOrEmpty(lobby.Code);

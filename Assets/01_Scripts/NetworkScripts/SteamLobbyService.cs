@@ -78,8 +78,23 @@ public sealed class SteamLobbyService : MonoBehaviour
     public void HostQuantumLobby(int maxPlayer)
     {
         var flow = QuantumGameFlow.Instance;
+        if (flow == null) return;
+        if (flow.TryPrepareRoomCreation(false, out var creation, out string reason))
+            HostQuantumLobby(maxPlayer, creation);
+        else flow.ReportLobby(reason);
+    }
+
+    internal void HostQuantumLobby(int maxPlayer, QuantumRoomCreationSelection creation)
+    {
+        var flow = QuantumGameFlow.Instance;
         if (flow == null || flow.IsBusy || !flow.CheckLobbyRelease() || !CanCreateLobby) return;
-        matchmaking.CreateLobby(maxPlayer);
+        var eligibility = creation.Evaluate(maxPlayer);
+        if (!eligibility.CanCreate)
+        {
+            flow.ReportLobby(QuantumRoomCreationSelection.BlockMessage(eligibility.BlockReason));
+            return;
+        }
+        matchmaking.CreateLobby(maxPlayer, creation);
         if (matchmaking.IsPending) flow.ReportLobby("Steam 로비를 만드는 중…");
     }
 
@@ -133,7 +148,7 @@ public sealed class SteamLobbyService : MonoBehaviour
             if (flow != null && !flow.IsBusy) ReportJoinFailure(flow.Message, isExternal);
             return;
         }
-        flow.AttachLobby(new SteamQuantumLobby(this, lobbyId));
+        flow.AttachLobby(new SteamQuantumLobby(this, lobbyId), creation: matchmaking.CreatedSelection);
     }
 
     private void OnDestroy()

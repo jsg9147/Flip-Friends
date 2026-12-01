@@ -36,7 +36,7 @@ public static class QuantumMotionChecks
             var asset = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageAsset>(QuantumMotionSetup.StagePath);
             QuantumMapConversion Convert() => QuantumOfficialStageConverter.Convert(read.Data, terrain, null);
             Require(Convert().ContentHash == asset.ContentHash && Convert().Motions.Count == 7 && Convert().MotionResets.Count == 1, "작성/재로드/해시/7장치/리셋");
-            Require(Config().CustomMapAgreement.Contains(":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-17", "제품16 합의");
+            Require(Config().CustomMapAgreement.Contains(":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-18", "제품16 합의");
             read.Data.motions = read.Data.motions.Reverse().ToArray(); Require(Convert().ContentHash == asset.ContentHash, "ID 정렬 해시");
             var s = read.Data.motions.First(m => m.kind == 0);
             float saved = s.speed; s.speed += .125f; Require(Convert().ContentHash != asset.ContentHash, "속도 해시"); s.speed = saved;

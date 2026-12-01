@@ -348,6 +348,8 @@ public static class QuantumProductChecks
         const string bindingKey = "bindings";
         bool hadBindings = PlayerPrefs.HasKey(bindingKey);
         string previousBindings = PlayerPrefs.GetString(bindingKey);
+        bool hadPlayer2Bindings = PlayerPrefs.HasKey(Player2KeyboardBindings.PreferenceKey);
+        string previousPlayer2Bindings = PlayerPrefs.GetString(Player2KeyboardBindings.PreferenceKey);
         var previousKeyboard = Keyboard.current;
         var keyboard = InputSystem.AddDevice<Keyboard>();
         var firstPad = InputSystem.AddDevice<Gamepad>();
@@ -355,6 +357,7 @@ public static class QuantumProductChecks
         var bindings = UnityEngine.Object.Instantiate(InputSystem.actions);
         try
         {
+            Player2KeyboardBindings.ResetToDefaults();
             keyboard.MakeCurrent();
             bindings.RemoveAllBindingOverrides();
             var jump = bindings.FindAction("Player/Jump", true);
@@ -371,7 +374,7 @@ public static class QuantumProductChecks
             var slots = new[] { LocalInputDeviceKind.Keyboard2, LocalInputDeviceKind.Gamepad2,
                 LocalInputDeviceKind.Keyboard1, LocalInputDeviceKind.Gamepad1 };
             using var input = new QuantumPlayerInput(slots, false, new[] { firstPad, secondPad });
-            Require(input.GetPlayHints(0).Jump == "Right Ctrl" &&
+            Require(input.GetPlayHints(0).Jump == "RCtrl" &&
                 string.Equals(input.GetPlayHints(2).Jump, "X", StringComparison.OrdinalIgnoreCase) &&
                 input.GetPlayHints(1).Jump == "<sprite name=\"x\">",
                 "플레이 안내에서도 슬롯별 고정 키와 재설정된 점프 키·패드 아이콘 표시");
@@ -405,6 +408,10 @@ public static class QuantumProductChecks
         {
             if (hadBindings) PlayerPrefs.SetString(bindingKey, previousBindings);
             else PlayerPrefs.DeleteKey(bindingKey);
+            if (hadPlayer2Bindings) PlayerPrefs.SetString(Player2KeyboardBindings.PreferenceKey, previousPlayer2Bindings);
+            else PlayerPrefs.DeleteKey(Player2KeyboardBindings.PreferenceKey);
+            PlayerPrefs.Save();
+            Player2KeyboardBindings.Reload();
             UnityEngine.Object.Destroy(bindings);
             if (firstPad.added) InputSystem.RemoveDevice(firstPad);
             if (secondPad.added) InputSystem.RemoveDevice(secondPad);
@@ -785,10 +792,10 @@ public static class QuantumProductChecks
             File.WriteAllText(path, MapDataRepository.ToJson(unsupported));
             flow.SelectNextSavedMap();
             Require(flow.SavedMapName == null && flow.State == QuantumGameState.Failed, "미지원 맵 거부");
-            File.WriteAllText(path, MapDataRepository.ToJson(data).Replace("\"2.1\"", "\"9.0\""));
+            File.WriteAllText(path, MapDataRepository.ToJson(data).Replace("\"" + MapData.CurrentVersion + "\"", "\"9.0\""));
             flow.SelectNextSavedMap();
             Require(flow.SavedMapName == null && flow.State == QuantumGameState.Failed, "다른 MapData 버전 거부");
-            string legacy = MapDataRepository.ToJson(data).Replace("\"2.1\"", "\"2.0\"");
+            string legacy = MapDataRepository.ToJson(data).Replace("\"" + MapData.CurrentVersion + "\"", "\"2.0\"");
             File.WriteAllText(path, legacy);
             flow.SelectNextSavedMap();
             Require(flow.SavedMapName == null && File.ReadAllText(path) == legacy, "2.0 맵 선택 거부 및 파일 보존");

@@ -43,6 +43,7 @@ namespace FlipFriends.Network
         private string savedFileName;
         private string savedContentHash;
         private int savedMinimumPlayers = 1;
+        private string savedMapId;
         private string catalogCursor;
         private MapEditorPalette SavedMapPalette => supportedMaps.FirstOrDefault(map => map != null && map.Palette != null)?.Palette;
         private const string SavedRoomPrefix = "ff-saved-";
@@ -111,7 +112,7 @@ namespace FlipFriends.Network
 #endif
         internal bool IsDevelopmentLobbyPending => developmentLobbyRequest != null;
 
-        internal async Task OpenDevelopmentLobbyAsync(string input = null)
+        internal async Task OpenDevelopmentLobbyAsync(string input = null, QuantumRoomCreationSelection creation = null)
         {
             if (!UseDevelopmentLobby || IsBusy || Lobby != null || IsDevelopmentLobbyPending) return;
             string code = null;
@@ -128,7 +129,12 @@ namespace FlipFriends.Network
             {
                 var transport = await QuantumDevelopmentLobby.ConnectAsync(code, request.Token);
                 if (isDestroyed || request.IsCancellationRequested) transport.Leave();
-                else AttachLobby(transport, isDevelopment: true);
+                else if (creation != null && !creation.Evaluate(QuantumGameContent.MaxPlayers).CanCreate)
+                {
+                    transport.Leave();
+                    ReportLobby(QuantumRoomCreationSelection.BlockMessage(creation.Evaluate(QuantumGameContent.MaxPlayers).BlockReason));
+                }
+                else AttachLobby(transport, isDevelopment: true, creation: creation);
             }
             catch (Exception) when (request.IsCancellationRequested)
             {
@@ -155,14 +161,85 @@ namespace FlipFriends.Network
         internal bool IsOnlineEntryPending => IsBusy || IsDevelopmentLobbyPending ||
             SteamLobbyService.Current?.IsLobbyRequestPending == true;
 
-        internal Task HostOnlineLobbyAsync()
+        internal Task HostOnlineLobbyAsync(bool isPublicRoom = false)
         {
             if (IsOnlineEntryPending || Lobby != null) return Task.CompletedTask;
+            if (!TryPrepareRoomCreation(isPublicRoom, out var creation, out string reason))
+            {
+                ReportLobby(reason);
+                return Task.CompletedTask;
+            }
 #if UNITY_EDITOR || UNITY_ASSERTIONS
-            if (UseDevelopmentLobby) return OpenDevelopmentLobbyAsync();
+            if (UseDevelopmentLobby) return OpenDevelopmentLobbyAsync(creation: creation);
 #endif
-            SteamLobbyService.Instance.HostQuantumLobby(QuantumGameContent.MaxPlayers);
+            SteamLobbyService.Instance.HostQuantumLobby(QuantumGameContent.MaxPlayers, creation);
             return Task.CompletedTask;
+        }
+
+        internal RoomCreationEligibility RoomCreationEligibility(bool isPublicRoom)
+        {
+            return TryDescribeRoomMap(out var metadata, out var target)
+                ? RoomCreationRules.Evaluate(isPublicRoom, QuantumGameContent.MaxPlayers, metadata, target,
+                    MapCompletionProgress.GetVerificationState(target))
+                : global::RoomCreationEligibility.Blocked(RoomCreationBlockReason.InvalidMapSelection);
+        }
+
+        private bool TryDescribeRoomMap(out LobbyMapMetadata metadata, out MapCompletionTarget target)
+        {
+            metadata = null;
+            target = default;
+            if (!HasSelectedPlayableMap) return false;
+            if (SavedMapName != null)
+                return MapCompletionTarget.TryCreateCustom(savedMapId, savedContentHash, out target) &&
+                    LobbyMapMetadata.TryCreate(RoomMapPolicy.CustomOnly, LobbyMapKind.Custom, savedMapId,
+                        SavedMapName, string.Empty, MapData.CurrentVersion, savedMinimumPlayers, out metadata);
+            if (SelectedContent is not QuantumOfficialStageAsset stage || !IsPlayerStage(stage)) return false;
+            string id = "official." + stage.StageId;
+            return MapCompletionTarget.TryCreateOfficial(id, stage.CompletionRevision, out target) &&
+                LobbyMapMetadata.TryCreate(RoomMapPolicy.OfficialOnly, LobbyMapKind.Official, id,
+                    stage.DisplayName, "Flip Friends", stage.CompletionRevision.ToString(), stage.MinimumPlayers, out metadata);
+        }
+
+        internal bool TryPrepareRoomCreation(bool isPublicRoom, out QuantumRoomCreationSelection creation, out string reason)
+        {
+            creation = null;
+            reason = null;
+            var eligibility = RoomCreationEligibility(isPublicRoom);
+            if (!eligibility.CanCreate)
+            {
+                reason = QuantumRoomCreationSelection.BlockMessage(eligibility.BlockReason);
+                return false;
+            }
+            try
+            {
+                TryDescribeRoomMap(out var metadata, out var target);
+                MapSessionSnapshot snapshot = null;
+                string map;
+                string preview;
+                if (SavedMapName != null)
+                {
+                    var entry = GetSavedMapEntries().FirstOrDefault(item => item.FileName == savedFileName);
+                    snapshot = ReadSavedMap(entry, SavedMapPalette, out var conversion);
+                    if (snapshot.ContentHash != savedContentHash || snapshot.MapId != savedMapId)
+                        throw new InvalidOperationException("저장 맵이 변경되었습니다. 맵 선택에서 다시 확정하세요.");
+                    map = "saved:" + snapshot.ContentHash;
+                    preview = QuantumLobbyPreview.Encode(conversion);
+                }
+                else
+                {
+                    var stage = (QuantumOfficialStageAsset)SelectedContent;
+                    map = "official:" + stage.StageId;
+                    preview = QuantumLobbyPreview.Encode(stage.ValidateAndApply(new RuntimeConfig()));
+                }
+                creation = new QuantumRoomCreationSelection(isPublicRoom, map, metadata, target, snapshot, preview);
+                return true;
+            }
+            catch (InvalidOperationException error)
+            {
+                Debug.LogWarning(error.Message, this);
+                reason = error.Message;
+                return false;
+            }
         }
 
         internal Task JoinOnlineLobbyAsync(string code, bool fromInvite = false)
@@ -200,18 +277,30 @@ namespace FlipFriends.Network
                 _ = ReturnFromLobbyAsync("방 참가를 취소했습니다.");
         }
 
-        internal void AttachLobby(IQuantumLobby transport, bool isDevelopment = false, Func<double> clock = null)
+        internal void AttachLobby(IQuantumLobby transport, bool isDevelopment = false, Func<double> clock = null,
+            QuantumRoomCreationSelection creation = null)
         {
             previousRunInBackground ??= Application.runInBackground;
             Application.runInBackground = true;
-            Lobby = new QuantumLobby(transport, this, isDevelopment, clock);
+            Lobby = new QuantumLobby(transport, this, isDevelopment, clock, creation?.IsPublicRoom == true);
             ReportLobby(isDevelopment ? "개발 Photon 로비에 참가했습니다." : "Steam 로비에 참가했습니다.");
             Lobby.Tick();
             if (Lobby.IsOwner && Lobby.MapName == null)
             {
-                int map = SelectedContent is QuantumOfficialStageAsset stage && IsPlayerStage(stage)
-                    ? SelectedMap : FirstPlayerStageIndex();
-                if (map >= 0) SelectMap(map);
+                if (creation != null)
+                {
+                    if (!Lobby.Select(creation.LobbyMapId, creation.Metadata.DisplayName, creation.Snapshot, creation.Preview))
+                    {
+                        Lobby.Leave("로비에 맵을 확정하지 못했습니다. 다시 시도하세요.");
+                        ReportLobby("로비에 맵을 확정하지 못했습니다. 다시 시도하세요.");
+                    }
+                }
+                else
+                {
+                    int map = SelectedContent is QuantumOfficialStageAsset stage && IsPlayerStage(stage)
+                        ? SelectedMap : FirstPlayerStageIndex();
+                    if (map >= 0) SelectMap(map);
+                }
             }
             RequestOnlineScreen();
         }
@@ -435,7 +524,8 @@ namespace FlipFriends.Network
                 SetState(QuantumGameState.Failed, error);
         }
 
-        internal bool CanChooseMap => !IsBusy && (Lobby == null || Lobby.IsOwner && !Lobby.IsLocked);
+        internal bool CanChooseMap => !IsBusy && !IsOnlineEntryPending &&
+            (Lobby == null || Lobby.IsOwner && !Lobby.IsLocked && !Lobby.IsPublicRoom);
 
         internal bool TrySelectMap(int index, out string error)
         {
@@ -514,6 +604,7 @@ namespace FlipFriends.Network
             savedFileName = entry.FileName;
             savedContentHash = snapshot.ContentHash;
             savedMinimumPlayers = entry.MinimumPlayersToClear;
+            savedMapId = snapshot.MapId;
             SavedMapName = entry.MapName;
             selectedMapPreview = encodedPreview;
             SetState(QuantumGameState.Ready, "선택: " + SavedMapName, isMapSelection: true);
@@ -521,8 +612,7 @@ namespace FlipFriends.Network
 
         public void SelectNextSavedMap()
         {
-            if (IsBusy) return;
-            if (Lobby != null && (!Lobby.IsOwner || Lobby.IsLocked)) return;
+            if (!CanChooseMap) return;
             try
             {
                 var palette = SavedMapPalette;
