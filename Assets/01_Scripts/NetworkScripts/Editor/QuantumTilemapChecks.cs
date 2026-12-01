@@ -125,13 +125,13 @@ public static class QuantumTilemapChecks
         for (int x = -22; x <= 22; x++) for (int y = -5; y <= 62; y++)
             Require(FlipFriendsTerrain.Overlaps(contours, new FPVector2(x, y), half) == FlipFriendsTerrain.Overlaps(reversed, new FPVector2(x, y), half), "윤곽 순서/방향 독립");
         var manifest = AssetDatabase.LoadAssetAtPath<QuantumCustomMapAsset>(QuantumTilemapSetup.ManifestPath);
-        Require(config.CustomMapAgreement.StartsWith(manifest.Agreement + ":제품15:"), "제품15/6:6 합의");
+        Require(config.CustomMapAgreement.StartsWith(manifest.Agreement + ":제품16:"), "제품16/6:6 합의");
         CheckContent();
     }
     private static void CheckContent()
     {
         var source = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/QuantumUser/Resources/FlipFriendsTilemapMap.json");
-        var palette = AssetDatabase.LoadAssetAtPath<MapEditorPalette>("Assets/07_ScriptableObject/MapEditorPalette.asset");
+        var palette = AssetDatabase.LoadAssetAtPath<MapEditorPalette>(QuantumMapConverter.PaletteAssetPath);
         var terrain = AssetDatabase.LoadAssetAtPath<QuantumMapTerrain>("Assets/QuantumUser/Resources/FlipFriendsTilemapTerrain.asset");
         var devices = AssetDatabase.LoadAssetAtPath<QuantumMapDevices>("Assets/QuantumUser/Resources/FlipFriendsTilemapDevices.asset");
         var cloneTerrain = UnityEngine.Object.Instantiate(terrain); var cloneDevices = UnityEngine.Object.Instantiate(devices);
@@ -206,7 +206,7 @@ public static class QuantumTilemapChecks
     }
     private static async Task CheckMain()
     {
-        var flow = QuantumGameFlow.Instance; Click("Start Button"); Click("Tilemap 사용례 선택"); Click("오프라인 시작");
+        var flow = QuantumGameFlow.Instance; Click("Offline Button"); flow.SelectMap(5); Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, 10000);
         Require(flow.SelectedMap == 5 && flow.Content.Version == 6, "Main 새 지원 묶음 선택");
         var session = flow.Session; bool carried = false;
@@ -217,8 +217,8 @@ public static class QuantumTilemapChecks
             var query = c.Frame.Filter<FlipFriendsPlayer>(); while (query.Next(out _, out var p)) carried |= p.SectionCount > 0 && p.Held.IsValid;
         })) await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 55000);
         Require(carried && !QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "Main 운반Reset·전원도착·정리");
-        Click("Start Button"); Click("Tilemap 사용례 선택"); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-        Click("플레이 종료"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+        flow.SelectMap(5); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+        Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
         Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "재진입/메뉴종료 정리");
     }
     public static async void RunCloud()

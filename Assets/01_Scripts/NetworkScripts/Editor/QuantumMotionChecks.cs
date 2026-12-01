@@ -36,12 +36,12 @@ public static class QuantumMotionChecks
             var asset = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageAsset>(QuantumMotionSetup.StagePath);
             QuantumMapConversion Convert() => QuantumOfficialStageConverter.Convert(read.Data, terrain, null);
             Require(Convert().ContentHash == asset.ContentHash && Convert().Motions.Count == 7 && Convert().MotionResets.Count == 1, "작성/재로드/해시/7장치/리셋");
-            Require(Config().CustomMapAgreement.Contains(":제품15:") && QuantumGameContent.NetworkVersion == "ff-product-15", "제품15 합의");
+            Require(Config().CustomMapAgreement.Contains(":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-17", "제품16 합의");
             read.Data.motions = read.Data.motions.Reverse().ToArray(); Require(Convert().ContentHash == asset.ContentHash, "ID 정렬 해시");
             var s = read.Data.motions.First(m => m.kind == 0);
             float saved = s.speed; s.speed += .125f; Require(Convert().ContentHash != asset.ContentHash, "속도 해시"); s.speed = saved;
             var point = s.waypoints[1]; s.waypoints[1] += Vector2.up; Require(Convert().ContentHash != asset.ContentHash, "경유점 해시"); s.waypoints[1] = point;
-            results.Add("프리팹 재로드·ID순 독립·속도/경유점 해시·제품15");
+            results.Add("프리팹 재로드·ID순 독립·속도/경유점 해시·제품16");
             foreach (var test in new[] { "속도", "대기", "경유점", "크기", "랜덤", "참조" })
             {
                 var copy = JsonUtility.FromJson<QuantumOfficialStageData>(JsonUtility.ToJson(read.Data));
@@ -55,7 +55,7 @@ public static class QuantumMotionChecks
                 bool rejected = false; try { QuantumOfficialStageConverter.Convert(copy, terrain, null); } catch (InvalidOperationException e) { rejected = e.Message.Contains("위치="); }
                 Require(rejected, test + " 위치/원인 거부"); results.Add("변환 거부 " + test);
             }
-            foreach (var test in new[] { "회전", "다중", "트리거", "오프셋", "물리", "원본", "참조" })
+            foreach (var test in new[] { "회전", "다중", "트리거", "오프셋", "물리", "미지원", "참조" })
             {
                 var previous = SceneManager.GetActiveScene(); var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); SceneManager.SetActiveScene(scene);
                 try
@@ -67,7 +67,7 @@ public static class QuantumMotionChecks
                     if (test == "트리거") target.GetComponent<BoxCollider2D>().isTrigger = true;
                     if (test == "오프셋") target.GetComponent<BoxCollider2D>().offset = Vector2.up;
                     if (test == "물리") target.gameObject.AddComponent<Rigidbody2D>();
-                    if (test == "원본") { target.gameObject.AddComponent<Mirror.NetworkIdentity>(); target.gameObject.AddComponent<MovingTrap>(); }
+                    if (test == "미지원") target.gameObject.AddComponent<AudioSource>();
                     if (test == "참조") { var b = root.GetComponentInChildren<QuantumStageMotionReset>(); var so = new SerializedObject(b); so.FindProperty("target").objectReferenceValue = null; so.ApplyModifiedPropertiesWithoutUndo(); }
                     bool rejected = false; try { QuantumOfficialStageWriter.Read(root); } catch (InvalidOperationException) { rejected = true; }
                     Require(rejected, "작성기 " + test); results.Add("작성기 거부 " + test);
@@ -167,16 +167,15 @@ public static class QuantumMotionChecks
             var stage = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageAsset>($"{QuantumOfficialStageWriter.ContentRoot}/{stageId}/Stage.asset");
             void Select()
             {
-                if (UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen.ScreenId != "quantum-prepare") Click("Start Button");
-                for (int i = 0; i <= flow.OfficialStages.Count; i++) { Click("공식 스테이지 선택"); if (flow.SelectedContent == (IQuantumMapContent)stage) return; }
-                Require(false, "Main 공식 시험 선택 " + stageId);
+                if (UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen.ScreenId != "offline-setup") Click("Offline Button");
+                QuantumOfficialStageChecks.SelectTestStage(flow, stage);
             }
-            Select(); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+            Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
             var session = flow.Session; session.InputSource = (tick, slot) => input(session.Runner?.Game.Frames.Verified, tick, slot);
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 90000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "완료 복귀/정리");
-            Select(); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-            Click("플레이 종료"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+            Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+            Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "재진입 종료/정리");
             IntegrationStatus = "통과: Main 공식 선택·플레이·전원 완료·복귀·재진입·종료·러너/입력0";
         }

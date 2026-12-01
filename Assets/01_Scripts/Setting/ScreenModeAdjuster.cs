@@ -2,6 +2,7 @@ using System;
 using FlipFriends.Setting;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
 
 public class ScreenModeAdjuster : MonoBehaviour
 {
@@ -33,6 +34,21 @@ public class ScreenModeAdjuster : MonoBehaviour
     private void Awake()
     {
         LoadScreenMode();
+    }
+
+    private void OnEnable()
+    {
+        GameLanguage.Changed += OnLanguageChanged;
+        UpdateScreenModeText();
+    }
+
+    private void OnDisable()
+    {
+        GameLanguage.Changed -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(Locale locale)
+    {
         UpdateScreenModeText();
     }
 
@@ -79,7 +95,9 @@ public class ScreenModeAdjuster : MonoBehaviour
             return;
         }
 
-        screenModeText.text = SelectedMode == FullScreenMode.Windowed ? "Windowed" : "Fullscreen";
+        screenModeText.text = SelectedMode == FullScreenMode.Windowed
+            ? GameLanguage.Lookup("settings.windowed", "창 모드")
+            : GameLanguage.Lookup("settings.fullscreen", "전체 화면");
     }
 
     private void LoadScreenMode()

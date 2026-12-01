@@ -68,6 +68,7 @@ public class NavigableScreen : UIScreen
             return;
         }
 
+        if (navigator != null && navigator.TryCancelModalInput()) return;
         OnCancel();
     }
 }

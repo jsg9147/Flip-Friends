@@ -10,7 +10,14 @@ namespace FlipFriends.Network
         private readonly Dictionary<EntityRef, GameObject> views = new();
         private readonly Transform parent;
         private readonly Sprite sprite;
-        public QuantumBoxViews(Transform parent, Sprite sprite) { this.parent = parent; this.sprite = sprite; }
+        private readonly bool isPlaceholder;
+        // 상자 스프라이트가 없으면 흰 사각형에 주황을 입혀 구분한다.
+        public QuantumBoxViews(Transform parent, Sprite sprite, bool isPlaceholder)
+        {
+            this.parent = parent;
+            this.sprite = sprite;
+            this.isPlaceholder = isPlaceholder;
+        }
         public void Draw(Frame frame)
         {
             var active = new HashSet<EntityRef>();
@@ -24,7 +31,7 @@ namespace FlipFriends.Network
                     view.transform.SetParent(parent, false);
                     var renderer = view.AddComponent<SpriteRenderer>();
                     renderer.sprite = sprite;
-                    renderer.color = new Color(0.85f, 0.5f, 0.2f);
+                    if (isPlaceholder) renderer.color = new Color(0.85f, 0.5f, 0.2f);
                     renderer.sortingOrder = 11;
                     views.Add(entity, view);
                 }

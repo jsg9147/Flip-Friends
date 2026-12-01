@@ -41,8 +41,8 @@ public static class QuantumLauncherChecks
             Require(converted.Launchers.Single(l => l.Kind == 0).Radius == 1 && converted.Launchers.Single(l => l.Kind == 1).Vertices.Length == 4, "원본 원형 바운스/Box 스프링");
             read.Data.launchers = read.Data.launchers.Reverse().ToArray();
             Require(QuantumOfficialStageConverter.Convert(read.Data, terrain, null).ContentHash == asset.ContentHash, "ID 순 독립 해시");
-            Require(Config().CustomMapAgreement.Contains(":제품15:") && QuantumGameContent.NetworkVersion == "ff-product-15", "제품15 합의");
-            lines.Add("프리팹 재로드·원형/Box·ID순 독립 해시·제품15 합의");
+            Require(Config().CustomMapAgreement.Contains(":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-17", "제품16 합의");
+            lines.Add("프리팹 재로드·원형/Box·ID순 독립 해시·제품16 합의");
             var first = read.Data.launchers[0];
             var original = (first.kind, first.radius, first.center, first.origin);
             foreach (var field in new[] { "종류", "반지름", "중심", "기준" })
@@ -285,12 +285,10 @@ public static class QuantumLauncherChecks
             var stage = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageAsset>(QuantumLauncherSetup.StagePath);
             void Select()
             {
-                Click("Start Button");
-                for (int i = 0; i < flow.OfficialStages.Count; i++)
-                { Click("공식 스테이지 선택"); if (flow.SelectedContent == (IQuantumMapContent)stage) return; }
-                Require(false, "Main 발사 시험 목록 선택");
+                if (UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen is MainMenuScreen) Click("Offline Button");
+                QuantumOfficialStageChecks.SelectTestStage(flow, stage);
             }
-            Select(); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+            Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
             var session = flow.Session; int launches = 0;
             session.InputSource = (tick, slot) =>
             {
@@ -300,8 +298,8 @@ public static class QuantumLauncherChecks
             };
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 90000);
             Require(launches >= 2 && !QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "발사 시험 완료·발사 관측·정리");
-            Select(); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-            Click("플레이 종료"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+            Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+            Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "발사 시험 재진입/메뉴 정리");
             IntegrationStatus = $"통과: Main 실제 버튼 발사 시험 선택·플레이(발사{launches})·전원 완료·복귀·재진입·메뉴 종료·러너/입력0";
         }

@@ -13,9 +13,7 @@ public class SettingManager : MonoBehaviour
 
     [Header("Player Color")]
     [SerializeField] private Image playerImage;
-    [SerializeField] private ValueAdjuster redAdjuster;
-    [SerializeField] private ValueAdjuster greenAdjuster;
-    [SerializeField] private ValueAdjuster blueAdjuster;
+    [SerializeField] private PlayerColorPalette playerColorPalette;
 
     public event Action DisplayStateChanged;
 
@@ -28,9 +26,6 @@ public class SettingManager : MonoBehaviour
     {
         Subscribe(bgmAdjuster, HandleBgmChanged);
         Subscribe(sfxAdjuster, HandleSfxChanged);
-        Subscribe(redAdjuster, HandleColorChanged);
-        Subscribe(greenAdjuster, HandleColorChanged);
-        Subscribe(blueAdjuster, HandleColorChanged);
 
         if (resolutionAdjuster != null)
         {
@@ -41,15 +36,18 @@ public class SettingManager : MonoBehaviour
         {
             screenModeAdjuster.SelectionChanged += HandleDisplaySelectionChanged;
         }
+
+        if (playerColorPalette != null)
+        {
+            playerColorPalette.ColorChanged += ApplyPlayerColor;
+            ApplyPlayerColor(PlayerColorPalette.ReadSavedColor());
+        }
     }
 
     private void OnDisable()
     {
         Unsubscribe(bgmAdjuster, HandleBgmChanged);
         Unsubscribe(sfxAdjuster, HandleSfxChanged);
-        Unsubscribe(redAdjuster, HandleColorChanged);
-        Unsubscribe(greenAdjuster, HandleColorChanged);
-        Unsubscribe(blueAdjuster, HandleColorChanged);
 
         if (resolutionAdjuster != null)
         {
@@ -59,6 +57,11 @@ public class SettingManager : MonoBehaviour
         if (screenModeAdjuster != null)
         {
             screenModeAdjuster.SelectionChanged -= HandleDisplaySelectionChanged;
+        }
+
+        if (playerColorPalette != null)
+        {
+            playerColorPalette.ColorChanged -= ApplyPlayerColor;
         }
     }
 
@@ -160,11 +163,6 @@ public class SettingManager : MonoBehaviour
         ApplySfxVolume();
     }
 
-    private void HandleColorChanged(int value)
-    {
-        ApplyPlayerColor();
-    }
-
     private void ApplyBgmVolume()
     {
         if (bgmAdjuster == null || SoundManager.Instance == null)
@@ -185,14 +183,12 @@ public class SettingManager : MonoBehaviour
         SoundManager.Instance.ApplySFXVolume(sfxAdjuster.NormalizedValue);
     }
 
-    private void ApplyPlayerColor()
+    private void ApplyPlayerColor(Color color)
     {
-        if (playerImage == null || redAdjuster == null || greenAdjuster == null || blueAdjuster == null)
+        if (playerImage != null)
         {
-            return;
+            playerImage.color = color;
         }
-
-        playerImage.color = new Color(redAdjuster.NormalizedValue, greenAdjuster.NormalizedValue, blueAdjuster.NormalizedValue);
     }
 
     private static void Subscribe(ValueAdjuster adjuster, Action<int> handler)

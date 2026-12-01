@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using Photon.Deterministic;
 using Photon.Realtime;
 using Quantum;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace FlipFriends.Network
 {
@@ -17,6 +19,8 @@ namespace FlipFriends.Network
         private IDisposable inputSubscription;
         private QuantumPlayerInput playerInput;
         public int KeyboardCount { get; set; } = 2;
+        public IReadOnlyList<LocalInputDeviceKind> LocalSlotDevices { get; set; }
+        internal IReadOnlyList<Gamepad> LocalGamepads { get; set; }
         public bool IsInputEnabled { get; set; } = true;
         private SteamPhotonTicket ticket;
         private Task starting;
@@ -25,14 +29,57 @@ namespace FlipFriends.Network
         private Map dynamicMap;
         private string[] lobbyMembers;
         private string lobbyLocalId;
+        private bool waitsForNeutralInput;
         public QuantumRunner Runner { get; private set; }
         public RealtimeClient Client { get; private set; }
         public int PlayerCount { get; private set; }
+
+        internal (string Up, string Down, string Interact, string Jump) GetPlayHints(int localSlot) =>
+            playerInput?.GetPlayHints(localSlot) ?? ("위", "아래", "들기", "점프");
         public bool HasInputSubscription => inputSubscription != null;
         public static int ActiveInputSubscriptions { get; private set; }
         public Func<int, int, Quantum.Input> InputSource { get; set; }
 
         public Task StartLocalAsync(RuntimeConfig config) => StartOnce(() => StartRunnerAsync(config, false));
+
+        internal string WaitingMember(Frame frame, PlayerRef player) => frame.PlayerToActorId(player) is int actor
+            ? Client?.CurrentRoom?.GetPlayer(actor)?.UserId
+            : null;
+
+        internal void SetWaitingInput(bool enabled)
+        {
+            if (enabled && !IsInputEnabled) waitsForNeutralInput = true;
+            IsInputEnabled = enabled;
+        }
+
+        private Quantum.Input ReadInput(int slot)
+        {
+            if (!IsInputEnabled) return default;
+            var input = playerInput.ReadSlot(slot);
+            if (!waitsForNeutralInput) return input;
+            waitsForNeutralInput = input.Horizontal != 0 || input.Vertical != 0 ||
+                input.Jump.IsDown || input.Interact.IsDown || input.Reset.IsDown || input.Run.IsDown;
+            return default;
+        }
+
+        internal Task StartWaitingRoomAsync(AppSettings settings, uint steamAppId, string room, string region,
+            string memberId, bool isOwner, bool isDevelopment, Action<string> connected) => StartOnce(async () =>
+        {
+            var config = new RuntimeConfig { FlipFriendsPlayerCount = QuantumGameContent.MaxPlayers, IsWaitingRoom = true };
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+            if (isDevelopment)
+                await ConnectAsync(config.FlipFriendsPlayerCount, DevelopmentSettings(), room, null, memberId, !isOwner, false);
+            else
+#endif
+            {
+                if (!isOwner) settings.FixedRegion = region;
+                await ConnectReleaseAsync(config.FlipFriendsPlayerCount, settings, steamAppId, room, !isOwner, false);
+            }
+            if (Client.UserId != memberId || Client.CurrentRoom.MaxPlayers != config.FlipFriendsPlayerCount)
+                throw new InvalidOperationException("대기실의 Photon 계정 또는 정원이 로비와 다릅니다.");
+            connected?.Invoke(Client.CurrentRegion.Split('/')[0]);
+            await StartDynamicAsync(config, QuantumWaitingRoom.CreateLayout(), "waiting:1", true);
+        });
 
         internal Task StartEditorTestAsync(RuntimeConfig config, QuantumMapConversion conversion)
             => StartOnce(() => StartDynamicAsync(config, conversion, "editor:" + conversion.ContentHash, false));
@@ -61,7 +108,8 @@ namespace FlipFriends.Network
             }).ToArray();
             assets.AddAsset(dynamicMap, new AssetGuid(1, AssetGuidType.DynamicExplicit));
             conversion.ApplyTo(config, dynamicMap, agreement);
-            if (isOnline) QuantumGameContent.AppendProductAgreement(config, conversion, 1);
+            if (config.IsWaitingRoom) config.EnableGoals = false;
+            else if (isOnline) QuantumGameContent.AppendProductAgreement(config, conversion, 1);
             await StartRunnerAsync(config, isOnline, assets);
         }
 
@@ -139,8 +187,8 @@ namespace FlipFriends.Network
                 lobbyMembers = start.Members;
                 lobbyLocalId = localId;
                 bool isSaved = start.Map.StartsWith("saved:", StringComparison.Ordinal);
-#if UNITY_EDITOR
-                if (isDevelopment)
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+                if (isDevelopment && Debug.isDebugBuild)
                     await ConnectAsync(lobbyMembers.Length, DevelopmentSettings(), start.Room, null, localId, !isOwner, false);
                 else
 #endif
@@ -149,9 +197,9 @@ namespace FlipFriends.Network
                     await ConnectReleaseAsync(lobbyMembers.Length, settings, steamAppId, start.Room, !isOwner, false);
                 }
                 if (!string.Equals(Client.UserId, localId, StringComparison.Ordinal) || Client.CurrentRoom.MaxPlayers != lobbyMembers.Length)
-                    throw new InvalidOperationException("Photon 인증 계정 또는 방 인원이 Steam 로비와 다릅니다.");
+                    throw new InvalidOperationException("Photon 인증 계정 또는 방 인원이 준비 로비와 다릅니다.");
                 if (Client.CurrentRoom.GetPlayer(Client.CurrentRoom.MasterClientId)?.UserId != start.Owner)
-                    throw new InvalidOperationException("Photon 방장이 확정된 Steam 방장과 다릅니다.");
+                    throw new InvalidOperationException("Photon 방장이 확정된 준비 로비의 방장과 다릅니다.");
                 if (isOwner) regionReady(Client.CurrentRegion.Split('/')[0]);
                 if (isSaved)
                 {
@@ -164,6 +212,13 @@ namespace FlipFriends.Network
 
         public const string DevelopmentAppId = "d07ddd19-754f-4cc0-853c-b83c7e52027f";
 
+#if UNITY_EDITOR || UNITY_ASSERTIONS
+        internal static AppSettings DevelopmentSettings() => new AppSettings
+        {
+            AppIdQuantum = DevelopmentAppId, AppVersion = QuantumGameContent.NetworkVersion, FixedRegion = "asia", UseNameServer = true
+        };
+#endif
+
 #if UNITY_EDITOR
         public Task StartSavedMapDevelopmentAsync(RuntimeConfig config, string room, MapEditorPalette palette,
             MapSessionSnapshot source, Action connected = null)
@@ -174,12 +229,7 @@ namespace FlipFriends.Network
                 await StartSharedMapAsync(config, palette, source, conversion, connected, null);
             });
 
-        private static AppSettings DevelopmentSettings() => new AppSettings
-        {
-            AppIdQuantum = DevelopmentAppId, AppVersion = QuantumGameContent.NetworkVersion, FixedRegion = "asia", UseNameServer = true
-        };
-
-        // 플레이어 빌드에서는 이 진입점 자체가 없고 출시 버튼도 이 메서드를 호출하지 않는다.
+        // 준비 로비를 거치지 않는 자동 검사 전용 진입점이다.
         public Task StartDevelopmentAsync(RuntimeConfig config, string room, bool joinOnly)
             => StartOnce(async () =>
             {
@@ -216,7 +266,7 @@ namespace FlipFriends.Network
             PlayerCount = config.FlipFriendsPlayerCount;
             if (PlayerCount < 1 || PlayerCount > QuantumGameContent.MaxPlayers)
                 throw new InvalidOperationException("Quantum 참가 인원 범위를 벗어났습니다.");
-            if (isOnline)
+            if (isOnline && !config.IsWaitingRoom)
             {
                 await QuantumMapAgreement.WaitAsync(Client, config.CustomMapAgreement, PlayerCount, lifetime.Token,
                     closeRoom: assets != null || lobbyMembers != null, expectedUsers: lobbyMembers);
@@ -245,11 +295,13 @@ namespace FlipFriends.Network
             else Runner = await QuantumRunner.StartGameAsync(args);
             lifetime.Token.ThrowIfCancellationRequested();
             int localPlayers = isOnline ? 1 : PlayerCount;
-            playerInput = new QuantumPlayerInput(localPlayers, Math.Min(localPlayers, KeyboardCount));
+            playerInput = !isOnline && LocalSlotDevices != null && LocalSlotDevices.Count == localPlayers
+                ? new QuantumPlayerInput(LocalSlotDevices, config.IsWaitingRoom, LocalGamepads)
+                : new QuantumPlayerInput(localPlayers, Math.Min(localPlayers, KeyboardCount), config.IsWaitingRoom);
             inputSubscription = QuantumCallback.SubscribeManual<CallbackPollInput>(callback =>
             {
                 if (callback.Game != Runner?.Game) return;
-                callback.SetInput(InputSource?.Invoke(callback.Frame, callback.PlayerSlot) ?? (IsInputEnabled ? playerInput.ReadSlot(callback.PlayerSlot) : default),
+                callback.SetInput(InputSource?.Invoke(callback.Frame, callback.PlayerSlot) ?? ReadInput(callback.PlayerSlot),
                     DeterministicInputFlags.Repeatable);
             });
             ActiveInputSubscriptions++;

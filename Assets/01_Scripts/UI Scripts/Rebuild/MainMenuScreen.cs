@@ -1,4 +1,3 @@
-using Mirror;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -8,22 +7,26 @@ using UnityEngine.UI;
 public class MainMenuScreen : UIScreen
 {
     private const string MapEditorSceneName = "MapEditor";
-    private const string MapEditorButtonName = "Map Editor Button";
+    [SerializeField] private GameObject titleLogo;
 
     protected override void Awake()
     {
         base.Awake();
-        CreateMapEditorButton();
+        CreateMenuButtons();
+    }
+
+    protected override void OnShow()
+    {
+        if (titleLogo != null) titleLogo.SetActive(true);
+    }
+
+    protected override void OnHide()
+    {
+        if (titleLogo != null) titleLogo.SetActive(false);
     }
 
     public void OpenMapEditor()
     {
-        if (NetworkServer.active || NetworkClient.active)
-        {
-            Debug.LogWarning("네트워크 세션이 활성화되어 있어 맵 에디터 진입을 차단했습니다. 세션을 종료한 뒤 다시 시도하세요.", this);
-            return;
-        }
-
         if (!Application.CanStreamedLevelBeLoaded(MapEditorSceneName))
         {
             Debug.LogError($"맵 에디터 씬을 불러올 수 없습니다. Build Settings에서 '{MapEditorSceneName}' 씬이 활성화되어 있는지 확인하세요.", this);
@@ -33,76 +36,54 @@ public class MainMenuScreen : UIScreen
         SceneManager.LoadScene(MapEditorSceneName);
     }
 
-    private void CreateMapEditorButton()
+    private void CreateMenuButtons()
     {
-        Button templateButton = GetComponentInChildren<Button>(true);
-        if (templateButton == null || templateButton.transform.parent == null)
+        var controller = GetComponent<ButtonSelectController>();
+        if (controller == null || controller.tagetButtonList.Count < 3 ||
+            controller.tagetButtonList[1] is not Button templateButton)
         {
-            Debug.LogError("맵 에디터 버튼의 템플릿으로 사용할 Main 메뉴 버튼을 찾지 못했습니다.", this);
+            Debug.LogError("Main 메뉴의 버튼 배치와 탐색 목록을 찾지 못했습니다.", this);
             return;
         }
 
+        var navigator = GetComponentInParent<ScreenNavigator>() ?? FindAnyObjectByType<ScreenNavigator>();
+        if (navigator != null)
+            AddMenuButton(controller, templateButton, "Offline Button", "오프라인", 1, navigator.OpenOfflineSetup);
+        else Debug.LogError("오프라인 준비 화면을 열 ScreenNavigator가 없습니다.", this);
+        AddMenuButton(controller, templateButton, "Map Editor Button", "맵 에디터",
+            controller.tagetButtonList.Count - 1, OpenMapEditor);
+    }
+
+    private void AddMenuButton(ButtonSelectController controller, Button templateButton, string buttonName,
+        string label, int insertionIndex, UnityEngine.Events.UnityAction onClick)
+    {
         Transform buttonContainer = templateButton.transform.parent;
-        Transform existingButton = buttonContainer.Find(MapEditorButtonName);
-        Button mapEditorButton = existingButton != null
+        Transform existingButton = buttonContainer.Find(buttonName);
+        Button button = existingButton != null
             ? existingButton.GetComponent<Button>()
             : Instantiate(templateButton, buttonContainer);
 
-        if (mapEditorButton == null)
+        if (button == null)
         {
-            Debug.LogError("맵 에디터 진입 버튼에 Button 컴포넌트가 없습니다.", this);
+            Debug.LogError($"Main 메뉴의 '{buttonName}'에 Button 컴포넌트가 없습니다.", this);
             return;
         }
 
-        mapEditorButton.name = MapEditorButtonName;
-        RemoveNavigationComponents(mapEditorButton.gameObject);
-        mapEditorButton.onClick.RemoveAllListeners();
-        mapEditorButton.onClick.AddListener(OpenMapEditor);
-        SetButtonLabel(mapEditorButton);
-        RegisterNavigation(mapEditorButton);
-    }
-
-    private void RemoveNavigationComponents(GameObject buttonObject)
-    {
-        ScreenNavigationButton[] navigationComponents = buttonObject.GetComponents<ScreenNavigationButton>();
-        foreach (ScreenNavigationButton navigationComponent in navigationComponents)
+        button.name = buttonName;
+        if (button.TryGetComponent<ScreenNavigationButton>(out var navigation)) Destroy(navigation);
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(onClick);
+        if (button.GetComponentInChildren<TMP_Text>(true) is TMP_Text buttonLabel)
         {
-            Destroy(navigationComponent);
+            if (!buttonLabel.TryGetComponent<LocalizedLabel>(out var localized))
+                localized = buttonLabel.gameObject.AddComponent<LocalizedLabel>();
+            localized.SetKey(label);
         }
-    }
-
-    private void SetButtonLabel(Button button)
-    {
-        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
-        if (label == null)
-        {
-            Debug.LogError("맵 에디터 진입 버튼의 TMP 텍스트를 찾지 못했습니다.", button);
-            return;
-        }
-
-        label.text = "MAP EDITOR";
-    }
-
-    private void RegisterNavigation(Button button)
-    {
-        ButtonSelectController controller = GetComponent<ButtonSelectController>();
-        if (controller == null)
-        {
-            Debug.LogWarning("Main 메뉴의 ButtonSelectController를 찾지 못해 맵 에디터 버튼의 탐색 순서를 등록하지 못했습니다.", this);
-            return;
-        }
-
         controller.tagetButtonList.Remove(button);
-        int insertionIndex = Mathf.Max(0, controller.tagetButtonList.Count - 1);
-        if (controller.tagetButtonList.Count > 0)
-        {
-            Selectable exitButton = controller.tagetButtonList[insertionIndex];
-            // 화면 배치도 선택 목록과 같이 종료 버튼 바로 앞에 둔다.
-            int siblingIndex = exitButton.transform.GetSiblingIndex();
-            if (button.transform.GetSiblingIndex() < siblingIndex)
-                siblingIndex--;
-            button.transform.SetSiblingIndex(siblingIndex);
-        }
+        insertionIndex = Mathf.Min(insertionIndex, controller.tagetButtonList.Count - 1);
+        int siblingIndex = controller.tagetButtonList[insertionIndex].transform.GetSiblingIndex();
+        if (button.transform.GetSiblingIndex() < siblingIndex) siblingIndex--;
+        button.transform.SetSiblingIndex(siblingIndex);
         controller.InsertSelectable(insertionIndex, button);
     }
 }

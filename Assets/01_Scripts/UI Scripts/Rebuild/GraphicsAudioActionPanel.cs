@@ -1,20 +1,23 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.UI;
 
-// Graphics and Audio Window의 APPLY/RESET 버튼과 적용 상태 문구를 담당한다
+// GraphicsAndAudioScreen의 적용/기본값 초기화 버튼과 4개 언어 상태 안내를 담당한다
 [DisallowMultipleComponent]
-public class GraphicsAudioActionPanel : MonoBehaviour
+public sealed class GraphicsAudioActionPanel : MonoBehaviour
 {
     [SerializeField] private SettingManager settingManager;
     [SerializeField] private Button applyButton;
     [SerializeField] private Button resetButton;
     [SerializeField] private TMP_Text statusText;
 
-    private const string PendingMessage = "UNSAVED CHANGES";
-    private const string AppliedMessage = "APPLIED";
-    private const string NoChangesMessage = "NO CHANGES";
-    private const string DefaultsRestoredMessage = "DEFAULTS RESTORED";
+    private const string PendingKey = "settings.status.pending";
+    private const string AppliedKey = "settings.status.applied";
+    private const string NoChangesKey = "settings.status.no-changes";
+    private const string ResetDoneKey = "settings.status.reset-done";
+
+    private string currentStatusKey = string.Empty;
 
     private void Awake()
     {
@@ -36,6 +39,8 @@ public class GraphicsAudioActionPanel : MonoBehaviour
 
     private void OnEnable()
     {
+        GameLanguage.Changed += HandleLanguageChanged;
+
         if (settingManager != null)
         {
             settingManager.DisplayStateChanged += HandleDisplayStateChanged;
@@ -46,6 +51,8 @@ public class GraphicsAudioActionPanel : MonoBehaviour
 
     private void OnDisable()
     {
+        GameLanguage.Changed -= HandleLanguageChanged;
+
         if (settingManager != null)
         {
             settingManager.DisplayStateChanged -= HandleDisplayStateChanged;
@@ -74,7 +81,7 @@ public class GraphicsAudioActionPanel : MonoBehaviour
         }
 
         bool applied = settingManager.ApplyPendingSettings();
-        SetStatusMessage(applied ? AppliedMessage : NoChangesMessage);
+        SetStatusKey(applied ? AppliedKey : NoChangesKey);
     }
 
     private void HandleResetClicked()
@@ -86,7 +93,7 @@ public class GraphicsAudioActionPanel : MonoBehaviour
         }
 
         settingManager.ResetGraphicsAndAudioSettings();
-        SetStatusMessage(DefaultsRestoredMessage);
+        SetStatusKey(ResetDoneKey);
     }
 
     private void HandleDisplayStateChanged()
@@ -98,27 +105,53 @@ public class GraphicsAudioActionPanel : MonoBehaviour
 
         if (settingManager.HasPendingDisplayChanges)
         {
-            SetStatusMessage(PendingMessage);
+            SetStatusKey(PendingKey);
         }
-        else if (statusText != null && statusText.text == PendingMessage)
+        else if (currentStatusKey == PendingKey)
         {
-            SetStatusMessage(string.Empty);
+            SetStatusKey(string.Empty);
         }
+    }
+
+    private void HandleLanguageChanged(Locale locale)
+    {
+        ApplyStatusText();
     }
 
     private void RefreshPendingStatus()
     {
         bool hasPending = settingManager != null && settingManager.HasPendingDisplayChanges;
-        SetStatusMessage(hasPending ? PendingMessage : string.Empty);
+        SetStatusKey(hasPending ? PendingKey : string.Empty);
     }
 
-    private void SetStatusMessage(string message)
+    private void SetStatusKey(string key)
+    {
+        currentStatusKey = key ?? string.Empty;
+        ApplyStatusText();
+    }
+
+    private void ApplyStatusText()
     {
         if (statusText == null)
         {
             return;
         }
 
-        statusText.text = message;
+        if (string.IsNullOrEmpty(currentStatusKey))
+        {
+            statusText.text = string.Empty;
+            return;
+        }
+
+        string fallback = currentStatusKey switch
+        {
+            PendingKey => "변경된 표시 설정이 있습니다. 적용 또는 뒤로 이동 시 반영됩니다.",
+            AppliedKey => "표시 설정을 적용했습니다.",
+            NoChangesKey => "변경된 표시 설정이 없습니다.",
+            ResetDoneKey => "그래픽/사운드 설정을 기본값으로 되돌렸습니다.",
+            _ => string.Empty
+        };
+
+        statusText.text = GameLanguage.Lookup(currentStatusKey, fallback);
     }
 }

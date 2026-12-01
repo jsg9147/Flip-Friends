@@ -86,7 +86,7 @@ public static class QuantumOfficialStageChecks
     private static void CheckContent()
     {
         var stage = Stage(); var config = Config(); var conversion = stage.ValidateAndApply(new RuntimeConfig());
-        Require(config.CustomMapAgreement.StartsWith(stage.Agreement + ":제품15:") && stage.Agreement.StartsWith("공식1:"), "공식1/제품15 합의");
+        Require(config.CustomMapAgreement.StartsWith(stage.Agreement + ":제품16:") && stage.Agreement.StartsWith("공식1:"), "공식1/제품16 합의");
         Require(conversion.TerrainContours.Length == 4 && conversion.Devices.Count == 3 && conversion.Devices.Single(d => d.Kind == 1).ContactCenters.Length == 2, "시험 프리팹 윤곽4·장치3·Reset 조각2");
         Require(config.CustomMapSpawns.All(s => s.X > 50) && config.FallMinX > 50, "MapData 배치 범위 밖 공식 배치·렌더러 경계");
         Require(QuantumOfficialStageCatalog.LoadStages().Contains(stage), "공식 목록 등록");
@@ -119,7 +119,7 @@ public static class QuantumOfficialStageChecks
         finally { UnityEngine.Object.DestroyImmediate(slope); }
 
         RejectPrefab(root => root.transform.Find("도착").gameObject.AddComponent<BoxCollider2D>(), "미지원 Collider/컴포넌트");
-        RejectPrefab(root => root.transform.Find("상자").gameObject.AddComponent<RespawnHandler>(), "Mirror 원본 장치 스크립트");
+        RejectPrefab(root => root.transform.Find("상자").gameObject.AddComponent<AudioSource>(), "작성 컴포넌트 외 런타임 컴포넌트");
         RejectPrefab(root => root.transform.Find("도착").gameObject.SetActive(false), "비활성 작성 컴포넌트");
         RejectPrefab(root => root.transform.Find("도착").rotation = Quaternion.Euler(0, 0, 90), "회전한 도착");
         RejectPrefab(root => UnityEngine.Object.Instantiate(root.transform.Find("Grid/Ground").gameObject, root.transform.Find("Grid")), "Ground Tilemap 2개");
@@ -181,8 +181,8 @@ public static class QuantumOfficialStageChecks
         var flow = QuantumGameFlow.Instance;
         int index = flow.OfficialMapIndex(flow.OfficialStages.ToList().IndexOf(Stage()));
         SelectTest();
-        Require(flow.SelectedMap == index && flow.SelectedContent == (IQuantumMapContent)Stage(), "Main 공식 스테이지 버튼 선택");
-        Click("오프라인 시작");
+        Require(flow.SelectedMap == index && flow.SelectedContent == (IQuantumMapContent)Stage(), "Main 공식 시험 맵 준비");
+        Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, 10000);
         var session = flow.Session; bool carried = false;
         session.InputSource = (tick, slot) => InputFor(session.Runner?.Game.Frames.Verified, tick, slot);
@@ -192,16 +192,22 @@ public static class QuantumOfficialStageChecks
             var query = c.Frame.Filter<FlipFriendsPlayer>(); while (query.Next(out _, out var p)) carried |= p.SectionCount > 0 && p.Held.IsValid;
         })) await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", MainTimeoutMs);
         Require(carried && !QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "Main 공식 운반Reset·전원도착·정리");
-        SelectTest(); Click("오프라인 시작"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-        Click("플레이 종료"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+        SelectTest(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
+        Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
         Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "재진입/메뉴종료 정리");
         void SelectTest()
         {
-            Click("Start Button");
-            for (int i = 0; i < flow.OfficialStages.Count; i++)
-            { Click("공식 스테이지 선택"); if (flow.SelectedMap == index) return; }
-            Require(false, "시험 공식 목록 순환 선택");
+            if (UnityEngine.Object.FindAnyObjectByType<ScreenNavigator>().CurrentScreen is MainMenuScreen) Click("Offline Button");
+            SelectTestStage(flow, Stage());
         }
+    }
+
+    internal static void SelectTestStage(QuantumGameFlow flow, QuantumOfficialStageAsset stage)
+    {
+        int index = flow.OfficialStages.ToList().IndexOf(stage);
+        Require(index >= 0, "공식 시험 맵이 카탈로그에 등록됨");
+        flow.SelectMap(flow.OfficialMapIndex(index));
+        Require(flow.SelectedContent == (IQuantumMapContent)stage, "공식 시험 맵 선택");
     }
 
     public static async void RunCloud()

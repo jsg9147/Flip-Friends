@@ -1,25 +1,57 @@
 using System;
+using System.Collections.Generic;
 using Photon.Deterministic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace FlipFriends.Network
 {
+    public enum LocalInputDeviceKind
+    {
+        Keyboard1 = 0,
+        Keyboard2 = 1,
+        Gamepad1 = 2,
+        Gamepad2 = 3,
+        Gamepad3 = 4,
+        Gamepad4 = 5
+    }
+
     public sealed class QuantumPlayerInput : IDisposable
     {
         private readonly InputActionAsset[] actions;
         private readonly Gamepad[] pads;
-        private readonly int keyboardCount;
+        private readonly LocalInputDeviceKind[] slotKinds;
+        private readonly IReadOnlyList<Gamepad> assignedGamepads;
+        private readonly bool isSharedDeviceSlot;
         private Keyboard keyboard;
         private readonly string savedBindings;
+        private readonly (string Up, string Down, string Interact, string Jump)[] playHints;
+        private (string Up, string Down, string Interact, string Jump) sharedGamepadHints;
+        private bool isSharedGamepadActive;
         private bool isDisposed;
         public static int ActiveDeviceSubscriptions { get; private set; }
 
-        public QuantumPlayerInput(int slots, int keyboardCount)
+        public QuantumPlayerInput(int slots, int keyboardCount, bool isSharedDeviceSlot = false)
+            : this(BuildDefaultSlots(slots, keyboardCount), isSharedDeviceSlot)
         {
-            this.keyboardCount = keyboardCount;
-            actions = new InputActionAsset[slots];
-            pads = new Gamepad[slots];
+        }
+
+        public QuantumPlayerInput(IReadOnlyList<LocalInputDeviceKind> assignments, bool isSharedDeviceSlot = false)
+            : this(assignments, isSharedDeviceSlot, null)
+        {
+        }
+
+        internal QuantumPlayerInput(IReadOnlyList<LocalInputDeviceKind> assignments, bool isSharedDeviceSlot,
+            IReadOnlyList<Gamepad> assignedGamepads)
+        {
+            if (assignments == null) throw new ArgumentNullException(nameof(assignments));
+            slotKinds = new LocalInputDeviceKind[assignments.Count];
+            playHints = new (string, string, string, string)[assignments.Count];
+            for (int i = 0; i < assignments.Count; i++) slotKinds[i] = assignments[i];
+            this.isSharedDeviceSlot = isSharedDeviceSlot;
+            this.assignedGamepads = assignedGamepads;
+            actions = new InputActionAsset[slotKinds.Length];
+            pads = new Gamepad[slotKinds.Length];
             savedBindings = PlayerPrefs.GetString("bindings", string.Empty);
             try { AssignDevices(); }
             catch
@@ -31,6 +63,27 @@ namespace FlipFriends.Network
             ActiveDeviceSubscriptions++;
         }
 
+        private static LocalInputDeviceKind[] BuildDefaultSlots(int slots, int keyboardCount)
+        {
+            var result = new LocalInputDeviceKind[Math.Max(0, slots)];
+            int padIndex = 0;
+            for (int i = 0; i < result.Length; i++)
+            {
+                if (i < keyboardCount && i == 0) result[i] = LocalInputDeviceKind.Keyboard1;
+                else if (i < keyboardCount && i == 1) result[i] = LocalInputDeviceKind.Keyboard2;
+                else result[i] = LocalInputDeviceKind.Gamepad1 + Math.Min(padIndex++, 3);
+            }
+            return result;
+        }
+
+        public static bool IsKeyboardKind(LocalInputDeviceKind kind) =>
+            kind == LocalInputDeviceKind.Keyboard1 || kind == LocalInputDeviceKind.Keyboard2;
+
+        public static int GamepadSlotIndex(LocalInputDeviceKind kind) =>
+            IsKeyboardKind(kind) ? -1 : (int)kind - (int)LocalInputDeviceKind.Gamepad1;
+
+        internal static bool IsConnected(Gamepad pad) => pad is { added: true, enabled: true };
+
         private void OnDeviceChange(InputDevice device, InputDeviceChange change)
         {
             if (device is Gamepad || device is Keyboard) AssignDevices();
@@ -38,29 +91,79 @@ namespace FlipFriends.Network
 
         private void AssignDevices()
         {
-            if (keyboardCount > 0 && (keyboard != Keyboard.current || actions[0] == null))
+            if (slotKinds.Length == 0) return;
+            if (isSharedDeviceSlot)
             {
-                keyboard = Keyboard.current;
-                SetDevice(0, keyboard);
+                var nextKeyboard = Keyboard.current;
+                var nextPad = Gamepad.current;
+                if (nextKeyboard == keyboard && nextPad == pads[0] && actions[0] != null) return;
+                keyboard = nextKeyboard;
+                pads[0] = nextPad;
+                if (keyboard != null && nextPad != null) SetDevices(0, keyboard, nextPad);
+                else SetDevices(0, (InputDevice)keyboard ?? nextPad);
+                return;
             }
-            for (int slot = keyboardCount; slot < pads.Length; slot++)
+
+            var currentKeyboard = Keyboard.current;
+            bool keyboardChanged = keyboard != currentKeyboard;
+            keyboard = currentKeyboard;
+
+            for (int slot = 0; slot < slotKinds.Length; slot++)
             {
+                if (slotKinds[slot] == LocalInputDeviceKind.Keyboard1)
+                {
+                    if (keyboardChanged || actions[slot] == null) SetDevices(slot, keyboard);
+                }
+                else if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2)
+                {
+                    // 2P 키보드는 고정 보조 키맵(방향키/RCtrl/Enter 등)으로 직접 읽는다.
+                    Release(slot);
+                }
+            }
+
+            for (int slot = 0; slot < slotKinds.Length; slot++)
+            {
+                int preferredIndex = GamepadSlotIndex(slotKinds[slot]);
+                if (preferredIndex < 0) continue;
+                if (assignedGamepads != null)
+                {
+                    var assigned = preferredIndex < assignedGamepads.Count ? assignedGamepads[preferredIndex] : null;
+                    var connected = IsConnected(assigned) ? assigned : null;
+                    if (pads[slot] != connected || connected != null && actions[slot] == null)
+                    {
+                        pads[slot] = connected;
+                        SetDevices(slot, connected);
+                    }
+                    continue;
+                }
                 if (pads[slot] != null && pads[slot].added) continue;
                 pads[slot] = null;
-                foreach (var pad in Gamepad.all)
+
+                Gamepad chosen = null;
+                if (preferredIndex < Gamepad.all.Count)
                 {
-                    if (!pad.added || Array.IndexOf(pads, pad) >= 0) continue;
-                    pads[slot] = pad;
-                    break;
+                    var candidate = Gamepad.all[preferredIndex];
+                    if (candidate.added && Array.IndexOf(pads, candidate) < 0) chosen = candidate;
                 }
-                SetDevice(slot, pads[slot]);
+                if (chosen == null)
+                {
+                    foreach (var pad in Gamepad.all)
+                    {
+                        if (!pad.added || Array.IndexOf(pads, pad) >= 0) continue;
+                        chosen = pad;
+                        break;
+                    }
+                }
+                pads[slot] = chosen;
+                SetDevices(slot, pads[slot]);
             }
         }
 
-        private void SetDevice(int slot, InputDevice device)
+        private void SetDevices(int slot, params InputDevice[] devices)
         {
             Release(slot);
-            if (device == null || InputSystem.actions == null) return;
+            playHints[slot] = default;
+            if (devices[0] == null || InputSystem.actions == null) return;
             var asset = UnityEngine.Object.Instantiate(InputSystem.actions);
             actions[slot] = asset;
             asset.Disable();
@@ -70,7 +173,7 @@ namespace FlipFriends.Network
                 catch (Exception error) { Debug.LogWarning("[Quantum] 키 설정을 읽지 못했습니다. " + error.Message); }
             }
             var map = asset.FindActionMap("Player", true);
-            if (device is Keyboard)
+            if (devices[0] is Keyboard)
             {
                 var move = map.FindAction("Move", true);
                 string[] defaultKeys = { "w", "s", "a", "d" };
@@ -78,18 +181,59 @@ namespace FlipFriends.Network
                     if (move.bindings[i + 1].overridePath == null)
                         move.ApplyBindingOverride(i + 1, "<Keyboard>/" + defaultKeys[i]);
             }
-            asset.devices = new[] { device };
+            asset.devices = devices;
             map.Enable();
+            var pad = devices[0] as Gamepad;
+            playHints[slot] = BuildPlayHints(map, pad);
+            if (isSharedDeviceSlot && devices.Length > 1)
+            {
+                sharedGamepadHints = BuildPlayHints(map, pads[slot]);
+                map.actionTriggered += TrackHintDevice;
+            }
+        }
+
+        private void TrackHintDevice(InputAction.CallbackContext context)
+        {
+            if (context.performed)
+                isSharedGamepadActive = context.control.device is Gamepad;
+        }
+
+        private static (string Up, string Down, string Interact, string Jump) BuildPlayHints(InputActionMap map, Gamepad pad)
+        {
+            string layout = pad == null ? "Keyboard" : "Gamepad";
+            var movement = map.FindAction("Move");
+            return (
+                InputManager.BindingLabel(movement, layout, "up", "위", pad),
+                InputManager.BindingLabel(movement, layout, "down", "아래", pad),
+                InputManager.BindingLabel(map.FindAction("Interact"), layout, null, "들기", pad),
+                InputManager.BindingLabel(map.FindAction("Jump"), layout, null, "점프", pad));
+        }
+
+        internal (string Up, string Down, string Interact, string Jump) GetPlayHints(int slot)
+        {
+            if (slot < 0 || slot >= slotKinds.Length) return ("위", "아래", "들기", "점프");
+            if (isSharedDeviceSlot && isSharedGamepadActive && sharedGamepadHints.Up != null)
+                return sharedGamepadHints;
+            if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2) return Player2KeyboardBindings.GetPlayHints();
+            if (playHints[slot].Up != null) return playHints[slot];
+            return slotKinds[slot] == LocalInputDeviceKind.Keyboard1
+                ? ("W", "S", "E", "Space")
+                : ("위", "아래", "들기", "점프");
         }
 
         public Quantum.Input ReadSlot(int slot)
         {
             if (slot < 0 || slot >= actions.Length) return default;
+            var kind = slotKinds[slot];
+            if (!isSharedDeviceSlot && kind == LocalInputDeviceKind.Keyboard2)
+                return ReadKeyboard(keyboard, 1);
             var asset = actions[slot];
-            if (asset == null) return slot < keyboardCount ? ReadKeyboard(keyboard, slot) : default;
+            if (asset == null)
+                return kind == LocalInputDeviceKind.Keyboard1 ? ReadKeyboard(keyboard, 0) : default;
             var map = asset.FindActionMap("Player", true);
             var move = map.FindAction("Move", true).ReadValue<Vector2>();
-            if (slot < keyboardCount) move = new Vector2(Math.Sign(move.x), Math.Sign(move.y));
+            if (IsKeyboardKind(kind) && (!isSharedDeviceSlot || map.FindAction("Move").activeControl?.device is Keyboard))
+                move = new Vector2(Math.Sign(move.x), Math.Sign(move.y));
             return new Quantum.Input
             {
                 Horizontal = FP.FromFloat_UNSAFE(move.x),
@@ -104,6 +248,12 @@ namespace FlipFriends.Network
         private void Release(int slot)
         {
             if (actions[slot] == null) return;
+            if (isSharedDeviceSlot)
+            {
+                actions[slot].FindActionMap("Player", true).actionTriggered -= TrackHintDevice;
+                sharedGamepadHints = default;
+                isSharedGamepadActive = false;
+            }
             actions[slot].Disable();
             UnityEngine.Object.Destroy(actions[slot]);
             actions[slot] = null;
@@ -123,17 +273,29 @@ namespace FlipFriends.Network
         private static Quantum.Input ReadKeyboard(Keyboard keyboard, int localSlot)
         {
             if (keyboard == null || !keyboard.added || localSlot < 0 || localSlot > 1) return default;
-            bool isSecond = localSlot == 1;
+            if (localSlot == 1)
+            {
+                return new Quantum.Input
+                {
+                    Horizontal = (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveRight) ? 1 : 0) -
+                        (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveLeft) ? 1 : 0),
+                    Vertical = (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveUp) ? 1 : 0) -
+                        (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveDown) ? 1 : 0),
+                    Jump = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Jump),
+                    Run = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Sprint),
+                    Interact = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Interact),
+                    Reset = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Reset)
+                };
+            }
+
             return new Quantum.Input
             {
-                Horizontal = ((isSecond ? keyboard.rightArrowKey.isPressed : keyboard.dKey.isPressed) ? 1 : 0) -
-                    ((isSecond ? keyboard.leftArrowKey.isPressed : keyboard.aKey.isPressed) ? 1 : 0),
-                Vertical = ((isSecond ? keyboard.upArrowKey.isPressed : keyboard.wKey.isPressed) ? 1 : 0) -
-                    ((isSecond ? keyboard.downArrowKey.isPressed : keyboard.sKey.isPressed) ? 1 : 0),
-                Jump = isSecond ? keyboard.rightCtrlKey.isPressed : keyboard.spaceKey.isPressed,
-                Run = isSecond ? keyboard.rightShiftKey.isPressed : keyboard.leftShiftKey.isPressed,
-                Interact = isSecond ? keyboard.enterKey.isPressed : keyboard.eKey.isPressed,
-                Reset = isSecond ? keyboard.backspaceKey.isPressed : keyboard.rKey.isPressed
+                Horizontal = (keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0),
+                Vertical = (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0),
+                Jump = keyboard.spaceKey.isPressed,
+                Run = keyboard.leftShiftKey.isPressed,
+                Interact = keyboard.eKey.isPressed,
+                Reset = keyboard.rKey.isPressed
             };
         }
 

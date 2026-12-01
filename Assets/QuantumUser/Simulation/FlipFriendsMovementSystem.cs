@@ -2,7 +2,8 @@ namespace Quantum
 {
     using Photon.Deterministic;
 
-    public unsafe class FlipFriendsMovementSystem : SystemMainThreadFilter<FlipFriendsMovementSystem.Filter>, ISignalOnPlayerAdded
+    public unsafe class FlipFriendsMovementSystem : SystemMainThreadFilter<FlipFriendsMovementSystem.Filter>,
+        ISignalOnPlayerAdded, ISignalOnPlayerRemoved, ISignalOnPlayerDisconnected, ISignalOnPlayerConnected
     {
         private static readonly FP HalfWidth = FP.FromString("0.4");
         private static readonly FP HalfHeight = FP.FromString("0.5");
@@ -27,7 +28,11 @@ namespace Quantum
 
         public void OnPlayerAdded(Frame frame, PlayerRef player, bool firstTime)
         {
-            if (!firstTime) return;
+            if (frame.RuntimeConfig.IsWaitingRoom)
+            {
+                if (FindWaitingPlayer(frame, player).IsValid) return;
+            }
+            else if (!firstTime) return;
             var spawns = frame.RuntimeConfig.CustomMapSpawns;
             int slot = player;
             bool hasPosition = true;
@@ -40,6 +45,41 @@ namespace Quantum
             var entity = frame.Create();
             frame.Add(entity, new Transform2D { Position = position });
             frame.Add(entity, new FlipFriendsPlayer { Player = player, HomePosition = position, RespawnPosition = hasPosition ? default : position, RespawnPending = !hasPosition });
+        }
+
+        public void OnPlayerConnected(Frame frame, PlayerRef player)
+        {
+            if (frame.RuntimeConfig.IsWaitingRoom && frame.GetPlayerData(player) != null)
+                OnPlayerAdded(frame, player, false);
+        }
+
+        public void OnPlayerRemoved(Frame frame, PlayerRef player) => RemoveWaitingPlayer(frame, player);
+        public void OnPlayerDisconnected(Frame frame, PlayerRef player) => RemoveWaitingPlayer(frame, player);
+
+        private static EntityRef FindWaitingPlayer(Frame frame, PlayerRef player)
+        {
+            var players = frame.Filter<FlipFriendsPlayer>();
+            while (players.Next(out var entity, out var state))
+                if (state.Player == player) return entity;
+            return default;
+        }
+
+        private static void RemoveWaitingPlayer(Frame frame, PlayerRef player)
+        {
+            if (!frame.RuntimeConfig.IsWaitingRoom) return;
+            var entity = FindWaitingPlayer(frame, player);
+            if (!entity.IsValid) return;
+            var state = frame.Get<FlipFriendsPlayer>(entity);
+            if (frame.Unsafe.TryGetPointer<FlipFriendsPlayer>(state.Carrier, out var carrier)) carrier->Held = default;
+            if (frame.Unsafe.TryGetPointer<FlipFriendsPlayer>(state.Held, out var held))
+            {
+                held->Carrier = default;
+                held->Velocity = default;
+                held->VelocityXSmoothing = 0;
+                held->IsGrounded = false;
+                held->StompTarget = default;
+            }
+            frame.Destroy(entity);
         }
 
         private static bool TryFindExtraSpawn(Frame frame, FPVector2[] authored, ref FPVector2 position)
@@ -80,26 +120,29 @@ namespace Quantum
 
         public static bool TryFinish(Frame frame, ref Transform2D transform, ref FlipFriendsPlayer state, Input input)
         {
-            if (state.IsFinished || state.Carrier.IsValid || FlipFriendsRespawnSystem.IsBlocked(frame, state)) return false;
-            if (frame.RuntimeConfig.EnableGoals && input.Vertical > 0)
+            if (input.Vertical <= 0 || !CanReachGoal(frame, transform, state)) return false;
+            state.IsFinished = true;
+            state.FinishedFrame = frame.Number;
+            state.Velocity = default;
+            state.VelocityXSmoothing = 0;
+            state.ConveyorVelocityX = 0;
+            state.ConveyorContact = 0;
+            state.IsClimbed = false;
+            state.StompTarget = default;
+            state.ShrinkTicks = state.JumpBlockTicks = state.ClimbBlockTicks = state.UncontrollableTicks = state.InvincibleTicks = 0;
+            return true;
+        }
+
+        public static bool CanReachGoal(Frame frame, Transform2D transform, FlipFriendsPlayer state)
+        {
+            if (!frame.RuntimeConfig.EnableGoals || state.IsFinished || state.Carrier.IsValid ||
+                FlipFriendsRespawnSystem.IsBlocked(frame, state)) return false;
+            var centers = frame.RuntimeConfig.GoalCenters;
+            var sizes = frame.RuntimeConfig.GoalSizes;
+            for (int i = 0; i < centers.Length; i++)
             {
-                var centers = frame.RuntimeConfig.GoalCenters;
-                var sizes = frame.RuntimeConfig.GoalSizes;
-                for (int i = 0; i < centers.Length; i++)
-                {
-                    if (FPMath.Abs(transform.Position.X - centers[i].X) >= sizes[i].X / 2 + HalfWidth ||
-                        FPMath.Abs(transform.Position.Y - centers[i].Y) >= sizes[i].Y / 2 + HalfHeight) continue;
-                    state.IsFinished = true;
-                    state.FinishedFrame = frame.Number;
-                    state.Velocity = default;
-                    state.VelocityXSmoothing = 0;
-                    state.ConveyorVelocityX = 0;
-                    state.ConveyorContact = 0;
-                    state.IsClimbed = false;
-                    state.StompTarget = default;
-                    state.ShrinkTicks = state.JumpBlockTicks = state.ClimbBlockTicks = state.UncontrollableTicks = state.InvincibleTicks = 0;
-                    return true;
-                }
+                if (FPMath.Abs(transform.Position.X - centers[i].X) < sizes[i].X / 2 + HalfWidth &&
+                    FPMath.Abs(transform.Position.Y - centers[i].Y) < sizes[i].Y / 2 + HalfHeight) return true;
             }
             return false;
         }
@@ -322,6 +365,8 @@ namespace Quantum
                     allowed = FPMath.Min(allowed, FPMath.Max(0, (hit.Value.Point - origin).Magnitude - Skin));
             }
             var terrain = FlipFriendsTerrain.Limit(frame.RuntimeConfig.TerrainContours, center, half, allowed * sign, isHorizontal);
+            // 이동 발판 자신의 경로 검사(ignoredMotion>=0)는 원본처럼 Through에 막히지 않는다. 플레이어·상자만 올라선다.
+            if (!isHorizontal && ignoredMotion < 0) terrain = FlipFriendsTerrain.LimitOneWay(frame.RuntimeConfig.OneWays, center, half, terrain);
             return FlipFriendsMotionSystem.Limit(frame, center, half, terrain, isHorizontal, ignoredMotion);
         }
 

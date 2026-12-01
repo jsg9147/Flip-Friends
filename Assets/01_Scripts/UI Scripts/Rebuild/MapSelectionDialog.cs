@@ -1,0 +1,429 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FlipFriends.Network;
+using Quantum;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Navigation = UnityEngine.UI.Navigation;
+
+[DisallowMultipleComponent]
+public sealed class MapSelectionDialog : MonoBehaviour
+{
+    private const float RowHeight = 72f;
+    private static readonly Color32 InkColor = new(7, 53, 56, 255);
+    private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
+    private static readonly Color32 WarningColor = new(166, 43, 51, 255);
+    private static readonly Color32 TerrainColor = new(130, 211, 166, 255);
+    private static readonly Color32 TerrainBackgroundColor = new(21, 31, 43, 255);
+    private static readonly Color32 BadgeBackgroundColor = new(7, 53, 56, 255);
+    private static readonly Color32 BadgeTextColor = new(183, 239, 53, 255);
+
+    [SerializeField] private PixelButton officialTab;
+    [SerializeField] private PixelButton savedTab;
+    [SerializeField] private PixelButton rowPrefab;
+    [SerializeField] private PixelButton confirmButton;
+    [SerializeField] private PixelButton cancelButton;
+    [SerializeField] private ScrollRect mapList;
+    [SerializeField] private TMP_Text detailTitle;
+    [SerializeField] private TMP_Text detailInfo;
+    [SerializeField] private TMP_Text notice;
+    [SerializeField] private RawImage terrainPreview;
+    [Header("시안 확장 요소 (선택 연결)")]
+    [SerializeField] private TMP_Text contextBadge;
+    [SerializeField] private TMP_Text previousSelectionHint;
+    [SerializeField] private TMP_Text previewPlaceholder;
+    [SerializeField] private GameObject emptyStateRoot;
+    [SerializeField] private TMP_Text emptyStateTitle;
+    [SerializeField] private TMP_Text emptyStateBody;
+    [SerializeField] private PixelButton emptyActionButton;
+
+    private sealed class Choice
+    {
+        public string Name { get; }
+        public int OfficialIndex { get; }
+        public SavedMapListEntry Saved { get; }
+
+        public Choice(string name, int officialIndex, SavedMapListEntry saved)
+        {
+            Name = name;
+            OfficialIndex = officialIndex;
+            Saved = saved;
+        }
+    }
+
+    private readonly List<(PixelButton Button, Choice Choice, TMP_Text Badge)> rows = new();
+    private QuantumGameFlow flow;
+    private QuantumLobby lobbyAtOpen;
+    private Action<bool> close;
+    private Choice draft;
+    private bool isShowingSaved;
+    private Texture2D previewTexture;
+    private int officialCount;
+    private int savedCount;
+
+    internal bool CanRemainOpen => flow != null && flow.Lobby == lobbyAtOpen && flow.CanChooseMap;
+
+    private void Awake()
+    {
+        officialTab.Button.onClick.AddListener(() => ShowTab(false));
+        savedTab.Button.onClick.AddListener(() => ShowTab(true));
+        confirmButton.Button.onClick.AddListener(Confirm);
+        cancelButton.Button.onClick.AddListener(() => close?.Invoke(true));
+        if (emptyActionButton != null)
+            emptyActionButton.Button.onClick.AddListener(() => ShowTab(true));
+
+        previewTexture = new Texture2D(QuantumLobbyPreview.Width, QuantumLobbyPreview.Height, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        terrainPreview.texture = previewTexture;
+    }
+
+    internal void Show(QuantumGameFlow gameFlow, Action<bool> onClose)
+    {
+        flow = gameFlow;
+        lobbyAtOpen = flow.Lobby;
+        close = onClose;
+        gameObject.SetActive(true);
+        GameLanguage.Changed += OnLanguageChanged;
+        UpdateHeaderContext();
+        ShowTab(flow.SelectedSavedFileName != null || !flow.OfficialStages.Any(QuantumGameFlow.IsPlayerStage));
+    }
+
+    private void OnDisable() => GameLanguage.Changed -= OnLanguageChanged;
+
+    internal void Hide()
+    {
+        gameObject.SetActive(false);
+        ClearRows();
+        flow = null;
+        lobbyAtOpen = null;
+        close = null;
+        draft = null;
+    }
+
+    private void UpdateHeaderContext()
+    {
+        if (contextBadge != null)
+            contextBadge.text = lobbyAtOpen != null ? GameLanguage.Source("온라인 방장") : GameLanguage.Source("오프라인 준비");
+
+        if (previousSelectionHint != null)
+        {
+            string applied = GetAppliedMapName();
+            previousSelectionHint.text = string.IsNullOrEmpty(applied)
+                ? string.Empty
+                : GameLanguage.Source("취소 시 이전 선택 유지: {0}", applied);
+        }
+    }
+
+    private string GetAppliedMapName()
+    {
+        if (flow == null) return null;
+        if (lobbyAtOpen != null) return flow.LocalizedLobbyMapName;
+        return flow.HasSelectedPlayableMap ? flow.LocalizedSelectedMapName : null;
+    }
+
+    private string ChoiceName(Choice choice) => choice != null && choice.OfficialIndex >= 0
+        ? flow.LocalizedStageName(flow.OfficialStages[choice.OfficialIndex]) : choice?.Name;
+
+    private void OnLanguageChanged(UnityEngine.Localization.Locale locale)
+    {
+        UpdateHeaderContext();
+        officialTab.Text = GameLanguage.Source("공식 맵 ({0})", officialCount);
+        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
+        foreach (var row in rows)
+        {
+            row.Button.Text = ChoiceName(row.Choice);
+            if (row.Badge != null)
+                row.Badge.text = GameLanguage.Source(IsCurrentlyApplied(row.Choice) ? "적용 중" : "오류");
+        }
+        UpdateEmptyState();
+        SelectDraft(draft);
+    }
+
+    private void ShowTab(bool showSaved)
+    {
+        isShowingSaved = showSaved;
+        var savedEntries = flow.GetSavedMapEntries();
+        var officialEntries = flow.OfficialStages
+            .Select((stage, index) => (Stage: stage, Index: index))
+            .Where(item => QuantumGameFlow.IsPlayerStage(item.Stage))
+            .ToList();
+
+        officialCount = officialEntries.Count;
+        savedCount = savedEntries.Count;
+        officialTab.Text = GameLanguage.Source("공식 맵 ({0})", officialCount);
+        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
+        officialTab.SetHighlighted(!showSaved);
+        savedTab.SetHighlighted(showSaved);
+        ClearRows();
+
+        var choices = showSaved
+            ? savedEntries.Select(entry => new Choice(entry.MapName, -1, entry))
+            : officialEntries.Select(item => new Choice(item.Stage.DisplayName, item.Index, null));
+
+        foreach (var choice in choices)
+        {
+            var row = Instantiate(rowPrefab, mapList.content);
+            row.name = "Map Row";
+            ((RectTransform)row.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, RowHeight);
+            row.Text = ChoiceName(choice);
+            row.Label.alignment = TextAlignmentOptions.MidlineLeft;
+            row.SetFontRange(18, 24);
+            bool isApplied = IsCurrentlyApplied(choice);
+            bool isInvalid = choice.Saved != null && !choice.Saved.CanSelect;
+            TMP_Text badge = null;
+            if (isApplied) badge = AddRowBadge(row, GameLanguage.Source("적용 중"), BadgeBackgroundColor, BadgeTextColor);
+            else if (isInvalid) badge = AddRowBadge(row, GameLanguage.Source("오류"), WarningColor, new Color32(246, 241, 220, 255));
+            row.Button.onClick.AddListener(() => SelectDraft(choice));
+            rows.Add((row, choice, badge));
+        }
+
+        UpdateEmptyState();
+        mapList.StopMovement();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(mapList.content);
+        mapList.verticalNormalizedPosition = 1;
+
+        var initial = rows.FirstOrDefault(item => IsCurrentlyApplied(item.Choice));
+        if (initial.Button == null && rows.Count > 0) initial = rows[0];
+        SelectDraft(initial.Choice);
+
+        GameObject focusTarget = initial.Button != null
+            ? initial.Button.gameObject
+            : emptyActionButton != null && emptyActionButton.gameObject.activeInHierarchy
+                ? emptyActionButton.gameObject
+                : ActiveTab.gameObject;
+        UIInputModeController.RequestSelection(focusTarget);
+    }
+
+    private bool IsCurrentlyApplied(Choice choice)
+    {
+        if (flow == null || choice == null) return false;
+        if (choice.Saved != null) return choice.Saved.FileName == flow.SelectedSavedFileName;
+        return flow.SelectedSavedFileName == null && flow.OfficialMapIndex(choice.OfficialIndex) == flow.SelectedMap;
+    }
+
+    private void UpdateEmptyState()
+    {
+        bool isEmpty = rows.Count == 0;
+        if (emptyStateRoot != null) emptyStateRoot.SetActive(isEmpty);
+        if (!isEmpty) return;
+
+        if (emptyStateTitle != null)
+            emptyStateTitle.text = isShowingSaved ? GameLanguage.Source("저장된 맵이 없습니다") : GameLanguage.Source("등록된 출시용 공식 맵이 없습니다");
+        if (emptyStateBody != null)
+            emptyStateBody.text = isShowingSaved
+                ? GameLanguage.Source("메인 메뉴의 '맵 에디터'에서 새 맵을 만들고\n저장하면 이 목록에서 선택할 수 있습니다.")
+                : GameLanguage.Source("저장 맵 탭에서 직접 만든 맵을 선택해\n바로 플레이할 수 있습니다.");
+        if (emptyActionButton != null)
+            emptyActionButton.gameObject.SetActive(!isShowingSaved && savedCount > 0);
+    }
+
+    private static TMP_Text AddRowBadge(PixelButton row, string text, Color32 backgroundColor, Color32 textColor)
+    {
+        var badgeObject = new GameObject("Status Badge", typeof(RectTransform), typeof(Image));
+        var rect = (RectTransform)badgeObject.transform;
+        rect.SetParent(row.transform, false);
+        rect.anchorMin = new Vector2(1f, 0.5f);
+        rect.anchorMax = new Vector2(1f, 0.5f);
+        rect.pivot = new Vector2(1f, 0.5f);
+        rect.anchoredPosition = new Vector2(-22f, 0f);
+        rect.sizeDelta = new Vector2(92f, 32f);
+
+        var background = badgeObject.GetComponent<Image>();
+        background.color = backgroundColor;
+        background.raycastTarget = false;
+
+        var labelObject = new GameObject("Badge Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        var labelRect = (RectTransform)labelObject.transform;
+        labelRect.SetParent(rect, false);
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = new Vector2(4f, 2f);
+        labelRect.offsetMax = new Vector2(-4f, -2f);
+
+        var label = labelObject.GetComponent<TextMeshProUGUI>();
+        label.font = row.Label.font;
+        label.text = text;
+        label.color = textColor;
+        label.alignment = TextAlignmentOptions.Center;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 14f;
+        label.fontSizeMax = 17f;
+        label.richText = false;
+        label.raycastTarget = false;
+
+        // 배지와 본문 라벨이 겹치지 않도록 오른쪽 안쪽 여백을 넓힌다.
+        row.SetLabelInsets(24f, 122f);
+        return label;
+    }
+
+    private PixelButton ActiveTab => isShowingSaved ? savedTab : officialTab;
+
+    private void ClearRows()
+    {
+        foreach (var (button, _, _) in rows)
+        {
+            button.gameObject.SetActive(false);
+            Destroy(button.gameObject);
+        }
+        rows.Clear();
+    }
+
+    private void Update()
+    {
+        if (flow == null) return;
+        // 패드 LB/RB로 모달 어디서든 공식/저장 탭을 즉시 전환한다.
+        if (AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) && isShowingSaved) ShowTab(false);
+        else if (AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) && !isShowingSaved) ShowTab(true);
+    }
+
+    private void LateUpdate()
+    {
+        var focused = EventSystem.current?.currentSelectedGameObject;
+        if (focused == null || UIInputModeController.IsPointerMode) return;
+        var item = rows.Find(row => row.Button.gameObject == focused);
+        if (item.Choice != null && item.Choice != draft) SelectDraft(item.Choice);
+    }
+
+    private void SelectDraft(Choice choice)
+    {
+        draft = choice;
+        foreach (var (button, item, _) in rows) button.SetHighlighted(item == draft);
+
+        terrainPreview.enabled = false;
+        confirmButton.Button.interactable = false;
+        detailTitle.text = ChoiceName(choice) ?? (isShowingSaved ? GameLanguage.Source("저장 맵 없음") : GameLanguage.Source("공식 맵 없음"));
+        detailInfo.text = string.Empty;
+        notice.text = string.Empty;
+        notice.color = SoftInkColor;
+
+        if (choice == null)
+        {
+            detailInfo.text = isShowingSaved
+                ? GameLanguage.Source("저장 맵을 만든 뒤 다시 열어 지형을 미리 보고 확정하세요.")
+                : GameLanguage.Source("출시용 공식 스테이지가 등록되면 이 목록에 표시됩니다.");
+            SetPreviewPlaceholder(isShowingSaved ? GameLanguage.Source("미리볼 저장 맵 없음") : GameLanguage.Source("선택 가능한 공식 맵 없음"));
+        }
+        else
+        {
+            try
+            {
+                string encoded;
+                string appliedTag = IsCurrentlyApplied(choice) ? GameLanguage.Source(" · 현재 적용 중") : string.Empty;
+                if (choice.Saved != null)
+                {
+                    var entry = choice.Saved;
+                    detailInfo.text = GameLanguage.Source("저장 맵 · 제작자 {0} · 최소 1명 · 최대 {1}명{2}", entry.AuthorName, QuantumGameContent.MaxPlayers, appliedTag);
+                    if (entry.Availability != SavedMapAvailability.Playable)
+                    {
+                        notice.color = WarningColor;
+                        notice.text = GameLanguage.Source(entry.Message);
+                    }
+                    encoded = entry.CanSelect ? flow.PreviewSavedMap(entry) : null;
+                }
+                else
+                {
+                    var stage = flow.OfficialStages[choice.OfficialIndex];
+                    detailInfo.text = GameLanguage.Source("공식 맵 · 최소 {0}명 · 최대 {1}명{2}", stage.MinimumPlayers, QuantumGameContent.MaxPlayers, appliedTag);
+                    encoded = QuantumLobbyPreview.Encode(stage.ValidateAndApply(new RuntimeConfig()));
+                }
+
+                terrainPreview.enabled = QuantumLobbyPreview.TryPaint(previewTexture, encoded,
+                    TerrainColor, TerrainBackgroundColor);
+                confirmButton.Button.interactable = terrainPreview.enabled;
+                SetPreviewPlaceholder(terrainPreview.enabled ? string.Empty : GameLanguage.Source("지형 미리보기를 표시할 수 없습니다"));
+
+                if (terrainPreview.enabled && string.IsNullOrEmpty(notice.text))
+                {
+                    notice.color = SoftInkColor;
+                    notice.text = lobbyAtOpen != null
+                        ? GameLanguage.Source("확정 시 로비 맵이 바뀌고 모든 준비가 초기화됩니다.")
+                        : GameLanguage.Source("확정하면 이 맵으로 오프라인 준비가 갱신됩니다.");
+                }
+            }
+            catch (InvalidOperationException error)
+            {
+                Debug.LogWarning(error.Message, this);
+                notice.color = WarningColor;
+                notice.text = GameLanguage.Source(error.Message);
+                SetPreviewPlaceholder(GameLanguage.Source("지형 검증에 실패했습니다"));
+            }
+        }
+        UpdateNavigation();
+    }
+
+    private void SetPreviewPlaceholder(string text)
+    {
+        if (previewPlaceholder == null) return;
+        previewPlaceholder.text = text;
+        previewPlaceholder.gameObject.SetActive(!string.IsNullOrEmpty(text));
+    }
+
+    private void Confirm()
+    {
+        if (!CanRemainOpen || draft == null || !confirmButton.Button.IsInteractable()) return;
+        bool selected = draft.Saved != null
+            ? flow.TrySelectSavedMap(draft.Saved, out string error)
+            : flow.TrySelectMap(flow.OfficialMapIndex(draft.OfficialIndex), out error);
+        if (selected) close?.Invoke(true);
+        else
+        {
+            notice.color = WarningColor;
+            notice.text = GameLanguage.Source(error ?? "지금은 맵을 확정할 수 없습니다.");
+        }
+    }
+
+    private void UpdateNavigation()
+    {
+        var confirm = confirmButton.Button;
+        var cancel = cancelButton.Button;
+        var emptyAction = emptyActionButton != null && emptyActionButton.gameObject.activeInHierarchy
+            ? emptyActionButton.Button
+            : null;
+        var primaryFooter = confirm.interactable ? confirm : cancel;
+        var first = rows.Count > 0 ? rows[0].Button.Button : (emptyAction != null ? emptyAction : primaryFooter);
+        var last = rows.Count > 0 ? rows[^1].Button.Button : (emptyAction != null ? emptyAction : ActiveTab.Button);
+
+        SetNavigation(officialTab.Button, down: first, right: savedTab.Button);
+        SetNavigation(savedTab.Button, down: first, left: officialTab.Button);
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            SetNavigation(rows[i].Button.Button,
+                up: i > 0 ? rows[i - 1].Button.Button : ActiveTab.Button,
+                down: i + 1 < rows.Count ? rows[i + 1].Button.Button : primaryFooter,
+                right: primaryFooter);
+        }
+
+        if (emptyAction != null)
+            SetNavigation(emptyAction, up: ActiveTab.Button, down: cancel, right: cancel);
+
+        // 시안 배치 기준: 좌측 취소 ↔ 우측 확정
+        SetNavigation(cancel, up: last, right: confirm.interactable ? confirm : null);
+        SetNavigation(confirm, up: last, left: cancel);
+    }
+
+    private static void SetNavigation(Selectable item, Selectable up = null, Selectable down = null,
+        Selectable left = null, Selectable right = null)
+    {
+        item.navigation = new Navigation
+        {
+            mode = Navigation.Mode.Explicit,
+            selectOnUp = up,
+            selectOnDown = down,
+            selectOnLeft = left,
+            selectOnRight = right
+        };
+    }
+
+    private void OnDestroy()
+    {
+        if (previewTexture != null) Destroy(previewTexture);
+    }
+}

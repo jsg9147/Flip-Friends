@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Quantum;
 using FlipFriends.Maps;
 using TMPro;
@@ -10,17 +11,35 @@ namespace FlipFriends.Network
 {
     public sealed class QuantumGameView : MonoBehaviour
     {
+        private enum Hint { None, Carry, EscapeWaiting, Escape, Goal }
+
+        private readonly (Hint Kind, int Target, string Primary, string Secondary)[] displayedHints =
+            new (Hint, int, string, string)[QuantumGameContent.MaxPlayers];
+        private readonly (Hint Kind, int Target, string Primary, string Secondary)[] currentHints =
+            new (Hint, int, string, string)[QuantumGameContent.MaxPlayers];
+        private readonly StringBuilder hintText = new();
         [SerializeField] private Sprite playerSprite;
         [SerializeField] private AnimationClip[] playerClips;
         [SerializeField] private AudioClip jumpClip;
         [SerializeField] private AudioClip shrinkClip;
         [SerializeField] private AudioClip finishClip;
+        [Header("지형·오브젝트 스프라이트 (비우면 색 사각형)")]
+        [SerializeField] private Sprite terrainSprite;
+        [SerializeField] private Sprite ropeSprite;
+        [SerializeField] private Sprite goalSprite;
+        [SerializeField] private Sprite resetButtonSprite;
+        [SerializeField] private Sprite boxSprite;
         private AudioSource effects;
         private IDisposable verifiedSubscription;
         private readonly Dictionary<EntityRef, FlipFriendsPlayer> verifiedPlayers = new();
         private int lastVerifiedFrame = -1;
         [SerializeField] private TMP_Text status;
         [SerializeField] private Button returnButton;
+        [SerializeField] private TMP_Text mapTitleText;
+        [SerializeField] private RectTransform statusPanel;
+        [SerializeField] private GameObject resultBanner;
+        [SerializeField] private Button retryButton;
+        [SerializeField] private Button resultMenuButton;
         private QuantumPlayerViews players;
         private Sprite whiteSprite;
         private QuantumBoxViews boxes;
@@ -28,6 +47,13 @@ namespace FlipFriends.Network
         private QuantumMotionViews motions;
         private QuantumCannonViews cannons;
         private bool isReturning;
+        private bool isResultOpen;
+        private const string CompletionMessage = "전원 도착! 스테이지를 완료했습니다.";
+        private const float StatusMinimumWidth = 160f;
+        private const float StatusMaximumWidth = 820f;
+        private const float StatusHorizontalPadding = 36f;
+        private const float TitleOnlyHeight = 48f;
+        private const float HintLineHeight = 28f;
         private InputManager inputManager;
 
         private void Start()
@@ -43,19 +69,25 @@ namespace FlipFriends.Network
                 if (callback.Game == flow.Session?.Runner?.Game && callback.Frame.IsVerified) PlayEffects(callback.Frame);
             });
             whiteSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one / 2, 1);
-            boxes = new QuantumBoxViews(transform, whiteSprite);
+            boxes = new QuantumBoxViews(transform, boxSprite != null ? boxSprite : whiteSprite, boxSprite == null);
             devices = new QuantumDeviceViews(transform, whiteSprite, status.font, flow.Content);
             motions = new QuantumMotionViews(transform, whiteSprite, flow.Content);
             cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
-            foreach (var box in flow.Content.Boxes) AddBox(box, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
-            foreach (var box in flow.Content.Ropes) AddBox(box, new Color(0.85f, 0.65f, 0.3f), "로프 표시");
-            foreach (var box in flow.Content.Goals) AddBox(box, new Color(0.3f, 0.9f, 0.4f, 0.6f), "도착점 표시");
+            foreach (var box in flow.Content.Boxes) AddTiledBox(box, terrainSprite, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
+            foreach (var box in flow.Content.Ropes) AddRope(box);
+            foreach (var box in flow.Content.Goals) AddGoal(box);
             foreach (var trap in flow.Content.TrapVisuals)
                 if (!flow.Content.MotionVisuals.Exists(m => m.id == trap.id)) AddTrap(trap);
             foreach (var button in flow.Content.MotionResets)
-                AddBox(new QuantumMapBox { Center = button.Center, Size = button.HalfSize * 2 }, new Color(0.9f, 0.6f, 0.2f), "발판 리셋 버튼");
+            {
+                var box = new QuantumMapBox { Center = button.Center, Size = button.HalfSize * 2 };
+                if (resetButtonSprite != null) AddSprite("발판 리셋 버튼", ToVector(box.Center), ToVector(box.Size), resetButtonSprite);
+                else AddBox(box, new Color(0.9f, 0.6f, 0.2f), "발판 리셋 버튼");
+            }
             foreach (var launcher in flow.Content.LauncherVisuals)
                 AddSprite("스프링/바운스 표시 " + launcher.id, launcher.renderCenter, launcher.renderSize, launcher.sprite);
+            foreach (var platform in flow.Content.OneWayVisuals)
+                AddTiled("일방통행 표시 " + platform.id, platform.renderCenter, platform.renderSize, platform.sprite);
             if (flow.Content.TerrainContours != null)
             foreach (var contour in flow.Content.TerrainContours)
             for (int i = 0; i < contour.Vertices.Length; i++)
@@ -69,9 +101,34 @@ namespace FlipFriends.Network
                 var renderer = edge.AddComponent<SpriteRenderer>(); renderer.sprite = whiteSprite; renderer.color = Color.white;
             }
             returnButton.onClick.AddListener(ReturnToMenu);
+            retryButton.onClick.AddListener(Retry);
+            resultMenuButton.onClick.AddListener(ReturnToMenu);
             inputManager = InputManager.instance;
             if (inputManager != null) inputManager.OnMenuEvent += ReturnToMenu;
-            status.text = "키보드 또는 배정된 게임패드로 플레이합니다.\n아래+들기: 놓기 | 1.5초 후 이동/점프: 탈출 | 도착점에서 위: 도착";
+            if (resultBanner != null) resultBanner.SetActive(false);
+            status.text = string.Empty;
+            GameLanguage.Changed += RefreshLanguage;
+            RefreshLanguage(null);
+        }
+
+        private void RefreshLanguage(UnityEngine.Localization.Locale locale)
+        {
+            var flow = QuantumGameFlow.Instance;
+            if (flow == null || mapTitleText == null) return;
+            if (flow.IsEditorTest)
+            {
+                mapTitleText.text = GameLanguage.Source("맵 에디터 테스트");
+            }
+            else
+            {
+                string mode = GameLanguage.Source(flow.Lobby != null || flow.Session?.Client != null ? "온라인" : "오프라인");
+                string map = flow.LocalizedLobbyMapName ?? (flow.HasSelectedPlayableMap ? flow.LocalizedSelectedMapName : null);
+                mapTitleText.text = string.IsNullOrWhiteSpace(map)
+                    ? GameLanguage.Source("플레이 중 · {0}", mode)
+                    : GameLanguage.Source("{0} · {1}", map, mode);
+            }
+            Array.Clear(displayedHints, 0, displayedHints.Length);
+            ResizeStatusPanel();
         }
 
         private void PlayEffects(Frame frame)
@@ -113,6 +170,44 @@ namespace FlipFriends.Network
             return renderer;
         }
 
+        private static Vector2 ToVector(Photon.Deterministic.FPVector2 value) => new(value.X.AsFloat, value.Y.AsFloat);
+
+        // 지형은 여러 칸이 한 사각형으로 합쳐져 오므로, 1칸 타일을 늘리지 않고 반복해 깐다.
+        private void AddTiledBox(QuantumMapBox box, Sprite sprite, Color fallbackColor, string label)
+        {
+            if (sprite == null) AddBox(box, fallbackColor, label);
+            else AddTiled(label, ToVector(box.Center), ToVector(box.Size), sprite);
+        }
+
+        private void AddTiled(string label, Vector2 center, Vector2 size, Sprite sprite)
+        {
+            var view = new GameObject(label);
+            view.transform.SetParent(transform, false);
+            view.transform.position = center;
+            var renderer = view.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.drawMode = SpriteDrawMode.Tiled;
+            renderer.tileMode = SpriteTileMode.Continuous;
+            renderer.size = size;
+        }
+
+        // 로프 판정 폭은 스프라이트보다 좁다. 줄 그림은 스프라이트 원래 폭으로 두고 높이만 반복한다.
+        private void AddRope(QuantumMapBox box)
+        {
+            if (ropeSprite == null) { AddBox(box, new Color(0.85f, 0.65f, 0.3f), "로프 표시"); return; }
+            AddTiled("로프 표시", ToVector(box.Center), new Vector2(ropeSprite.bounds.size.x, box.Size.Y.AsFloat), ropeSprite);
+        }
+
+        // 도착 판정은 깃대 쪽으로 치우친 좁은 사각형이다. 깃발 그림은 판정 높이의 정사각형으로, 판정 오른쪽 끝에 맞춘다.
+        private void AddGoal(QuantumMapBox box)
+        {
+            if (goalSprite == null) { AddBox(box, new Color(0.3f, 0.9f, 0.4f, 0.6f), "도착점 표시"); return; }
+            var center = ToVector(box.Center);
+            var size = ToVector(box.Size);
+            float side = size.y;
+            AddSprite("도착점 표시", new Vector2(center.x - (side - size.x) / 2, center.y), new Vector2(side, side), goalSprite);
+        }
+
         private void AddBox(QuantumMapBox box, Color color, string label)
         {
             var view = new GameObject(label);
@@ -135,11 +230,16 @@ namespace FlipFriends.Network
                 return;
             }
             var frame = session.Runner.Game.Frames;
-            if (frame.Predicted != null) players?.Draw(frame.Predicted);
+            if (frame.Predicted != null)
+            {
+                var localPlayers = session.Runner.Game.GetLocalPlayers();
+                players?.Draw(frame.Predicted, localPlayers.Count > 0 ? localPlayers[0] : null);
+            }
             if (frame.Predicted != null) boxes?.Draw(frame.Predicted);
             if (frame.Predicted != null) devices?.Draw(frame.Predicted);
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);
             if (frame.Predicted != null) cannons?.Draw(frame.Predicted);
+            if (frame.Predicted != null && !isResultOpen) RefreshPlayHints(session, frame.Predicted);
             if (frame.Predicted != null && Camera.main != null)
             {
                 var query = frame.Predicted.Filter<Quantum.Transform2D, Quantum.FlipFriendsPlayer>();
@@ -153,13 +253,124 @@ namespace FlipFriends.Network
                     camera.orthographicSize = Mathf.Max(6, (max.x - min.x + 4) / (2 * camera.aspect), (max.y - min.y) / 2 + 4);
                 }
             }
-            if (frame.Verified != null && frame.Verified.FlipFriendsCompletedFrame > 0)
-                Finish("전원 도착! 지원 맵을 완료했습니다.");
-            else if (session.Client != null && (!session.Client.IsConnectedAndReady || session.Client.CurrentRoom?.PlayerCount != session.PlayerCount))
+            if (session.Client != null && (!session.Client.IsConnectedAndReady ||
+                ((!isResultOpen || flow.Lobby == null) && session.Client.CurrentRoom?.PlayerCount != session.PlayerCount)))
+            {
                 Finish("참가자 연결이 종료되어 준비 화면으로 돌아왔습니다. 다시 시작할 수 있습니다.");
+                return;
+            }
+            if (!isResultOpen && frame.Verified != null && frame.Verified.FlipFriendsCompletedFrame > 0)
+                ShowCompletion(flow, session);
         }
 
-        public void ReturnToMenu() => Finish("Quantum 플레이를 종료했습니다. 다시 시작할 수 있습니다.");
+        private void RefreshPlayHints(QuantumGameSession session, Frame frame)
+        {
+            var game = session.Runner.Game;
+            var localPlayers = game.GetLocalPlayers();
+            var localSlots = game.GetLocalPlayerSlots();
+            Array.Clear(currentHints, 0, currentHints.Length);
+            var query = frame.Filter<Transform2D, FlipFriendsPlayer>();
+            while (query.Next(out _, out var transform, out var player))
+            {
+                if (player.IsFinished || FlipFriendsRespawnSystem.IsBlocked(frame, player)) continue;
+                for (int index = 0; index < localPlayers.Count && index < localSlots.Count; index++)
+                {
+                    if (localPlayers[index] != player.Player) continue;
+                    int slot = localSlots[index];
+                    if (slot < 0 || slot >= currentHints.Length) break;
+                    var keys = session.GetPlayHints(slot);
+                    if (player.Carrier.IsValid)
+                        currentHints[slot] = frame.Number >= player.EscapeFrame
+                            ? (Hint.Escape, 0, keys.Jump, null)
+                            : (Hint.EscapeWaiting, 0, null, null);
+                    else if (FlipFriendsMovementSystem.CanReachGoal(frame, transform, player))
+                        currentHints[slot] = (Hint.Goal, 0, keys.Up, null);
+                    else if (player.Held.IsValid)
+                        currentHints[slot] = (Hint.Carry,
+                            frame.TryGet<FlipFriendsPlayer>(player.Held, out var target) ? (int)target.Player + 1 : 0,
+                            keys.Interact, keys.Down);
+                    break;
+                }
+            }
+
+            bool changed = false;
+            for (int slot = 0; slot < currentHints.Length; slot++)
+            {
+                changed |= currentHints[slot] != displayedHints[slot];
+                displayedHints[slot] = currentHints[slot];
+            }
+            if (!changed) return;
+
+            hintText.Clear();
+            int count = 0;
+            for (int slot = 0; slot < currentHints.Length; slot++)
+            {
+                var hint = currentHints[slot];
+                if (hint.Kind == Hint.None) continue;
+                if (count > 0) hintText.Append(count % 2 == 0 ? "\n" : "  ·  ");
+                if (session.Client == null && session.PlayerCount > 1) hintText.Append(slot + 1).Append("P ");
+                switch (hint.Kind)
+                {
+                    case Hint.Carry:
+                        if (hint.Target > 0) hintText.Append(GameLanguage.Source("{0}P 들고 있음 · ", hint.Target));
+                        hintText.Append(GameLanguage.Source("{0} 던지기 / {1}+{0} 놓기", hint.Primary, hint.Secondary));
+                        break;
+                    case Hint.EscapeWaiting:
+                        hintText.Append(GameLanguage.Source("들려 있음 · 잠시 후 탈출 가능"));
+                        break;
+                    case Hint.Escape:
+                        hintText.Append(GameLanguage.Source("이동 / {0} 탈출", hint.Primary));
+                        break;
+                    case Hint.Goal:
+                        hintText.Append(GameLanguage.Source("{0} 도착", hint.Primary));
+                        break;
+                }
+                count++;
+            }
+            status.text = hintText.ToString();
+            ResizeStatusPanel();
+        }
+
+        private void ResizeStatusPanel()
+        {
+            bool hasHints = !string.IsNullOrEmpty(status.text);
+            float width = Mathf.Max(mapTitleText.preferredWidth, hasHints ? status.preferredWidth : 0f);
+            statusPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                Mathf.Clamp(width + StatusHorizontalPadding, StatusMinimumWidth, StatusMaximumWidth));
+            float hintHeight = hasHints ? HintLineHeight * (status.text.Contains('\n') ? 2 : 1) : 0f;
+            statusPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, TitleOnlyHeight + hintHeight);
+            status.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, hintHeight);
+        }
+
+        public void ReturnToMenu() => Finish(isResultOpen ? CompletionMessage : "Quantum 플레이를 종료했습니다. 다시 시작할 수 있습니다.");
+
+        private async void Retry()
+        {
+            var flow = QuantumGameFlow.Instance;
+            if (isReturning || !isResultOpen || flow?.CanRetryStage != true) return;
+            isReturning = true;
+            try { await flow.RetryStageAsync(); }
+            catch (Exception error) { Debug.LogException(error, this); }
+            finally { isReturning = false; }
+        }
+
+        private void ShowCompletion(QuantumGameFlow flow, QuantumGameSession session)
+        {
+            isResultOpen = true;
+            session.IsInputEnabled = false;
+            status.text = string.Empty;
+            ResizeStatusPanel();
+            returnButton.gameObject.SetActive(false);
+            bool canRetry = flow.CanRetryStage;
+            retryButton.gameObject.SetActive(canRetry);
+            if (!canRetry)
+            {
+                var menuRect = (RectTransform)resultMenuButton.transform;
+                menuRect.anchoredPosition = new Vector2(0, menuRect.anchoredPosition.y);
+            }
+            resultBanner.SetActive(true);
+            UIInputModeController.RequestSelection((canRetry ? retryButton : resultMenuButton).gameObject);
+        }
 
         private async void Finish(string message)
         {
@@ -175,8 +386,11 @@ namespace FlipFriends.Network
 
         private void OnDestroy()
         {
+            GameLanguage.Changed -= RefreshLanguage;
             if (inputManager != null) inputManager.OnMenuEvent -= ReturnToMenu;
             if (returnButton != null) returnButton.onClick.RemoveListener(ReturnToMenu);
+            if (retryButton != null) retryButton.onClick.RemoveListener(Retry);
+            if (resultMenuButton != null) resultMenuButton.onClick.RemoveListener(ReturnToMenu);
             verifiedSubscription?.Dispose();
             players?.Dispose();
             boxes?.Dispose();

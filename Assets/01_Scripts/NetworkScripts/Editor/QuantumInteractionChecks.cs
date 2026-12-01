@@ -33,7 +33,7 @@ public static class QuantumInteractionChecks
 
     private static void CheckConversion()
     {
-        var palette = AssetDatabase.LoadAssetAtPath<MapEditorPalette>("Assets/07_ScriptableObject/MapEditorPalette.asset");
+        var palette = AssetDatabase.LoadAssetAtPath<MapEditorPalette>(QuantumMapConverter.PaletteAssetPath);
         var source = AssetDatabase.LoadAssetAtPath<UnityEngine.TextAsset>(QuantumInteractionSetup.SourcePath);
         MapData Fresh() => UnityEngine.JsonUtility.FromJson<MapData>(source.text);
         var baseline = QuantumMapConverter.Convert(Fresh(), palette);
@@ -54,7 +54,7 @@ public static class QuantumInteractionChecks
         Reject(box => box.position.y = -0.25f);
         Reject(box => box.prefabID = "obstacle.cannon");
         var config = Config();
-        Require(config.CustomMapAgreement.StartsWith("3:3:") && config.CustomMapAgreement.Contains(":제품15:"), "상자/제품 합의 버전");
+        Require(config.CustomMapAgreement.StartsWith("3:3:") && config.CustomMapAgreement.Contains(":제품16:"), "상자/제품 합의 버전");
     }
 
     public static RuntimeConfig Config()
