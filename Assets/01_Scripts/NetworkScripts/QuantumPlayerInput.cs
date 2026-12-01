@@ -16,8 +16,18 @@ namespace FlipFriends.Network
         Gamepad4 = 5
     }
 
+    public enum CameraViewRequest
+    {
+        None = 0,
+        Shared = 1,
+        Split = 2
+    }
+
     public sealed class QuantumPlayerInput : IDisposable
     {
+        private const string SharedViewActionName = "SharedView";
+        private const string SplitViewActionName = "SplitView";
+
         private readonly InputActionAsset[] actions;
         private readonly Gamepad[] pads;
         private readonly LocalInputDeviceKind[] slotKinds;
@@ -25,6 +35,7 @@ namespace FlipFriends.Network
         private readonly bool isSharedDeviceSlot;
         private readonly bool isSharedKeyboardMode;
         private Keyboard keyboard;
+        private InputActionAsset sharedKeyboardActions;
         private readonly string savedBindings;
         private readonly (string Up, string Down, string Interact, string Jump)[] playHints;
         private (string Up, string Down, string Interact, string Jump) sharedGamepadHints;
@@ -58,6 +69,7 @@ namespace FlipFriends.Network
             try { AssignDevices(); }
             catch
             {
+                ReleaseSharedKeyboardActions();
                 for (int slot = 0; slot < actions.Length; slot++) Release(slot);
                 throw;
             }
@@ -144,6 +156,8 @@ namespace FlipFriends.Network
                 }
             }
 
+            UpdateSharedKeyboardActions(keyboardChanged);
+
             for (int slot = 0; slot < slotKinds.Length; slot++)
             {
                 int preferredIndex = GamepadSlotIndex(slotKinds[slot]);
@@ -182,21 +196,46 @@ namespace FlipFriends.Network
             }
         }
 
-        private void SetDevices(int slot, params InputDevice[] devices)
+        private bool NeedsSharedKeyboardActions()
         {
-            Release(slot);
-            playHints[slot] = default;
-            if (devices[0] == null || InputSystem.actions == null) return;
+            if (isSharedDeviceSlot) return false;
+            for (int slot = 0; slot < slotKinds.Length; slot++)
+            {
+                if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2 ||
+                    (isSharedKeyboardMode && slotKinds[slot] == LocalInputDeviceKind.Keyboard1))
+                    return true;
+            }
+            return false;
+        }
+
+        // 공유 키보드 슬롯은 이동 입력을 별도 프로필로 읽어 actions[slot]이 비어 있으므로,
+        // 공용 카메라 전환 액션을 받을 키보드 자산을 따로 유지한다.
+        private void UpdateSharedKeyboardActions(bool keyboardChanged)
+        {
+            if (!NeedsSharedKeyboardActions() || keyboard == null)
+            {
+                ReleaseSharedKeyboardActions();
+                return;
+            }
+            if (!keyboardChanged && sharedKeyboardActions != null) return;
+            ReleaseSharedKeyboardActions();
+            sharedKeyboardActions = CreatePlayerAsset(new InputDevice[] { keyboard }, applyKeyboardMoveDefaults: false);
+        }
+
+        private InputActionAsset CreatePlayerAsset(InputDevice[] devices, bool applyKeyboardMoveDefaults)
+        {
+            if (devices == null || devices.Length == 0 || devices[0] == null || InputSystem.actions == null)
+                return null;
             var asset = UnityEngine.Object.Instantiate(InputSystem.actions);
-            actions[slot] = asset;
             asset.Disable();
+            asset.RemoveAllBindingOverrides();
             if (!string.IsNullOrEmpty(savedBindings))
             {
                 try { asset.LoadBindingOverridesFromJson(savedBindings); }
                 catch (Exception error) { Debug.LogWarning("[Quantum] 키 설정을 읽지 못했습니다. " + error.Message); }
             }
             var map = asset.FindActionMap("Player", true);
-            if (devices[0] is Keyboard)
+            if (applyKeyboardMoveDefaults && devices[0] is Keyboard)
             {
                 var move = map.FindAction("Move", true);
                 string[] defaultKeys = { "upArrow", "downArrow", "leftArrow", "rightArrow" };
@@ -206,6 +245,17 @@ namespace FlipFriends.Network
             }
             asset.devices = devices;
             map.Enable();
+            return asset;
+        }
+
+        private void SetDevices(int slot, params InputDevice[] devices)
+        {
+            Release(slot);
+            playHints[slot] = default;
+            var asset = CreatePlayerAsset(devices, applyKeyboardMoveDefaults: true);
+            if (asset == null) return;
+            actions[slot] = asset;
+            var map = asset.FindActionMap("Player", true);
             var pad = devices[0] as Gamepad;
             playHints[slot] = BuildPlayHints(map, pad);
             if (isSharedDeviceSlot && devices.Length > 1)
@@ -271,6 +321,38 @@ namespace FlipFriends.Network
             };
         }
 
+        // 로컬 표시 전용 화면 전환 요청을 배정된 키보드·게임패드 자산에서 눌린 순간 한 번만 읽는다.
+        public CameraViewRequest ReadCameraViewRequest()
+        {
+            if (isDisposed) return CameraViewRequest.None;
+            bool hasShared = false;
+            bool hasSplit = false;
+            CheckCameraViewActions(sharedKeyboardActions, ref hasShared, ref hasSplit);
+            for (int slot = 0; slot < actions.Length; slot++)
+                CheckCameraViewActions(actions[slot], ref hasShared, ref hasSplit);
+            if (hasShared == hasSplit) return CameraViewRequest.None;
+            return hasShared ? CameraViewRequest.Shared : CameraViewRequest.Split;
+        }
+
+        private static void CheckCameraViewActions(InputActionAsset asset, ref bool hasShared, ref bool hasSplit)
+        {
+            if (asset == null) return;
+            var map = asset.FindActionMap("Player", false);
+            if (map == null) return;
+            var sharedAction = map.FindAction(SharedViewActionName, false);
+            if (sharedAction != null && sharedAction.WasPressedThisFrame()) hasShared = true;
+            var splitAction = map.FindAction(SplitViewActionName, false);
+            if (splitAction != null && splitAction.WasPressedThisFrame()) hasSplit = true;
+        }
+
+        private void ReleaseSharedKeyboardActions()
+        {
+            if (sharedKeyboardActions == null) return;
+            sharedKeyboardActions.Disable();
+            UnityEngine.Object.Destroy(sharedKeyboardActions);
+            sharedKeyboardActions = null;
+        }
+
         private void Release(int slot)
         {
             if (actions[slot] == null) return;
@@ -291,6 +373,7 @@ namespace FlipFriends.Network
             isDisposed = true;
             InputSystem.onDeviceChange -= OnDeviceChange;
             ActiveDeviceSubscriptions--;
+            ReleaseSharedKeyboardActions();
             for (int slot = 0; slot < actions.Length; slot++) Release(slot);
         }
 

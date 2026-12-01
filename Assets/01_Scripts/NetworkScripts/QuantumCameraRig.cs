@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace FlipFriends.Network
 {
-    // 오프라인 로컬 2인은 좌우 분할 화면에서 각자 자기 캐릭터를 따라간다(1P 왼쪽).
+    // 오프라인 로컬 2인은 기본 좌우 분할(1P 왼쪽)에서 단축키로 공유/분할을 전환한다.
     // 그 밖의 경우(1인·3~4인 오프라인, 온라인)는 카메라 하나가 남아 있는 플레이어 전원을 담는다.
     public sealed class QuantumCameraRig : IDisposable
     {
@@ -15,10 +15,12 @@ namespace FlipFriends.Network
         {
             [Header("공유 화면")]
             [SerializeField] private float sharedMinimumSize = 6f;
+            [SerializeField] private float sharedMaximumSize = 9.375f;
             [SerializeField] private float sharedHorizontalPadding = 4f;
             [SerializeField] private float sharedVerticalPadding = 4f;
             [Header("좌우 분할 화면")]
-            [SerializeField] private float splitOrthographicSize = 7f;
+            [SerializeField] private float splitTargetVisibleHeight = 18.75f;
+            [SerializeField] private int pixelsPerUnit = 16;
             [SerializeField] private float followSmoothTime = 0.15f;
             [Tooltip("목표와 이 거리 이상 떨어지면(복귀·첫 프레임) 부드럽게 따라가지 않고 바로 옮긴다.")]
             [SerializeField] private float snapDistance = 10f;
@@ -26,13 +28,29 @@ namespace FlipFriends.Network
             [SerializeField] private Color dividerColor = new(0.08f, 0.08f, 0.1f, 1f);
 
             public float SharedMinimumSize => sharedMinimumSize;
+            public float SharedMaximumSize => sharedMaximumSize;
             public float SharedHorizontalPadding => sharedHorizontalPadding;
             public float SharedVerticalPadding => sharedVerticalPadding;
-            public float SplitOrthographicSize => splitOrthographicSize;
+            public float SplitTargetVisibleHeight => splitTargetVisibleHeight;
+            public int PixelsPerUnit => pixelsPerUnit;
             public float FollowSmoothTime => followSmoothTime;
             public float SnapDistance => snapDistance;
             public float DividerWidth => dividerWidth;
             public Color DividerColor => dividerColor;
+        }
+
+        private enum TwoPlayerViewMode
+        {
+            Split = 0,
+            Shared = 1
+        }
+
+        private struct PlayerSnapshot
+        {
+            public bool HasEntity;
+            public Vector2 Position;
+            public bool IsFinished;
+            public bool IsRespawnPending;
         }
 
         private sealed class FollowView
@@ -44,6 +62,7 @@ namespace FlipFriends.Network
 
         private const int SplitPlayerCount = 2;
         private const float CameraDepth = -20f;
+        private const float FallbackAspect = 16f / 9f;
         // HUD 캔버스(기본 0)보다 먼저 그려 구분선이 HUD를 가리지 않게 한다.
         private const int DividerSortingOrder = -1;
         private static readonly Rect FullRect = new(0f, 0f, 1f, 1f);
@@ -57,6 +76,7 @@ namespace FlipFriends.Network
         private GameObject secondCameraObject;
         private GameObject divider;
         private bool isSplit;
+        private TwoPlayerViewMode twoPlayerViewMode = TwoPlayerViewMode.Split;
 
         public QuantumCameraRig(Transform root, Settings settings)
         {
@@ -64,20 +84,68 @@ namespace FlipFriends.Network
             this.settings = settings ?? new Settings();
         }
 
-        public void Draw(Frame frame, QuantumGame game, bool isOnline)
+        public void Draw(Frame frame, QuantumGame game, bool isOnline, CameraViewRequest viewRequest = CameraViewRequest.None)
         {
             var main = Camera.main;
             if (main == null) return;
             views[0].Camera = main;
             CollectSplitTargets(game, isOnline);
-            SetSplit(splitTargets.Count == SplitPlayerCount, main);
+            if (splitTargets.Count != SplitPlayerCount)
+            {
+                SetSplit(false, main);
+                DrawShared(frame, main);
+                return;
+            }
+
+            DrawOfflineTwoPlayer(frame, main, viewRequest);
+        }
+
+        private void DrawOfflineTwoPlayer(Frame frame, Camera main, CameraViewRequest viewRequest)
+        {
+            var first = ReadPlayerSnapshot(frame, splitTargets[0].Player);
+            var second = ReadPlayerSnapshot(frame, splitTargets[1].Player);
+
+            // 한 명이라도 도착하면 키 상태와 무관하게 남은 플레이어를 따라가는 전체 화면 공유로 전환한다.
+            if (first.IsFinished || second.IsFinished)
+            {
+                SetSplit(false, main);
+                DrawShared(frame, main);
+                return;
+            }
+
+            bool isAnyRespawnPending = first.IsRespawnPending || second.IsRespawnPending;
+            bool hasExceededSharedMaximum = false;
+            // 복귀 대기 중에는 두 사람의 거리가 일시적으로 어긋나므로 상한 초과 판정을 보류한다.
+            if (!isAnyRespawnPending && first.HasEntity && second.HasEntity)
+            {
+                var min = Vector2.Min(first.Position, second.Position);
+                var max = Vector2.Max(first.Position, second.Position);
+                float requiredSize = CalculateSharedSize(min, max, GetFullScreenAspect(main));
+                hasExceededSharedMaximum = requiredSize > settings.SharedMaximumSize;
+            }
+
+            if (viewRequest == CameraViewRequest.Shared)
+            {
+                if (!hasExceededSharedMaximum) twoPlayerViewMode = TwoPlayerViewMode.Shared;
+            }
+            else if (viewRequest == CameraViewRequest.Split)
+            {
+                twoPlayerViewMode = TwoPlayerViewMode.Split;
+            }
+
+            // 공유 상태에서 두 사람이 상한보다 멀어지면 자동으로 분할로 돌아간다(역방향 자동 전환은 없다).
+            if (twoPlayerViewMode == TwoPlayerViewMode.Shared && hasExceededSharedMaximum)
+                twoPlayerViewMode = TwoPlayerViewMode.Split;
+
+            SetSplit(twoPlayerViewMode == TwoPlayerViewMode.Split, main);
             if (isSplit)
             {
-                for (int index = 0; index < SplitPlayerCount; index++) Follow(views[index], frame, splitTargets[index].Player);
+                for (int index = 0; index < SplitPlayerCount; index++)
+                    Follow(views[index], frame, splitTargets[index].Player);
             }
             else
             {
-                DrawShared(frame, main);
+                DrawShared(frame, main, settings.SharedMaximumSize);
             }
         }
 
@@ -93,7 +161,7 @@ namespace FlipFriends.Network
             if (splitTargets[0].Slot > splitTargets[1].Slot) (splitTargets[0], splitTargets[1]) = (splitTargets[1], splitTargets[0]);
         }
 
-        private void DrawShared(Frame frame, Camera camera)
+        private void DrawShared(Frame frame, Camera camera, float? maximumSize = null)
         {
             var query = frame.Filter<Transform2D, FlipFriendsPlayer>();
             var min = new Vector2(float.MaxValue, float.MaxValue);
@@ -110,17 +178,45 @@ namespace FlipFriends.Network
             if (count == 0) return;
             var center = (min + max) / 2;
             camera.transform.position = new Vector3(center.x, center.y, CameraDepth);
-            camera.orthographicSize = Mathf.Max(settings.SharedMinimumSize,
-                (max.x - min.x + settings.SharedHorizontalPadding) / (2 * camera.aspect),
-                (max.y - min.y) / 2 + settings.SharedVerticalPadding);
+            float size = CalculateSharedSize(min, max, GetFullScreenAspect(camera));
+            if (maximumSize.HasValue) size = Mathf.Min(size, maximumSize.Value);
+            camera.orthographicSize = size;
+        }
+
+        private float CalculateSharedSize(Vector2 min, Vector2 max, float aspect)
+        {
+            float safeAspect = aspect > 0f ? aspect : FallbackAspect;
+            return Mathf.Max(
+                settings.SharedMinimumSize,
+                (max.x - min.x + settings.SharedHorizontalPadding) / (2f * safeAspect),
+                (max.y - min.y) / 2f + settings.SharedVerticalPadding);
+        }
+
+        private float CalculateSplitOrthographicSize(Camera camera)
+        {
+            float ppu = Mathf.Max(1, settings.PixelsPerUnit);
+            float targetHeight = Mathf.Max(1f, settings.SplitTargetVisibleHeight);
+            int pixelHeight = camera != null && camera.pixelHeight > 0 ? camera.pixelHeight : Screen.height;
+            if (pixelHeight <= 0) return targetHeight * 0.5f;
+            int scale = Mathf.Max(1, Mathf.RoundToInt(pixelHeight / (ppu * targetHeight)));
+            return pixelHeight / (2f * ppu * scale);
+        }
+
+        private static float GetFullScreenAspect(Camera camera)
+        {
+            if (Screen.width > 0 && Screen.height > 0)
+                return Screen.width / (float)Screen.height;
+            return camera != null && camera.aspect > 0f ? camera.aspect : FallbackAspect;
         }
 
         private void Follow(FollowView view, Frame frame, PlayerRef player)
         {
             var camera = view.Camera;
-            camera.orthographicSize = settings.SplitOrthographicSize;
+            camera.orthographicSize = CalculateSplitOrthographicSize(camera);
+            var snapshot = ReadPlayerSnapshot(frame, player);
             // 도착했거나 복귀 대기 중이면 마지막 위치에 머문다. 복귀 지점으로 크게 이동하면 아래에서 바로 옮긴다.
-            if (!TryGetPlayerPosition(frame, player, out var target)) return;
+            if (!snapshot.HasEntity || snapshot.IsFinished || snapshot.IsRespawnPending) return;
+            var target = snapshot.Position;
             Vector2 current = camera.transform.position;
             bool isFar = (target - current).sqrMagnitude > settings.SnapDistance * settings.SnapDistance;
             Vector2 next;
@@ -137,17 +233,21 @@ namespace FlipFriends.Network
             camera.transform.position = new Vector3(next.x, next.y, CameraDepth);
         }
 
-        private static bool TryGetPlayerPosition(Frame frame, PlayerRef owner, out Vector2 position)
+        private static PlayerSnapshot ReadPlayerSnapshot(Frame frame, PlayerRef owner)
         {
             var query = frame.Filter<Transform2D, FlipFriendsPlayer>();
             while (query.Next(out _, out var transform, out var player))
             {
                 if (player.Player != owner) continue;
-                position = ToVector(transform);
-                return !player.IsFinished && !player.RespawnPending;
+                return new PlayerSnapshot
+                {
+                    HasEntity = true,
+                    Position = ToVector(transform),
+                    IsFinished = player.IsFinished,
+                    IsRespawnPending = player.RespawnPending
+                };
             }
-            position = default;
-            return false;
+            return default;
         }
 
         private static Vector2 ToVector(Transform2D transform) => new(transform.Position.X.AsFloat, transform.Position.Y.AsFloat);

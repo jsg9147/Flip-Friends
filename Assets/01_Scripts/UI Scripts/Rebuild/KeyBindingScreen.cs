@@ -138,7 +138,8 @@ public class KeyBindingScreen : NavigableScreen
                 CancelResetConfirm(true);
         }
 
-        if (rebindingManager != null && rebindingManager.IsRebinding) return;
+        // 패드 LB/RB를 재지정한 직후 같은 프레임에 탭 전환까지 실행되지 않게 막는다.
+        if (rebindingManager != null && (rebindingManager.IsRebinding || rebindingManager.EndedRebindThisFrame)) return;
 
         if (HasConnectedGamepad() != hasConnectedGamepad)
             SyncGamepadTabVisibility(rebuildIfChanged: true);

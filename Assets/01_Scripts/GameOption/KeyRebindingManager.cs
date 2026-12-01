@@ -85,14 +85,22 @@ public class KeyRebindingManager : MonoBehaviour
         ("Reset", KeyBindingSection.Actions),
         ("Previous", KeyBindingSection.CameraAndSystem),
         ("Next", KeyBindingSection.CameraAndSystem),
+        ("SharedView", KeyBindingSection.CameraAndSystem),
+        ("SplitView", KeyBindingSection.CameraAndSystem),
         ("Menu", KeyBindingSection.CameraAndSystem)
     };
 
     private static readonly string[] SharedCommonCameraActions =
     {
         "Previous",
-        "Next"
+        "Next",
+        "SharedView",
+        "SplitView"
     };
+
+    // 공유/분할 화면은 오프라인 로컬 2인 전용이다. 1P 키보드 탭에 두면 쓸 일이 없고,
+    // 그 탭의 재설정은 1·2P 공유 키와 충돌 검사를 하지 않아 공유 키보드의 다른 키와 겹칠 수 있다.
+    private static readonly HashSet<string> TwoPlayerViewActions = new() { "SharedView", "SplitView" };
 
     private static readonly Player2KeyboardAction[] OrderedSharedActions =
     {
@@ -179,6 +187,7 @@ public class KeyRebindingManager : MonoBehaviour
         bool isGamepadTab = tab == KeyBindingTab.Gamepad;
         foreach (var (actionName, section) in OrderedActions)
         {
+            if (!isGamepadTab && TwoPlayerViewActions.Contains(actionName)) continue;
             InputAction action = playerMap.FindAction(actionName, false);
             if (action == null) continue;
 
@@ -693,6 +702,8 @@ public class KeyRebindingManager : MonoBehaviour
         "Jump" => GameLanguage.Get("keys.jump"),
         "Previous" => GameLanguage.Get("keys.previous-camera"),
         "Next" => GameLanguage.Get("keys.next-camera"),
+        "SharedView" => GameLanguage.Get("keys.shared-view"),
+        "SplitView" => GameLanguage.Get("keys.split-view"),
         "Sprint" => GameLanguage.Get("keys.run"),
         "Reset" => GameLanguage.Get("keys.respawn"),
         "Menu" => GameLanguage.Get("keys.menu"),

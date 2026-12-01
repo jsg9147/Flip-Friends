@@ -243,7 +243,13 @@ namespace FlipFriends.Network
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);
             if (frame.Predicted != null) cannons?.Draw(frame.Predicted);
             if (frame.Predicted != null && !isResultOpen) RefreshPlayHints(session, frame.Predicted);
-            if (frame.Predicted != null) cameraRig?.Draw(frame.Predicted, session.Runner.Game, session.Client != null);
+            if (frame.Predicted != null)
+            {
+                var viewRequest = !isResultOpen && !isReturning
+                    ? session.ReadCameraViewRequest()
+                    : CameraViewRequest.None;
+                cameraRig?.Draw(frame.Predicted, session.Runner.Game, session.Client != null, viewRequest);
+            }
             if (session.Client != null && (!session.Client.IsConnectedAndReady ||
                 ((!isResultOpen || flow.Lobby == null) && session.Client.CurrentRoom?.PlayerCount != session.PlayerCount)))
             {

@@ -62,6 +62,8 @@ public static class KeyBindingUiRebuildBuilder
         ("keys.status.canceled", "키 변경을 취소했습니다.", "Rebinding canceled.", "已取消更改按键。", "キー変更をキャンセルしました。"),
         ("keys.status.reset-confirm", "한 번 더 누르면 '{0}' 설정이 기본값으로 돌아갑니다.", "Press again to reset '{0}' to defaults.", "再次点击将「{0}」恢复为默认设置。", "もう一度押すと「{0}」が初期化されます。"),
         ("keys.status.reset-done", "'{0}' 설정을 기본값으로 되돌렸습니다.", "Reset '{0}' to defaults.", "已将「{0}」恢复为默认设置。", "「{0}」を初期設定に戻しました。"),
+        ("keys.shared-view", "공유 화면", "Shared View", "共享画面", "共有画面"),
+        ("keys.split-view", "분할 화면", "Split View", "分屏画面", "分割画面"),
         ("방향키", "방향키", "Arrows", "方向键", "方向キー")
     };
 

@@ -37,6 +37,11 @@ namespace FlipFriends.Network
 
         internal (string Up, string Down, string Interact, string Jump) GetPlayHints(int localSlot) =>
             playerInput?.GetPlayHints(localSlot) ?? ("위", "아래", "들기", "점프");
+
+        internal CameraViewRequest ReadCameraViewRequest() =>
+            IsInputEnabled && !waitsForNeutralInput
+                ? playerInput?.ReadCameraViewRequest() ?? CameraViewRequest.None
+                : CameraViewRequest.None;
         public bool HasInputSubscription => inputSubscription != null;
         public static int ActiveInputSubscriptions { get; private set; }
         public Func<int, int, Quantum.Input> InputSource { get; set; }
