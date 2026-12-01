@@ -44,7 +44,7 @@ namespace FlipFriends.Network
                     renderer.sprite = sprite;
                     renderer.color = Colors[(int)player.Player % Colors.Length];
                     renderer.sortingOrder = 10;
-                    view.transform.localScale = new Vector3(0.8f / sprite.bounds.size.x, 1 / sprite.bounds.size.y, 1);
+                    view.transform.localScale = new Vector3(1f / sprite.bounds.size.x, 1 / sprite.bounds.size.y, 1);
                     views.Add(entity, view);
                 }
                 view.SetActive(!player.IsFinished && !player.RespawnPending);
@@ -65,7 +65,7 @@ namespace FlipFriends.Network
                 }
                 if (body.sprite == null) body.sprite = sprite;
                 var size = body.sprite.bounds.size;
-                view.transform.localScale = new Vector3(0.8f / size.x, (player.ShrinkTicks > 0 ? 0.5f : 1f) / size.y, 1);
+                view.transform.localScale = new Vector3((player.ShrinkTicks > 0 ? 0.8f : 1f) / size.x, (player.ShrinkTicks > 0 ? 0.5f : 1f) / size.y, 1);
                 if (player.ShrinkTicks > 0) view.transform.position += Vector3.down * 0.25f;
                 body.flipX = player.Facing < 0;
                 // 피격 연출은 이벤트가 아니라 프레임의 무적 틱에서 다시 계산한다. 예측 재시뮬레이션으로 중복 재생되지 않는다.
