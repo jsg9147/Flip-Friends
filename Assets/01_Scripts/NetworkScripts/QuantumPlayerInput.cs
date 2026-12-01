@@ -16,13 +16,6 @@ namespace FlipFriends.Network
         Gamepad4 = 5
     }
 
-    public enum CameraViewRequest
-    {
-        None = 0,
-        Shared = 1,
-        Split = 2
-    }
-
     public sealed class QuantumPlayerInput : IDisposable
     {
         private const string SharedViewActionName = "SharedView";
