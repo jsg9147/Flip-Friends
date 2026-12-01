@@ -11,7 +11,7 @@ namespace FlipFriends.Network
 {
     public sealed class QuantumGameView : MonoBehaviour
     {
-        private enum Hint { None, Carry, EscapeWaiting, Escape, Goal }
+        private enum Hint { None, Carry, EscapeWaiting, Escape, Goal, Spectate }
 
         private readonly (Hint Kind, int Target, string Primary, string Secondary)[] displayedHints =
             new (Hint, int, string, string)[QuantumGameContent.MaxPlayers];
@@ -242,14 +242,19 @@ namespace FlipFriends.Network
             if (frame.Predicted != null) devices?.Draw(frame.Predicted);
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);
             if (frame.Predicted != null) cannons?.Draw(frame.Predicted);
-            if (frame.Predicted != null && !isResultOpen) RefreshPlayHints(session, frame.Predicted);
             if (frame.Predicted != null)
             {
-                var viewRequest = !isResultOpen && !isReturning
+                bool canReadLocalCameraInput = !isResultOpen && !isReturning;
+                var viewRequest = canReadLocalCameraInput
                     ? session.ReadCameraViewRequest()
                     : CameraViewRequest.None;
-                cameraRig?.Draw(frame.Predicted, session.Runner.Game, session.Client != null, viewRequest);
+                var spectatorStep = canReadLocalCameraInput
+                    ? session.ReadSpectatorStep()
+                    : SpectatorStep.None;
+                cameraRig?.Draw(frame.Predicted, session.Runner.Game, session.Client != null, viewRequest, spectatorStep);
             }
+            // 관전 대상은 cameraRig.Draw에서 갱신되므로 HUD 안내를 그 뒤에 맞춘다.
+            if (frame.Predicted != null && !isResultOpen) RefreshPlayHints(session, frame.Predicted);
             if (session.Client != null && (!session.Client.IsConnectedAndReady ||
                 ((!isResultOpen || flow.Lobby == null) && session.Client.CurrentRoom?.PlayerCount != session.PlayerCount)))
             {
@@ -289,6 +294,15 @@ namespace FlipFriends.Network
                     break;
                 }
             }
+            if (session.Client != null && cameraRig != null && cameraRig.SpectatedPlayer.HasValue)
+            {
+                int slot = localSlots.Count > 0 ? localSlots[0] : 0;
+                if (slot >= 0 && slot < currentHints.Length)
+                {
+                    var keys = session.GetPlayHints(slot);
+                    currentHints[slot] = (Hint.Spectate, (int)cameraRig.SpectatedPlayer.Value + 1, keys.Previous, keys.Next);
+                }
+            }
 
             bool changed = false;
             for (int slot = 0; slot < currentHints.Length; slot++)
@@ -320,6 +334,9 @@ namespace FlipFriends.Network
                         break;
                     case Hint.Goal:
                         hintText.Append(GameLanguage.Source("{0} 도착", hint.Primary));
+                        break;
+                    case Hint.Spectate:
+                        hintText.Append(GameLanguage.Source("관전 중 · {0}P · {1}/{2} 전환", hint.Target, hint.Primary, hint.Secondary));
                         break;
                 }
                 count++;

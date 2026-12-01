@@ -94,6 +94,9 @@ public static class PlayAndMapEditorLocalizationSetup
         ("오브젝트 #{0}의 팔레트 ID가 없거나 등록되지 않았습니다.", "오브젝트 #{0}의 팔레트 ID가 없거나 등록되지 않았습니다.", "Object #{0} has an unknown palette ID.", "物体 #{0} 的调色板 ID 无效。", "オブジェクト #{0} のパレット ID が無効です。"),
         ("오브젝트 #{0} ({1})의 좌표가 맵 경계 밖입니다: {2}", "오브젝트 #{0} ({1})의 좌표가 맵 경계 밖입니다: {2}", "Object #{0} ({1}) is out of map bounds: {2}", "物体 #{0} ({1}) 超出地图边界: {2}", "オブジェクト #{0} ({1}) がマップ範囲外です: {2}"),
         ("오브젝트 #{0} ({1})과 #{2} ({3})의 위치가 겹칩니다.", "오브젝트 #{0} ({1})과 #{2} ({3})의 위치가 겹칩니다.", "Objects #{0} ({1}) and #{2} ({3}) overlap.", "物体 #{0} ({1}) 与 #{2} ({3}) 位置重叠。", "オブジェクト #{0} ({1}) と #{2} ({3}) が重なっています。"),
+
+        // QuantumPlay 관전 HUD
+        ("관전 중 · {0}P · {1}/{2} 전환", "관전 중 · {0}P · {1}/{2} 전환", "Spectating · P{0} · {1}/{2} Switch", "观战中 · {0}P · {1}/{2} 切换", "観戦中 · {0}P · {1}/{2} 切替"),
     };
 
     public static void RunAllAndFrames()
@@ -118,6 +121,20 @@ public static class PlayAndMapEditorLocalizationSetup
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("[PlayAndMapEditorLocalizationSetup] 4개 언어(en/ko/zh-Hans/ja) MapEditor 다국어 테이블·씬 연결을 완료했습니다.");
+    }
+
+    [MenuItem("Tools/Flip Friends/UI/Update Play & MapEditor Menu Table")]
+    public static void UpdateMenuTableOnly()
+    {
+        if (EditorApplication.isPlaying)
+        {
+            Debug.LogError("Play 모드에서는 다국어 테이블을 갱신할 수 없습니다.");
+            return;
+        }
+
+        UpdateMenuStringTable();
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
     }
 
     private static void UpdateMenuStringTable()

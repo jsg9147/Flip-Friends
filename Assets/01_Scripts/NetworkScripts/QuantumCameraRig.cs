@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace FlipFriends.Network
 {
     // 오프라인 로컬 2인은 기본 좌우 분할(1P 왼쪽)에서 단축키로 공유/분할을 전환한다.
-    // 그 밖의 경우(1인·3~4인 오프라인, 온라인)는 카메라 하나가 남아 있는 플레이어 전원을 담는다.
+    // 온라인은 로컬 플레이어를 전체 화면으로 따라가고, 도착 후에는 남은 플레이어를 관전한다.
+    // 오프라인 1인·3~4인은 카메라 하나가 남아 있는 플레이어 전원을 담는다.
     public sealed class QuantumCameraRig : IDisposable
     {
         [Serializable]
@@ -18,11 +19,13 @@ namespace FlipFriends.Network
             [SerializeField] private float sharedMaximumSize = 9.375f;
             [SerializeField] private float sharedHorizontalPadding = 4f;
             [SerializeField] private float sharedVerticalPadding = 4f;
+            [Header("전체 화면 추적")]
+            [SerializeField] private float fullScreenTargetVisibleHeight = 14f;
             [Header("좌우 분할 화면")]
             [SerializeField] private float splitTargetVisibleHeight = 18.75f;
             [SerializeField] private int pixelsPerUnit = 16;
             [SerializeField] private float followSmoothTime = 0.15f;
-            [Tooltip("목표와 이 거리 이상 떨어지면(복귀·첫 프레임) 부드럽게 따라가지 않고 바로 옮긴다.")]
+            [Tooltip("목표와 이 거리 이상 떨어지면(복귀·첫 프레임·관전 전환) 부드럽게 따라가지 않고 바로 옮긴다.")]
             [SerializeField] private float snapDistance = 10f;
             [SerializeField] private float dividerWidth = 6f;
             [SerializeField] private Color dividerColor = new(0.08f, 0.08f, 0.1f, 1f);
@@ -31,6 +34,7 @@ namespace FlipFriends.Network
             public float SharedMaximumSize => sharedMaximumSize;
             public float SharedHorizontalPadding => sharedHorizontalPadding;
             public float SharedVerticalPadding => sharedVerticalPadding;
+            public float FullScreenTargetVisibleHeight => fullScreenTargetVisibleHeight;
             public float SplitTargetVisibleHeight => splitTargetVisibleHeight;
             public int PixelsPerUnit => pixelsPerUnit;
             public float FollowSmoothTime => followSmoothTime;
@@ -72,11 +76,17 @@ namespace FlipFriends.Network
         private readonly Transform root;
         private readonly Settings settings;
         private readonly FollowView[] views = { new(), new() };
-        private readonly List<(int Slot, PlayerRef Player)> splitTargets = new(SplitPlayerCount);
+        private readonly List<(int Slot, PlayerRef Player)> localTargets = new(QuantumGameContent.MaxPlayers);
+        private readonly List<PlayerRef> activeFollowTargets = new(QuantumGameContent.MaxPlayers);
+        private readonly List<SpectatorCandidate> spectatorCandidates = new(QuantumGameContent.MaxPlayers);
         private GameObject secondCameraObject;
         private GameObject divider;
         private bool isSplit;
         private TwoPlayerViewMode twoPlayerViewMode = TwoPlayerViewMode.Split;
+        private PlayerRef? spectatedPlayer;
+
+        public PlayerRef? SpectatedPlayer => spectatedPlayer;
+        public bool IsSpectating => spectatedPlayer.HasValue;
 
         public QuantumCameraRig(Transform root, Settings settings)
         {
@@ -84,26 +94,85 @@ namespace FlipFriends.Network
             this.settings = settings ?? new Settings();
         }
 
-        public void Draw(Frame frame, QuantumGame game, bool isOnline, CameraViewRequest viewRequest = CameraViewRequest.None)
+        public void Draw(
+            Frame frame,
+            QuantumGame game,
+            bool isOnline,
+            CameraViewRequest viewRequest = CameraViewRequest.None,
+            SpectatorStep spectatorStep = SpectatorStep.None)
         {
             var main = Camera.main;
             if (main == null) return;
             views[0].Camera = main;
-            CollectSplitTargets(game, isOnline);
-            if (splitTargets.Count != SplitPlayerCount)
+            CollectLocalTargets(game);
+            if (isOnline)
+            {
+                DrawOnline(frame, main, localTargets, spectatorStep);
+                return;
+            }
+
+            spectatedPlayer = null;
+            if (localTargets.Count != SplitPlayerCount)
             {
                 SetSplit(false, main);
                 DrawShared(frame, main);
                 return;
             }
 
-            DrawOfflineTwoPlayer(frame, main, viewRequest);
+            DrawOfflineTwoPlayer(frame, main, localTargets, viewRequest);
         }
 
-        private void DrawOfflineTwoPlayer(Frame frame, Camera main, CameraViewRequest viewRequest)
+        // 로컬 대상 목록을 받아 이후 로컬 2인 온라인 등으로 확장하기 쉽게 유지한다.
+        private void DrawOnline(
+            Frame frame,
+            Camera main,
+            IReadOnlyList<(int Slot, PlayerRef Player)> targets,
+            SpectatorStep spectatorStep)
         {
-            var first = ReadPlayerSnapshot(frame, splitTargets[0].Player);
-            var second = ReadPlayerSnapshot(frame, splitTargets[1].Player);
+            SetSplit(false, main);
+            main.orthographicSize = CalculatePixelPerfectOrthographicSize(main, settings.FullScreenTargetVisibleHeight);
+            if (targets.Count == 0)
+            {
+                spectatedPlayer = null;
+                return;
+            }
+
+            var localPlayer = targets[0].Player;
+            var localSnapshot = ReadPlayerSnapshot(frame, localPlayer);
+            if (!localSnapshot.HasEntity)
+            {
+                spectatedPlayer = null;
+                return;
+            }
+
+            activeFollowTargets.Clear();
+            if (!localSnapshot.IsFinished)
+            {
+                spectatedPlayer = null;
+                activeFollowTargets.Add(localPlayer);
+                FollowTargets(frame, activeFollowTargets, settings.FullScreenTargetVisibleHeight);
+                return;
+            }
+
+            // 내 캐릭터가 도착한 뒤에만 아직 도착하지 않은 다른 플레이어를 관전한다.
+            CollectSpectatorCandidates(frame);
+            int? currentId = spectatedPlayer.HasValue ? (int)spectatedPlayer.Value : null;
+            int? nextId = SpectatorTargetSelector.SelectTarget(spectatorCandidates, (int)localPlayer, currentId, spectatorStep);
+            spectatedPlayer = nextId.HasValue ? (PlayerRef)nextId.Value : null;
+            if (!spectatedPlayer.HasValue) return;
+
+            activeFollowTargets.Add(spectatedPlayer.Value);
+            FollowTargets(frame, activeFollowTargets, settings.FullScreenTargetVisibleHeight);
+        }
+
+        private void DrawOfflineTwoPlayer(
+            Frame frame,
+            Camera main,
+            IReadOnlyList<(int Slot, PlayerRef Player)> targets,
+            CameraViewRequest viewRequest)
+        {
+            var first = ReadPlayerSnapshot(frame, targets[0].Player);
+            var second = ReadPlayerSnapshot(frame, targets[1].Player);
 
             // 한 명이라도 도착하면 키 상태와 무관하게 남은 플레이어를 따라가는 전체 화면 공유로 전환한다.
             if (first.IsFinished || second.IsFinished)
@@ -140,8 +209,10 @@ namespace FlipFriends.Network
             SetSplit(twoPlayerViewMode == TwoPlayerViewMode.Split, main);
             if (isSplit)
             {
-                for (int index = 0; index < SplitPlayerCount; index++)
-                    Follow(views[index], frame, splitTargets[index].Player);
+                activeFollowTargets.Clear();
+                for (int index = 0; index < targets.Count; index++)
+                    activeFollowTargets.Add(targets[index].Player);
+                FollowTargets(frame, activeFollowTargets, settings.SplitTargetVisibleHeight);
             }
             else
             {
@@ -149,16 +220,25 @@ namespace FlipFriends.Network
             }
         }
 
-        // 분할 화면은 오프라인 로컬 2인에만 쓴다. 온라인 1인 추적과 로컬 2인 온라인은 다음 단계에서 이 판정을 넓힌다.
-        private void CollectSplitTargets(QuantumGame game, bool isOnline)
+        private void CollectLocalTargets(QuantumGame game)
         {
-            splitTargets.Clear();
-            if (isOnline) return;
+            localTargets.Clear();
             var players = game.GetLocalPlayers();
             var slots = game.GetLocalPlayerSlots();
-            if (players.Count != SplitPlayerCount || slots.Count != SplitPlayerCount) return;
-            for (int index = 0; index < SplitPlayerCount; index++) splitTargets.Add((slots[index], players[index]));
-            if (splitTargets[0].Slot > splitTargets[1].Slot) (splitTargets[0], splitTargets[1]) = (splitTargets[1], splitTargets[0]);
+            for (int index = 0; index < players.Count; index++)
+            {
+                int slot = index < slots.Count ? slots[index] : index;
+                localTargets.Add((slot, players[index]));
+            }
+            localTargets.Sort((left, right) => left.Slot.CompareTo(right.Slot));
+        }
+
+        private void CollectSpectatorCandidates(Frame frame)
+        {
+            spectatorCandidates.Clear();
+            var query = frame.Filter<FlipFriendsPlayer>();
+            while (query.Next(out _, out var player))
+                spectatorCandidates.Add(new SpectatorCandidate((int)player.Player, player.IsFinished));
         }
 
         private void DrawShared(Frame frame, Camera camera, float? maximumSize = null)
@@ -192,10 +272,10 @@ namespace FlipFriends.Network
                 (max.y - min.y) / 2f + settings.SharedVerticalPadding);
         }
 
-        private float CalculateSplitOrthographicSize(Camera camera)
+        private float CalculatePixelPerfectOrthographicSize(Camera camera, float targetVisibleHeight)
         {
             float ppu = Mathf.Max(1, settings.PixelsPerUnit);
-            float targetHeight = Mathf.Max(1f, settings.SplitTargetVisibleHeight);
+            float targetHeight = Mathf.Max(1f, targetVisibleHeight);
             int pixelHeight = camera != null && camera.pixelHeight > 0 ? camera.pixelHeight : Screen.height;
             if (pixelHeight <= 0) return targetHeight * 0.5f;
             int scale = Mathf.Max(1, Mathf.RoundToInt(pixelHeight / (ppu * targetHeight)));
@@ -209,16 +289,23 @@ namespace FlipFriends.Network
             return camera != null && camera.aspect > 0f ? camera.aspect : FallbackAspect;
         }
 
-        private void Follow(FollowView view, Frame frame, PlayerRef player)
+        private void FollowTargets(Frame frame, IReadOnlyList<PlayerRef> targets, float targetVisibleHeight)
+        {
+            int count = Mathf.Min(targets.Count, views.Length);
+            for (int index = 0; index < count; index++)
+                Follow(views[index], frame, targets[index], targetVisibleHeight);
+        }
+
+        private void Follow(FollowView view, Frame frame, PlayerRef player, float targetVisibleHeight)
         {
             var camera = view.Camera;
-            camera.orthographicSize = CalculateSplitOrthographicSize(camera);
+            camera.orthographicSize = CalculatePixelPerfectOrthographicSize(camera, targetVisibleHeight);
             var snapshot = ReadPlayerSnapshot(frame, player);
             // 도착했거나 복귀 대기 중이면 마지막 위치에 머문다. 복귀 지점으로 크게 이동하면 아래에서 바로 옮긴다.
             if (!snapshot.HasEntity || snapshot.IsFinished || snapshot.IsRespawnPending) return;
             var target = snapshot.Position;
             Vector2 current = camera.transform.position;
-            bool isFar = (target - current).sqrMagnitude > settings.SnapDistance * settings.SnapDistance;
+            bool isFar = (target - current).sqrMagnitude >= settings.SnapDistance * settings.SnapDistance;
             Vector2 next;
             if (!view.HasPosition || isFar)
             {

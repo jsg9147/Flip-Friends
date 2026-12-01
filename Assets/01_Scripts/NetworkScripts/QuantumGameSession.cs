@@ -35,13 +35,18 @@ namespace FlipFriends.Network
         public int PlayerCount { get; private set; }
         internal MapCompletionTarget CompletionTarget { get; set; }
 
-        internal (string Up, string Down, string Interact, string Jump) GetPlayHints(int localSlot) =>
-            playerInput?.GetPlayHints(localSlot) ?? ("위", "아래", "들기", "점프");
+        internal (string Up, string Down, string Interact, string Jump, string Previous, string Next) GetPlayHints(int localSlot) =>
+            playerInput?.GetPlayHints(localSlot) ?? ("위", "아래", "들기", "점프", "1", "2");
 
         internal CameraViewRequest ReadCameraViewRequest() =>
             IsInputEnabled && !waitsForNeutralInput
                 ? playerInput?.ReadCameraViewRequest() ?? CameraViewRequest.None
                 : CameraViewRequest.None;
+
+        internal SpectatorStep ReadSpectatorStep() =>
+            IsInputEnabled && !waitsForNeutralInput
+                ? playerInput?.ReadSpectatorStep() ?? SpectatorStep.None
+                : SpectatorStep.None;
         public bool HasInputSubscription => inputSubscription != null;
         public static int ActiveInputSubscriptions { get; private set; }
         public Func<int, int, Quantum.Input> InputSource { get; set; }
