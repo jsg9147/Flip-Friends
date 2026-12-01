@@ -377,8 +377,6 @@ namespace FlipFriends.Network
             for (int slot = 0; slot < actions.Length; slot++) Release(slot);
         }
 
-        public static Quantum.Input Read(int localSlot) => ReadKeyboard(Keyboard.current, localSlot);
-
         private static Quantum.Input ReadSharedKeyboard(Keyboard keyboard, bool isPlayer2)
         {
             if (keyboard == null || !keyboard.added) return default;

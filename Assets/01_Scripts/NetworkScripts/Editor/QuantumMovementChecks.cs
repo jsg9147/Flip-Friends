@@ -59,6 +59,7 @@ public static class QuantumMovementChecks
                 runner.IsSessionUpdateDisabled = true;
                 for (int i = 0; i < 1200 && !expected.ContainsKey(960); i++) runner.Service(1f / 60);
                 evidence.AssertComplete();
+                await CheckKeyboardAsync();
                 CheckTransitions(runner.Game.Frames.Verified);
                 var record = runner.Game.GetRecordedReplay(includeChecksums: true);
                 var serializer = new QuantumUnityJsonSerializer();
@@ -87,7 +88,6 @@ public static class QuantumMovementChecks
 
     private static void CheckTransitions(Frame frame)
     {
-        CheckKeyboard();
         var position = new Transform2D { Position = new FPVector2(0, FP.FromString("0.5")) };
         var state = new FlipFriendsPlayer { IsGrounded = true };
         var dt = frame.DeltaTime;
@@ -209,39 +209,89 @@ public static class QuantumMovementChecks
         Summary = $"통과: 규칙 버전 분리·키보드 두 슬롯·가속·감속·반전·달리기·공중·보너스 조건·해제 컷·유지 중복 금지·로프18틱·벽/천장 누적 상태·도착 정지\n짧은 점프={shortHeight}, 긴 점프={longHeight}, DeltaTime={dt}(원시 {dt.RawValue}), Unity SmoothDamp 600틱 최대 속도 오차={maxError}";
     }
 
-    private static void CheckKeyboard()
+    private static async Task CheckKeyboardAsync()
     {
-        var original = UnityEngine.InputSystem.Keyboard.current;
-        var pairedDevices = UnityEngine.InputSystem.PlayerInput.all.Select(input =>
-            (User: input.user, Devices: input.devices.ToArray())).ToArray();
-        var keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
-        try
+        using var scope = QuantumInputCheckHelper.Begin();
+        var keyboard = scope.Keyboard;
+
+        // 2인 공유 키보드 모드: 1P(공유 좌측 기본값)와 2P(공유 우측 기본값)의 슬롯 독립 및 해제를 검증한다.
+        var p1Keys = new[]
         {
-            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(
-                UnityEngine.InputSystem.Key.D, UnityEngine.InputSystem.Key.S, UnityEngine.InputSystem.Key.Space, UnityEngine.InputSystem.Key.LeftShift, UnityEngine.InputSystem.Key.E, UnityEngine.InputSystem.Key.R));
-            UnityEngine.InputSystem.InputSystem.Update();
-            var first = QuantumPlayerInput.Read(0);
-            var second = QuantumPlayerInput.Read(1);
-            Require(first.Horizontal == 1 && first.Jump.IsDown && first.Run.IsDown && second.Horizontal == 0 && !second.Jump.IsDown && !second.Run.IsDown, "1P 키·슬롯 독립");
-            Require(first.Reset.IsDown && !second.Reset.IsDown, "1P Reset 슬롯 독립");
-            Require(first.Interact.IsDown && first.Vertical == -1 && !second.Interact.IsDown, "1P 아래+들기·슬롯 독립");
-            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(
-                UnityEngine.InputSystem.Key.LeftArrow, UnityEngine.InputSystem.Key.DownArrow, UnityEngine.InputSystem.Key.RightCtrl, UnityEngine.InputSystem.Key.RightShift, UnityEngine.InputSystem.Key.Enter, UnityEngine.InputSystem.Key.Backspace));
-            UnityEngine.InputSystem.InputSystem.Update();
-            first = QuantumPlayerInput.Read(0); second = QuantumPlayerInput.Read(1);
-            Require(first.Horizontal == 0 && !first.Jump.IsDown && !first.Run.IsDown && second.Horizontal == -1 && second.Jump.IsDown && second.Run.IsDown, "키 해제·2P 키·슬롯 독립");
-            Require(!first.Reset.IsDown && second.Reset.IsDown, "Reset 해제와 2P 슬롯 독립");
-            Require(!first.Interact.IsDown && second.Interact.IsDown && second.Vertical == -1, "2P 아래+들기·1P 해제");
+            scope.KeyForPath(Player1SharedKeyboardBindings.GetDefaultPath(Player2KeyboardAction.MoveRight)),
+            scope.KeyForPath(Player1SharedKeyboardBindings.GetDefaultPath(Player2KeyboardAction.MoveDown)),
+            scope.KeyForPath(Player1SharedKeyboardBindings.GetDefaultPath(Player2KeyboardAction.Jump)),
+            scope.KeyForPath(Player1SharedKeyboardBindings.GetDefaultPath(Player2KeyboardAction.Sprint)),
+            scope.KeyForPath(Player1SharedKeyboardBindings.GetDefaultPath(Player2KeyboardAction.Interact)),
+            scope.KeyForPath(Player1SharedKeyboardBindings.GetDefaultPath(Player2KeyboardAction.Reset))
+        };
+        var p2Keys = new[]
+        {
+            scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.MoveLeft)),
+            scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.MoveDown)),
+            scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.Jump)),
+            scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.Sprint)),
+            scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.Interact)),
+            scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.Reset))
+        };
+
+        using (var sharedInput = new QuantumPlayerInput(new[] { LocalInputDeviceKind.Keyboard1, LocalInputDeviceKind.Keyboard2 }))
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(p1Keys));
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
+            {
+                var first = sharedInput.ReadSlot(0);
+                var second = sharedInput.ReadSlot(1);
+                Require(first.Horizontal == 1 && first.Jump.IsDown && first.Run.IsDown && second.Horizontal == 0 && !second.Jump.IsDown && !second.Run.IsDown, "공유 1P 키·슬롯 독립");
+                Require(first.Reset.IsDown && !second.Reset.IsDown, "공유 1P Reset 슬롯 독립");
+                Require(first.Interact.IsDown && first.Vertical == -1 && !second.Interact.IsDown, "공유 1P 아래+들기·슬롯 독립");
+            });
+
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(p2Keys));
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
+            {
+                var first = sharedInput.ReadSlot(0);
+                var second = sharedInput.ReadSlot(1);
+                Require(first.Horizontal == 0 && !first.Jump.IsDown && !first.Run.IsDown && second.Horizontal == -1 && second.Jump.IsDown && second.Run.IsDown, "공유 1P 해제·2P 키·슬롯 독립");
+                Require(!first.Reset.IsDown && second.Reset.IsDown, "공유 Reset 해제와 2P 슬롯 독립");
+                Require(!first.Interact.IsDown && second.Interact.IsDown && second.Vertical == -1, "공유 2P 아래+들기·1P 해제");
+            });
+
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
+            {
+                var first = sharedInput.ReadSlot(0);
+                var second = sharedInput.ReadSlot(1);
+                Require(first.Horizontal == 0 && first.Vertical == 0 && !first.Jump.IsDown && !first.Run.IsDown && !first.Interact.IsDown && !first.Reset.IsDown, "공유 1P 전체 해제");
+                Require(second.Horizontal == 0 && second.Vertical == 0 && !second.Jump.IsDown && !second.Run.IsDown && !second.Interact.IsDown && !second.Reset.IsDown, "공유 2P 전체 해제");
+            });
         }
-        finally
+
+        // 1인 키보드 모드: InputSystem_Actions.inputactions 기본 1P 바인딩이 1P 입력으로 읽히고 해제되는지 검증한다.
+        var soloKeys = new[]
         {
-            UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
-            // 가상 키보드로 자동 전환된 UI 입력을 검사 전 장치에 다시 연결한다.
-            foreach (var paired in pairedDevices)
-                if (paired.User.valid)
-                    foreach (var device in paired.Devices.Where(device => device.added))
-                        UnityEngine.InputSystem.Users.InputUser.PerformPairingWithDevice(device, paired.User);
-            if (original != null) original.MakeCurrent();
+            scope.KeyForDefaultAction("Move", "right"),
+            scope.KeyForDefaultAction("Move", "down"),
+            scope.KeyForDefaultAction("Jump"),
+            scope.KeyForDefaultAction("Sprint"),
+            scope.KeyForDefaultAction("Interact"),
+            scope.KeyForDefaultAction("Reset")
+        };
+
+        using (var soloInput = new QuantumPlayerInput(new[] { LocalInputDeviceKind.Keyboard1 }))
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(soloKeys));
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
+            {
+                var solo = soloInput.ReadSlot(0);
+                Require(solo.Horizontal == 1 && solo.Vertical == -1 && solo.Jump.IsDown && solo.Run.IsDown && solo.Interact.IsDown && solo.Reset.IsDown, "1인 키보드 기본 키 입력");
+            });
+
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
+            {
+                var solo = soloInput.ReadSlot(0);
+                Require(solo.Horizontal == 0 && solo.Vertical == 0 && !solo.Jump.IsDown && !solo.Run.IsDown && !solo.Interact.IsDown && !solo.Reset.IsDown, "1인 키보드 전체 해제");
+            });
         }
     }
 

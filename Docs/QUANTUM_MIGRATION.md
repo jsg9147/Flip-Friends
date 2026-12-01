@@ -45,6 +45,7 @@
 
 ## 검증
 
+- 2026-12-02 키 설정 개편 이후 `QuantumMovementChecks.CheckKeyboardAsync`와 `QuantumProductChecks.CheckExplicitLocalInput`을 `QuantumInputCheckHelper` 공통 스코프로 통합해 2인 공유(`ReadSlot(0/1)`)·1인(`ReadSlot(0)`) 제품 입력 경로를 검증하도록 복구하고 정적 `QuantumPlayerInput.Read(int)`를 제거했다. Unity 6000.6.8f1 콘솔 컴파일 오류 0건(지정 SDK `dotnet build Assembly-CSharp.csproj -m:1`은 기존 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 오류 4건으로 선행 중단). 새 Main Play(포커스 없음 `is_focused=false`)에서 `RunOffline` 전체 통과(`Logs/QuantumProductOffline.txt` `"통과:"`, Unity 오류 0) 및 실행 전후 사용자 `PlayerPrefs`(`bindings`·`bindings_shared_p1`·`bindings_p2`) 일치를 확인했다. OS 창 포커스 있음(`is_focused=true`) 조건은 비대화형 세션에서 창 핸들을 얻지 못해 미실행이며, 실물 키보드 두 사람 조작도 미실행이다.
 - 2P 입력으로 보고됐던 CheckExplicitLocalInput 실패는 포커스 없는 에디터에서 InputSystem.Update()가 Editor 버퍼를 갱신해 1P 액션을 판정하지 못한 검사 문제였다. 2P 원시 키와 경로 조회는 정상임을 재현했다. 검사는 onAfterUpdate의 Dynamic 시점에서 1P·2P·패드를 함께 판정하고, 검사 동안의 포커스 정책·갱신 모드·키 설정을 finally에서 복원한다. 키보드 없는 배치는 검사 전용 키보드를 제공하고 제거한다.
 - 2026-12-01 Unity 6000.6.8f1의 새 Main Play에서 QuantumProductChecks.RunOffline 전체를 통과했다. 1P/2P 키 분리, 2P 재설정 저장·복원/이전 키 무효화, 키보드·패드 분리/재연결과 기존 이동·상호작용·복귀·장치·기록/재생·Main 왕복을 검증했다. Unity 오류 0, 종료 후 입력·장치 구독 각각 0이며 입력 옵션 복원을 확인했다. 지정 SDK 런타임·에디터 빌드 오류 0(경고 각각 35·41건). 실물 다인 조작·Steam은 이번 수정에서 미실행이다.
 

@@ -356,30 +356,13 @@ public static class QuantumProductChecks
 
     private static async Task CheckExplicitLocalInput(QuantumGameFlow flow)
     {
-        const string bindingKey = "bindings";
-        bool hadBindings = PlayerPrefs.HasKey(bindingKey);
-        string previousBindings = PlayerPrefs.GetString(bindingKey);
-        bool hadPlayer2Bindings = PlayerPrefs.HasKey(Player2KeyboardBindings.PreferenceKey);
-        string previousPlayer2Bindings = PlayerPrefs.GetString(Player2KeyboardBindings.PreferenceKey);
-        var inputSettings = InputSystem.settings;
-        var previousBackgroundBehavior = inputSettings.backgroundBehavior;
-        var previousEditorInputBehavior = inputSettings.editorInputBehaviorInPlayMode;
-        var previousUpdateMode = inputSettings.updateMode;
-        var previousKeyboard = Keyboard.current;
-        bool wasPreviousKeyboardEnabled = previousKeyboard?.enabled == true;
-        var keyboard = InputSystem.AddDevice<Keyboard>();
+        using var scope = QuantumInputCheckHelper.Begin();
+        var keyboard = scope.Keyboard;
         var firstPad = InputSystem.AddDevice<Gamepad>();
         var secondPad = InputSystem.AddDevice<Gamepad>();
         var bindings = UnityEngine.Object.Instantiate(InputSystem.actions);
         try
         {
-            // CLI·배치 실행에는 Game View 포커스가 없으므로 합성 입력만 검사하는 동안 게임 갱신으로 전달한다.
-            inputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            inputSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            inputSettings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
-            InputSystem.EnableDevice(keyboard);
-            Player2KeyboardBindings.ResetToDefaults();
-            keyboard.MakeCurrent();
             bindings.RemoveAllBindingOverrides();
             var jump = bindings.FindAction("Player/Jump", true);
             int keyboardBinding = jump.bindings.ToList().FindIndex(binding =>
@@ -390,8 +373,23 @@ public static class QuantumProductChecks
                 binding.path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase));
             Require(gamepadBinding >= 0, "기존 게임패드 점프 바인딩");
             jump.ApplyBindingOverride(gamepadBinding, "<Gamepad>/buttonWest");
-            PlayerPrefs.SetString(bindingKey, bindings.SaveBindingOverridesAsJson());
+            PlayerPrefs.SetString(QuantumInputCheckHelper.PrimaryBindingsKey, bindings.SaveBindingOverridesAsJson());
 
+            // 1인 키보드 모드에서는 bindings의 재설정 키보드 점프가 반영된다.
+            using (var soloInput = new QuantumPlayerInput(new[] { LocalInputDeviceKind.Keyboard1 }))
+            {
+                Require(string.Equals(soloInput.GetPlayHints(0).Jump, "X", StringComparison.OrdinalIgnoreCase),
+                    "1인 키보드 안내에 재설정된 점프 키 표시");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X));
+                await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
+                    Require(soloInput.ReadSlot(0).Jump, "1인 키보드 재설정 점프 입력"));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
+                    Require(!soloInput.ReadSlot(0).Jump, "1인 키보드 재설정 점프 해제"));
+            }
+
+            // 2인 공유 키보드 모드에서는 Keyboard1이 Player1SharedKeyboardBindings를 사용한다.
+            Player1SharedKeyboardBindings.SetPath(Player2KeyboardAction.Jump, "<Keyboard>/x");
             var slots = new[] { LocalInputDeviceKind.Keyboard2, LocalInputDeviceKind.Gamepad2,
                 LocalInputDeviceKind.Keyboard1, LocalInputDeviceKind.Gamepad1 };
             using var input = new QuantumPlayerInput(slots, false, new[] { firstPad, secondPad });
@@ -399,13 +397,16 @@ public static class QuantumProductChecks
                 string.Equals(input.GetPlayHints(2).Jump, "X", StringComparison.OrdinalIgnoreCase) &&
                 input.GetPlayHints(1).Jump == "<sprite name=\"x\">",
                 "플레이 안내에서도 슬롯별 키와 재설정된 점프 키·패드 아이콘 표시");
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X, Key.RightCtrl, Key.LeftArrow));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(
+                Key.X,
+                scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.Jump)),
+                scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.MoveLeft))));
             InputSystem.QueueStateEvent(firstPad, new GamepadState { leftStick = Vector2.left });
             InputSystem.QueueStateEvent(secondPad, new GamepadState { leftStick = Vector2.right });
-            await AfterGameInputUpdate(() =>
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
             {
                 Require(input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal < FP._0, "임의 슬롯의 기본 2P 점프·이동");
-                Require(input.ReadSlot(2).Jump && input.ReadSlot(2).Horizontal == FP._0, "재설정한 1P 점프와 2P 이동의 분리");
+                Require(input.ReadSlot(2).Jump && input.ReadSlot(2).Horizontal == FP._0, "재설정한 공유 1P 점프와 2P 이동의 분리");
                 Require(input.ReadSlot(1).Horizontal > FP._0 && input.ReadSlot(3).Horizontal < FP._0,
                     "배정한 실제 패드가 각 슬롯에 입력");
             });
@@ -414,15 +415,17 @@ public static class QuantumProductChecks
             Player2KeyboardBindings.SetPath(Player2KeyboardAction.MoveLeft, "<Keyboard>/j");
             Player2KeyboardBindings.Reload();
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.RightAlt, Key.J));
-            await AfterGameInputUpdate(() =>
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() =>
             {
                 Require(input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal < FP._0,
                     "2P 재설정 키 저장·복원 후 점프·이동");
                 Require(!input.ReadSlot(2).Jump && input.ReadSlot(2).Horizontal == FP._0,
                     "재설정된 2P 키로 1P 입력이 발생하지 않음");
             });
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.RightCtrl, Key.LeftArrow));
-            await AfterGameInputUpdate(() => Require(!input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal == FP._0,
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(
+                scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.Jump)),
+                scope.KeyForPath(Player2KeyboardBindings.GetDefaultPath(Player2KeyboardAction.MoveLeft))));
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() => Require(!input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal == FP._0,
                 "2P 재설정 뒤 이전 기본 키로 입력하지 않음"));
 
             var registered = Enumerable.Range(0, QuantumGameContent.MaxPlayers)
@@ -430,7 +433,7 @@ public static class QuantumProductChecks
                 .Where(kind => flow.GetLocalGamepad(kind) == firstPad || flow.GetLocalGamepad(kind) == secondPad)
                 .ToArray();
             InputSystem.RemoveDevice(firstPad);
-            await AfterGameInputUpdate(() => Require(input.ReadSlot(3).Horizontal == FP._0 && input.ReadSlot(1).Horizontal > FP._0,
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() => Require(input.ReadSlot(3).Horizontal == FP._0 && input.ReadSlot(1).Horizontal > FP._0,
                 "패드 분리 시 해당 슬롯만 중립 및 다른 슬롯 유지"));
             if (registered.Length == 2)
                 Require(registered.All(kind => flow.GetLocalGamepad(kind) == firstPad || flow.GetLocalGamepad(kind) == secondPad) &&
@@ -438,58 +441,24 @@ public static class QuantumProductChecks
 
             InputSystem.AddDevice(firstPad);
             InputSystem.QueueStateEvent(firstPad, new GamepadState { leftStick = Vector2.left });
-            await AfterGameInputUpdate(() => Require(input.ReadSlot(3).Horizontal < FP._0 && input.ReadSlot(1).Horizontal > FP._0,
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() => Require(input.ReadSlot(3).Horizontal < FP._0 && input.ReadSlot(1).Horizontal > FP._0,
                 "동일한 패드가 연결되면 원래 슬롯에서 입력 재개"));
 
             InputSystem.RemoveDevice(keyboard);
-            await AfterGameInputUpdate(() => Require(!input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal == FP._0,
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() => Require(!input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal == FP._0,
                 "키보드 분리 시 2P 중립 입력"));
             InputSystem.AddDevice(keyboard);
             InputSystem.EnableDevice(keyboard);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.RightAlt, Key.J));
-            await AfterGameInputUpdate(() => Require(input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal < FP._0,
+            await QuantumInputCheckHelper.AfterGameInputUpdate(() => Require(input.ReadSlot(0).Jump && input.ReadSlot(0).Horizontal < FP._0,
                 "키보드 재연결 뒤 재설정된 2P 입력 재개"));
         }
         finally
         {
-            if (hadBindings) PlayerPrefs.SetString(bindingKey, previousBindings);
-            else PlayerPrefs.DeleteKey(bindingKey);
-            if (hadPlayer2Bindings) PlayerPrefs.SetString(Player2KeyboardBindings.PreferenceKey, previousPlayer2Bindings);
-            else PlayerPrefs.DeleteKey(Player2KeyboardBindings.PreferenceKey);
-            PlayerPrefs.Save();
-            Player2KeyboardBindings.Reload();
             UnityEngine.Object.Destroy(bindings);
             if (firstPad.added) InputSystem.RemoveDevice(firstPad);
             if (secondPad.added) InputSystem.RemoveDevice(secondPad);
-            if (keyboard.added) InputSystem.RemoveDevice(keyboard);
-            if (previousKeyboard is { added: true }) previousKeyboard.MakeCurrent();
-            inputSettings.editorInputBehaviorInPlayMode = previousEditorInputBehavior;
-            inputSettings.backgroundBehavior = previousBackgroundBehavior;
-            inputSettings.updateMode = previousUpdateMode;
-            if (wasPreviousKeyboardEnabled && previousKeyboard is { added: true, enabled: false })
-                InputSystem.EnableDevice(previousKeyboard);
         }
-    }
-
-    private static async Task AfterGameInputUpdate(Action verify)
-    {
-        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void AfterUpdate()
-        {
-            if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
-            InputSystem.onAfterUpdate -= AfterUpdate;
-            try { verify(); completion.TrySetResult(true); }
-            catch (Exception error) { completion.TrySetException(error); }
-        }
-
-        // InputSystem.Update()는 에디터 호출 문맥에서 Editor 버퍼를 선택할 수 있다. 실제 게임 입력과 같은 시점에서 판정한다.
-        InputSystem.onAfterUpdate += AfterUpdate;
-        try
-        {
-            Require(await Task.WhenAny(completion.Task, Task.Delay(10000)) == completion.Task, "게임 입력 갱신 제한 시간");
-            await completion.Task;
-        }
-        finally { InputSystem.onAfterUpdate -= AfterUpdate; }
     }
 
     private static async Task CheckInteractionMain()
