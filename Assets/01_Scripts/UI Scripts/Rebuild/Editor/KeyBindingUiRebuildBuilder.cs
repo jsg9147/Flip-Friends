@@ -35,17 +35,25 @@ public static class KeyBindingUiRebuildBuilder
     {
         ("keys.tab.keyboard1p", "키보드 1P", "Keyboard 1P", "键盘 1P", "キーボード 1P"),
         ("keys.tab.keyboard2p", "키보드 2P", "Keyboard 2P", "键盘 2P", "キーボード 2P"),
+        ("keys.tab.solo-keyboard", "1P 키보드", "1P Keyboard", "1P 键盘", "1P キーボード"),
+        ("keys.tab.shared-keyboard", "1·2P 키보드", "1·2P Keyboard", "1·2P 键盘", "1·2P キーボード"),
+        ("keys.tab.pad", "패드", "Gamepad", "手柄", "パッド"),
         ("keys.tab.gamepad", "게임패드", "Gamepad", "手柄", "ゲームパッド"),
         ("keys.section.movement", "이동", "Movement", "移动", "移動"),
         ("keys.section.actions", "행동", "Actions", "动作", "アクション"),
         ("keys.section.camera-system", "카메라 · 시스템", "Camera & System", "镜头与系统", "カメラ・システム"),
+        ("keys.section.shared-p1", "1P (좌측)", "1P (Left)", "1P (左侧)", "1P (左)"),
+        ("keys.section.shared-p2", "2P (우측)", "2P (Right)", "2P (右侧)", "2P (右)"),
         ("keys.subtitle.keyboard1p", "기본 플레이어(1P) 키보드 조작입니다.", "Primary player (1P) keyboard controls.", "主玩家 (1P) 键盘操作。", "メインプレイヤー(1P)のキーボード操作です。"),
         ("keys.subtitle.keyboard2p", "로컬 2인 공유 키보드(2P) 조작입니다. 1P와 중복할 수 없습니다.", "Local 2P shared keyboard controls. Cannot overlap with 1P.", "本地双人共享键盘 (2P) 操作，不可与 1P 冲突。", "ローカル2人共有キーボード(2P)操作です。1Pと重複できません。"),
+        ("keys.subtitle.solo-keyboard", "1인 플레이 · 온라인용 키보드 조작입니다.", "Solo & online keyboard controls.", "单人及联机键盘操作。", "1人プレイ・オンライン用のキーボード操作です。"),
+        ("keys.subtitle.shared-keyboard", "로컬 2인 공유 키보드 조작입니다. 1P와 2P 키는 중복할 수 없습니다.", "Local 2P shared keyboard. 1P and 2P keys cannot overlap.", "本地双人共享键盘操作，1P 与 2P 按键不可冲突。", "ローカル2人共有キーボード操作です。1Pと2Pは重複できません。"),
         ("keys.subtitle.gamepad-connected", "연결된 컨트롤러: {0} · 메뉴 확인/뒤로는 기본 고정", "Connected: {0} · Menu confirm/back stay default", "已连接手柄: {0} · 菜单确认/返回保持默认", "接続中: {0} · メニュー決定/戻るは固定"),
         ("keys.subtitle.gamepad-none", "게임패드가 연결되지 않았습니다 · 메뉴 확인/뒤로는 기본 고정", "No gamepad connected · Menu confirm/back stay default", "未连接手柄 · 菜单确认/返回保持默认", "ゲームパッド未接続 · メニュー決定/戻るは固定"),
         ("keys.reset-tab", "기본값 초기화", "Reset Defaults", "恢复默认", "初期設定に戻す"),
         ("keys.reset-confirm", "한 번 더 눌러 초기화", "Press Again to Reset", "再次点击确认重置", "もう一度押して初期化"),
         ("keys.status.idle", "항목을 선택해 키를 변경하세요 · 패드 LB/RB로 탭 전환", "Select an action to rebind · LB/RB to switch tabs", "选择项目修改按键 · 手柄 LB/RB 切换标签", "項目を選んで変更 · LB/RBでタブ切替"),
+        ("keys.status.idle-keyboard", "항목을 선택해 키를 변경하세요", "Select an action to rebind", "选择项目修改按键", "項目を選んでキーを変更してください"),
         ("keys.status.listening-keyboard", "원하는 키를 누르세요 · Esc로 취소", "Press any key · Esc to cancel", "请按下任意按键 · 按 Esc 取消", "割り当てるキーを押してください · Escでキャンセル"),
         ("keys.status.listening-gamepad", "원하는 버튼을 누르세요 · Esc / 메뉴 버튼으로 취소", "Press any button · Esc or Start to cancel", "请按下任意手柄按钮 · 按 Esc / 菜单键取消", "割り当てるボタンを押してください · Esc / メニューでキャンセル"),
         ("keys.status.updated", "키 설정을 저장했습니다.", "Binding updated.", "按键设置已保存。", "キー設定を保存しました。"),
@@ -345,9 +353,9 @@ public static class KeyBindingUiRebuildBuilder
         tabBarRt.anchoredPosition = new Vector2(0f, -172f);
         tabBarRt.sizeDelta = new Vector2(1220f, 64f);
 
-        var tab1P = InstantiatePixelButton(pixelButtonPrefab, tabBarGo.transform, "Tab Keyboard 1P", "키보드 1P", new Vector2(-415f, 0f), new Vector2(390f, 64f));
-        var tab2P = InstantiatePixelButton(pixelButtonPrefab, tabBarGo.transform, "Tab Keyboard 2P", "키보드 2P", new Vector2(0f, 0f), new Vector2(390f, 64f));
-        var tabGamepad = InstantiatePixelButton(pixelButtonPrefab, tabBarGo.transform, "Tab Gamepad", "게임패드", new Vector2(415f, 0f), new Vector2(390f, 64f));
+        var tab1P = InstantiatePixelButton(pixelButtonPrefab, tabBarGo.transform, "Tab Keyboard 1P", "1P 키보드", new Vector2(-415f, 0f), new Vector2(390f, 64f));
+        var tab2P = InstantiatePixelButton(pixelButtonPrefab, tabBarGo.transform, "Tab Keyboard 2P", "1·2P 키보드", new Vector2(0f, 0f), new Vector2(390f, 64f));
+        var tabGamepad = InstantiatePixelButton(pixelButtonPrefab, tabBarGo.transform, "Tab Gamepad", "패드", new Vector2(415f, 0f), new Vector2(390f, 64f));
 
         // 4) 탭 부제 안내
         var subtitleTmp = CreateLabel("Subtitle", panelGo.transform, danjo, "기본 플레이어(1P) 키보드 조작입니다.", 16f, 22f, SoftInkColor, TextAlignmentOptions.Center);

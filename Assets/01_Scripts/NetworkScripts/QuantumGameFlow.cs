@@ -808,7 +808,12 @@ namespace FlipFriends.Network
         internal string FormatLocalDeviceHint(LocalInputDeviceKind kind, bool isConnected)
         {
             if (kind == LocalInputDeviceKind.Keyboard1)
-                return isConnected ? GameLanguage.Source("설정된 키 배치") : GameLanguage.Source("키보드 연결 안 됨");
+            {
+                if (!isConnected) return GameLanguage.Source("키보드 연결 안 됨");
+                return localSlots.Contains(LocalInputDeviceKind.Keyboard2)
+                    ? Player1SharedKeyboardBindings.FormatDeviceSummary()
+                    : GameLanguage.Source("설정된 키 배치");
+            }
             if (kind == LocalInputDeviceKind.Keyboard2)
                 return isConnected ? Player2KeyboardBindings.FormatDeviceSummary() : GameLanguage.Source("키보드 연결 안 됨");
             if (!isConnected) return GameLanguage.Source("장치가 분리됨 — 재연결 또는 제거");

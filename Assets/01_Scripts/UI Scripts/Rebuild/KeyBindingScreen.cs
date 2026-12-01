@@ -6,11 +6,19 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Navigation = UnityEngine.UI.Navigation;
 
-// 키보드 1P · 키보드 2P · 게임패드 키 설정을 상단 탭으로 통합해 보여 주는 화면.
+// 1P 키보드 · 1·2P 키보드(2열 비교) · 패드(연결 시 표시) 키 설정 통합 화면.
 public class KeyBindingScreen : NavigableScreen
 {
     private const float ResetConfirmTimeoutSeconds = 4f;
     private const float ScrollWheelSensitivity = 40f;
+    private const float TwoColumnSpacing = 24f;
+    private const float CompactRowHeight = 72f;
+    private const float SectionHeaderHeight = 38f;
+    private const float TabHeight = 64f;
+    private const float ThreeTabWidth = 390f;
+    private const float ThreeTabOffsetX = 415f;
+    private const float TwoTabWidth = 595f;
+    private const float TwoTabOffsetX = 312.5f;
 
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
@@ -38,11 +46,14 @@ public class KeyBindingScreen : NavigableScreen
 
     private readonly List<GameObject> spawnedObjects = new();
     private readonly List<KeyBindItem> activeRows = new();
+    private readonly List<KeyBindItem> leftColumnRows = new();
+    private readonly List<KeyBindItem> rightColumnRows = new();
     private KeyBindingTab currentTab = KeyBindingTab.Keyboard1P;
     private KeyBindItem listeningRow;
     private bool isResetConfirmPending;
     private float resetConfirmExpiresAt;
     private bool hasCustomStatus;
+    private bool hasConnectedGamepad;
 
     protected override void Awake()
     {
@@ -69,9 +80,11 @@ public class KeyBindingScreen : NavigableScreen
             rebindingManager.BindingsChanged += HandleBindingsChanged;
         }
         GameLanguage.Changed += HandleLanguageChanged;
+        InputSystem.onDeviceChange += HandleDeviceChange;
 
         CancelResetConfirm(false);
         hasCustomStatus = false;
+        SyncGamepadTabVisibility(rebuildIfChanged: false);
         RefreshTabLabels();
         RebuildList(resetScroll: true);
         SetDefaultStatus();
@@ -87,6 +100,7 @@ public class KeyBindingScreen : NavigableScreen
             rebindingManager.BindingsChanged -= HandleBindingsChanged;
         }
         GameLanguage.Changed -= HandleLanguageChanged;
+        InputSystem.onDeviceChange -= HandleDeviceChange;
         CancelResetConfirm(false);
         listeningRow = null;
     }
@@ -125,12 +139,16 @@ public class KeyBindingScreen : NavigableScreen
 
         if (rebindingManager != null && rebindingManager.IsRebinding) return;
 
+        if (HasConnectedGamepad() != hasConnectedGamepad)
+            SyncGamepadTabVisibility(rebuildIfChanged: true);
+
         int tabStep = AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) ? 1
             : AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) ? -1
             : 0;
         if (tabStep != 0)
         {
-            int nextIndex = ((int)currentTab + tabStep + 3) % 3;
+            int tabCount = hasConnectedGamepad ? 3 : 2;
+            int nextIndex = ((int)currentTab + tabStep + tabCount) % tabCount;
             SelectTab((KeyBindingTab)nextIndex, true);
         }
     }
@@ -138,6 +156,8 @@ public class KeyBindingScreen : NavigableScreen
     public void SelectTab(KeyBindingTab tab, bool focusActiveTabButton = false)
     {
         if (rebindingManager != null && rebindingManager.IsRebinding) return;
+        if (tab == KeyBindingTab.Gamepad && !HasConnectedGamepad())
+            tab = KeyBindingTab.Keyboard1P;
 
         bool changed = currentTab != tab;
         currentTab = tab;
@@ -153,6 +173,79 @@ public class KeyBindingScreen : NavigableScreen
             var tabBtn = GetTabButton(currentTab);
             if (tabBtn != null) UIInputModeController.RequestSelection(tabBtn.gameObject);
         }
+    }
+
+    private void HandleDeviceChange(InputDevice device, InputDeviceChange change)
+    {
+        if (!IsVisible || device is not Gamepad) return;
+        if (rebindingManager != null && rebindingManager.IsRebinding) return;
+        SyncGamepadTabVisibility(rebuildIfChanged: true);
+    }
+
+    private static bool HasConnectedGamepad()
+    {
+        for (int i = 0; i < Gamepad.all.Count; i++)
+        {
+            Gamepad pad = Gamepad.all[i];
+            if (pad != null && pad.added && pad.enabled)
+                return true;
+        }
+        return false;
+    }
+
+    private void SyncGamepadTabVisibility(bool rebuildIfChanged)
+    {
+        bool connected = HasConnectedGamepad();
+        bool changed = hasConnectedGamepad != connected;
+        hasConnectedGamepad = connected;
+
+        if (tabGamepad != null)
+            tabGamepad.gameObject.SetActive(hasConnectedGamepad);
+
+        ArrangeTabButtons(hasConnectedGamepad);
+
+        bool switchedFromGamepad = !hasConnectedGamepad && currentTab == KeyBindingTab.Gamepad;
+        if (switchedFromGamepad)
+        {
+            currentTab = KeyBindingTab.Keyboard1P;
+            hasCustomStatus = false;
+        }
+
+        if (!rebuildIfChanged || (!changed && !switchedFromGamepad)) return;
+
+        RefreshTabLabels();
+        if (switchedFromGamepad)
+        {
+            RebuildList(resetScroll: true);
+            SetDefaultStatus();
+            FocusFirstRowOrActiveTab();
+        }
+        else
+        {
+            WireExplicitNavigation();
+        }
+    }
+
+    private void ArrangeTabButtons(bool showGamepad)
+    {
+        if (showGamepad)
+        {
+            SetTabRect(tabKeyboard1P, -ThreeTabOffsetX, ThreeTabWidth);
+            SetTabRect(tabKeyboard2P, 0f, ThreeTabWidth);
+            SetTabRect(tabGamepad, ThreeTabOffsetX, ThreeTabWidth);
+        }
+        else
+        {
+            SetTabRect(tabKeyboard1P, -TwoTabOffsetX, TwoTabWidth);
+            SetTabRect(tabKeyboard2P, TwoTabOffsetX, TwoTabWidth);
+        }
+    }
+
+    private static void SetTabRect(PixelButton tabButton, float x, float width)
+    {
+        if (tabButton == null || tabButton.transform is not RectTransform rt) return;
+        rt.anchoredPosition = new Vector2(x, 0f);
+        rt.sizeDelta = new Vector2(width, TabHeight);
     }
 
     private void HandleBindingsChanged()
@@ -231,8 +324,8 @@ public class KeyBindingScreen : NavigableScreen
     {
         return tab switch
         {
-            KeyBindingTab.Keyboard1P => GameLanguage.Get("keys.subtitle.keyboard1p"),
-            KeyBindingTab.Keyboard2P => GameLanguage.Get("keys.subtitle.keyboard2p"),
+            KeyBindingTab.Keyboard1P => GameLanguage.Lookup("keys.subtitle.solo-keyboard", "1인 플레이 · 온라인용 키보드 조작입니다."),
+            KeyBindingTab.Keyboard2P => GameLanguage.Lookup("keys.subtitle.shared-keyboard", "로컬 2인 공유 키보드 조작입니다. 1P와 2P 키는 중복할 수 없습니다."),
             KeyBindingTab.Gamepad => BuildGamepadSubtitle(),
             _ => string.Empty
         };
@@ -258,36 +351,17 @@ public class KeyBindingScreen : NavigableScreen
         }
         spawnedObjects.Clear();
         activeRows.Clear();
+        leftColumnRows.Clear();
+        rightColumnRows.Clear();
 
         var entries = rebindingManager.BuildEntries(currentTab);
-        KeyBindingSection? currentSection = null;
-        int rowIndexInSection = 0;
-
-        for (int i = 0; i < entries.Count; i++)
+        if (currentTab == KeyBindingTab.Keyboard2P)
         {
-            var entry = entries[i];
-            if (currentSection != entry.Section)
-            {
-                currentSection = entry.Section;
-                rowIndexInSection = 0;
-                SpawnSectionHeader(entry.Section);
-            }
-
-            KeyBindItem row = Instantiate(rowPrefab, content);
-            row.name = $"Row_{i:00}_{entry.ActionDisplayName}";
-            row.SetActionName(entry.ActionDisplayName);
-            row.SetBindText(entry.BindingDisplayText);
-            row.SetRowStripe(rowIndexInSection % 2 == 1);
-            row.SetListening(false);
-
-            var capturedEntry = entry;
-            var capturedRow = row;
-            row.keyBindBtn.onClick.RemoveAllListeners();
-            row.keyBindBtn.onClick.AddListener(() => BeginRebind(capturedEntry, capturedRow));
-
-            spawnedObjects.Add(row.gameObject);
-            activeRows.Add(row);
-            rowIndexInSection++;
+            RebuildSharedTwoColumnList(entries);
+        }
+        else
+        {
+            RebuildSingleColumnList(entries);
         }
 
         WireExplicitNavigation();
@@ -300,16 +374,136 @@ public class KeyBindingScreen : NavigableScreen
             UIInputModeController.RequestSelection(activeRows[previousFocusedRowIndex].keyBindBtn.gameObject);
     }
 
-    private void SpawnSectionHeader(KeyBindingSection section)
+    private void RebuildSingleColumnList(List<KeyBindingEntry> entries)
+    {
+        KeyBindingSection? currentSection = null;
+        int rowIndexInSection = 0;
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            if (currentSection != entry.Section)
+            {
+                currentSection = entry.Section;
+                rowIndexInSection = 0;
+                SpawnSectionHeader(entry.Section, content);
+            }
+
+            KeyBindItem row = SpawnRow(entry, content, i, rowIndexInSection % 2 == 1, isCompact: false);
+            spawnedObjects.Add(row.gameObject);
+            activeRows.Add(row);
+            rowIndexInSection++;
+        }
+    }
+
+    // 1·2P 키보드 탭은 행 쌍을 Content 직계 자식으로 배치해 좌(1P)·우(2P) 비교와 ScrollViewController 자동 스크롤을 동시에 유지한다.
+    private void RebuildSharedTwoColumnList(List<KeyBindingEntry> entries)
+    {
+        var p1Entries = new List<KeyBindingEntry>();
+        var p2Entries = new List<KeyBindingEntry>();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (entries[i].SharedSlot == SharedKeyboardSlot.Player1) p1Entries.Add(entries[i]);
+            else if (entries[i].SharedSlot == SharedKeyboardSlot.Player2) p2Entries.Add(entries[i]);
+        }
+
+        GameObject headerPair = CreateHorizontalPair("SharedHeaderPair", SectionHeaderHeight);
+        SpawnSectionHeader(KeyBindingSection.SharedP1, headerPair.transform, trackAsSpawned: false);
+        SpawnSectionHeader(KeyBindingSection.SharedP2, headerPair.transform, trackAsSpawned: false);
+        spawnedObjects.Add(headerPair);
+
+        int pairCount = Mathf.Max(p1Entries.Count, p2Entries.Count);
+        for (int i = 0; i < pairCount; i++)
+        {
+            GameObject rowPair = CreateHorizontalPair($"SharedRowPair_{i:00}", CompactRowHeight);
+            bool isAlternate = i % 2 == 1;
+
+            if (i < p1Entries.Count)
+            {
+                KeyBindItem leftRow = SpawnRow(p1Entries[i], rowPair.transform, i, isAlternate, isCompact: true);
+                leftColumnRows.Add(leftRow);
+                activeRows.Add(leftRow);
+            }
+            else
+            {
+                CreateSpacerCell(rowPair.transform, CompactRowHeight);
+            }
+
+            if (i < p2Entries.Count)
+            {
+                KeyBindItem rightRow = SpawnRow(p2Entries[i], rowPair.transform, pairCount + i, isAlternate, isCompact: true);
+                rightColumnRows.Add(rightRow);
+                activeRows.Add(rightRow);
+            }
+            else
+            {
+                CreateSpacerCell(rowPair.transform, CompactRowHeight);
+            }
+
+            spawnedObjects.Add(rowPair);
+        }
+    }
+
+    private KeyBindItem SpawnRow(KeyBindingEntry entry, Transform parent, int index, bool isAlternate, bool isCompact)
+    {
+        KeyBindItem row = Instantiate(rowPrefab, parent);
+        row.name = $"Row_{index:00}_{entry.ActionDisplayName}";
+        row.SetCompactLayout(isCompact);
+        row.SetActionName(entry.ActionDisplayName);
+        row.SetBindText(entry.BindingDisplayText);
+        row.SetRowStripe(isAlternate);
+        row.SetListening(false);
+
+        var capturedEntry = entry;
+        var capturedRow = row;
+        row.keyBindBtn.onClick.RemoveAllListeners();
+        row.keyBindBtn.onClick.AddListener(() => BeginRebind(capturedEntry, capturedRow));
+        return row;
+    }
+
+    private GameObject CreateHorizontalPair(string objectName, float height)
+    {
+        var pairGo = new GameObject(objectName, typeof(RectTransform));
+        pairGo.transform.SetParent(content, false);
+
+        var rt = pairGo.GetComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(0f, height);
+
+        var le = pairGo.AddComponent<LayoutElement>();
+        le.preferredHeight = height;
+        le.minHeight = height;
+
+        var hlg = pairGo.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = TwoColumnSpacing;
+        hlg.childAlignment = TextAnchor.MiddleCenter;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = true;
+        hlg.childForceExpandHeight = true;
+
+        return pairGo;
+    }
+
+    private static void CreateSpacerCell(Transform parent, float height)
+    {
+        var spacer = new GameObject("Spacer", typeof(RectTransform));
+        spacer.transform.SetParent(parent, false);
+        var le = spacer.AddComponent<LayoutElement>();
+        le.preferredHeight = height;
+        le.minHeight = height;
+    }
+
+    private void SpawnSectionHeader(KeyBindingSection section, Transform parent, bool trackAsSpawned = true)
     {
         if (sectionHeaderTemplate == null) return;
-        GameObject headerObj = Instantiate(sectionHeaderTemplate, content);
+        GameObject headerObj = Instantiate(sectionHeaderTemplate, parent);
         headerObj.name = $"Section_{section}";
         headerObj.SetActive(true);
         var label = headerObj.GetComponentInChildren<TMP_Text>(true);
         if (label != null)
             label.text = KeyRebindingManager.GetSectionDisplayName(section);
-        spawnedObjects.Add(headerObj);
+        if (trackAsSpawned)
+            spawnedObjects.Add(headerObj);
     }
 
     private void BeginRebind(KeyBindingEntry entry, KeyBindItem row)
@@ -425,7 +619,10 @@ public class KeyBindingScreen : NavigableScreen
 
     private void SetDefaultStatus()
     {
-        SetStatus(GameLanguage.Get("keys.status.idle"), SoftInkColor, isCustom: false);
+        string message = hasConnectedGamepad
+            ? GameLanguage.Get("keys.status.idle")
+            : GameLanguage.Lookup("keys.status.idle-keyboard", "항목을 선택해 키를 변경하세요");
+        SetStatus(message, SoftInkColor, isCustom: false);
     }
 
     private void SetStatus(string message, Color32 color, bool isCustom)
@@ -440,25 +637,61 @@ public class KeyBindingScreen : NavigableScreen
     {
         Button t1 = tabKeyboard1P != null ? tabKeyboard1P.Button : null;
         Button t2 = tabKeyboard2P != null ? tabKeyboard2P.Button : null;
-        Button t3 = tabGamepad != null ? tabGamepad.Button : null;
+        Button t3 = hasConnectedGamepad && tabGamepad != null ? tabGamepad.Button : null;
         Button reset = resetButton != null ? resetButton.Button : null;
         Button back = backButton != null ? backButton.Button : null;
 
         Button activeTabBtn = GetTabButton(currentTab)?.Button ?? t1;
-        Button firstRow = activeRows.Count > 0 ? activeRows[0].keyBindBtn : back;
-        Button lastRow = activeRows.Count > 0 ? activeRows[activeRows.Count - 1].keyBindBtn : activeTabBtn;
+        bool isTwoColumn = currentTab == KeyBindingTab.Keyboard2P && (leftColumnRows.Count > 0 || rightColumnRows.Count > 0);
+        Button firstRow = isTwoColumn
+            ? (leftColumnRows.Count > 0 ? leftColumnRows[0].keyBindBtn : rightColumnRows[0].keyBindBtn)
+            : (activeRows.Count > 0 ? activeRows[0].keyBindBtn : back);
+        Button lastRow = isTwoColumn
+            ? (leftColumnRows.Count > 0 ? leftColumnRows[leftColumnRows.Count - 1].keyBindBtn : rightColumnRows[rightColumnRows.Count - 1].keyBindBtn)
+            : (activeRows.Count > 0 ? activeRows[activeRows.Count - 1].keyBindBtn : activeTabBtn);
         Button footerDefault = back ?? reset;
 
-        if (t1 != null) SetNav(t1, up: footerDefault, down: firstRow, left: t3, right: t2);
-        if (t2 != null) SetNav(t2, up: footerDefault, down: firstRow, left: t1, right: t3);
-        if (t3 != null) SetNav(t3, up: footerDefault, down: firstRow, left: t2, right: t1);
-
-        for (int i = 0; i < activeRows.Count; i++)
+        if (t3 != null)
         {
-            Button btn = activeRows[i].keyBindBtn;
-            Selectable up = i > 0 ? activeRows[i - 1].keyBindBtn : activeTabBtn;
-            Selectable down = i + 1 < activeRows.Count ? activeRows[i + 1].keyBindBtn : footerDefault;
-            SetNav(btn, up: up, down: down);
+            if (t1 != null) SetNav(t1, up: footerDefault, down: firstRow, left: t3, right: t2);
+            if (t2 != null) SetNav(t2, up: footerDefault, down: firstRow, left: t1, right: t3);
+            SetNav(t3, up: footerDefault, down: firstRow, left: t2, right: t1);
+        }
+        else
+        {
+            if (t1 != null) SetNav(t1, up: footerDefault, down: firstRow, left: t2, right: t2);
+            if (t2 != null) SetNav(t2, up: footerDefault, down: firstRow, left: t1, right: t1);
+        }
+
+        if (isTwoColumn)
+        {
+            for (int i = 0; i < leftColumnRows.Count; i++)
+            {
+                Button btn = leftColumnRows[i].keyBindBtn;
+                Selectable up = i > 0 ? leftColumnRows[i - 1].keyBindBtn : activeTabBtn;
+                Selectable down = i + 1 < leftColumnRows.Count ? leftColumnRows[i + 1].keyBindBtn : footerDefault;
+                Selectable right = rightColumnRows.Count > 0 ? rightColumnRows[Mathf.Min(i, rightColumnRows.Count - 1)].keyBindBtn : null;
+                SetNav(btn, up: up, down: down, right: right);
+            }
+
+            for (int i = 0; i < rightColumnRows.Count; i++)
+            {
+                Button btn = rightColumnRows[i].keyBindBtn;
+                Selectable up = i > 0 ? rightColumnRows[i - 1].keyBindBtn : activeTabBtn;
+                Selectable down = i + 1 < rightColumnRows.Count ? rightColumnRows[i + 1].keyBindBtn : footerDefault;
+                Selectable left = leftColumnRows.Count > 0 ? leftColumnRows[Mathf.Min(i, leftColumnRows.Count - 1)].keyBindBtn : null;
+                SetNav(btn, up: up, down: down, left: left);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < activeRows.Count; i++)
+            {
+                Button btn = activeRows[i].keyBindBtn;
+                Selectable up = i > 0 ? activeRows[i - 1].keyBindBtn : activeTabBtn;
+                Selectable down = i + 1 < activeRows.Count ? activeRows[i + 1].keyBindBtn : footerDefault;
+                SetNav(btn, up: up, down: down);
+            }
         }
 
         if (reset != null) SetNav(reset, up: lastRow, down: activeTabBtn, left: back, right: back);

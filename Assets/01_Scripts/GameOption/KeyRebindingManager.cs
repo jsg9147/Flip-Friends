@@ -15,7 +15,16 @@ public enum KeyBindingSection
 {
     Movement = 0,
     Actions = 1,
-    CameraAndSystem = 2
+    CameraAndSystem = 2,
+    SharedP1 = 3,
+    SharedP2 = 4
+}
+
+public enum SharedKeyboardSlot
+{
+    None = 0,
+    Player1 = 1,
+    Player2 = 2
 }
 
 public enum KeyRebindStatus
@@ -46,16 +55,21 @@ public sealed class KeyBindingEntry
     public KeyBindingSection Section;
     public string ActionDisplayName;
     public string BindingDisplayText;
-    public bool IsPlayer2;
+    public SharedKeyboardSlot SharedSlot;
     public InputAction Action;
     public int BindingIndex;
-    public Player2KeyboardAction Player2Action;
+    public Player2KeyboardAction SharedAction;
 
-    public string CurrentPath => IsPlayer2
-        ? Player2KeyboardBindings.GetPath(Player2Action)
-        : (Action != null && BindingIndex >= 0 && BindingIndex < Action.bindings.Count
+    public bool IsSharedKeyboard => SharedSlot != SharedKeyboardSlot.None;
+
+    public string CurrentPath => SharedSlot switch
+    {
+        SharedKeyboardSlot.Player1 => Player1SharedKeyboardBindings.GetPath(SharedAction),
+        SharedKeyboardSlot.Player2 => Player2KeyboardBindings.GetPath(SharedAction),
+        _ => (Action != null && BindingIndex >= 0 && BindingIndex < Action.bindings.Count
             ? Action.bindings[BindingIndex].effectivePath
-            : string.Empty);
+            : string.Empty)
+    };
 }
 
 public class KeyRebindingManager : MonoBehaviour
@@ -74,16 +88,16 @@ public class KeyRebindingManager : MonoBehaviour
         ("Menu", KeyBindingSection.CameraAndSystem)
     };
 
-    private static readonly (Player2KeyboardAction Action, KeyBindingSection Section)[] OrderedPlayer2Actions =
+    private static readonly Player2KeyboardAction[] OrderedSharedActions =
     {
-        (Player2KeyboardAction.MoveUp, KeyBindingSection.Movement),
-        (Player2KeyboardAction.MoveDown, KeyBindingSection.Movement),
-        (Player2KeyboardAction.MoveLeft, KeyBindingSection.Movement),
-        (Player2KeyboardAction.MoveRight, KeyBindingSection.Movement),
-        (Player2KeyboardAction.Jump, KeyBindingSection.Actions),
-        (Player2KeyboardAction.Interact, KeyBindingSection.Actions),
-        (Player2KeyboardAction.Sprint, KeyBindingSection.Actions),
-        (Player2KeyboardAction.Reset, KeyBindingSection.Actions)
+        Player2KeyboardAction.MoveUp,
+        Player2KeyboardAction.MoveDown,
+        Player2KeyboardAction.MoveLeft,
+        Player2KeyboardAction.MoveRight,
+        Player2KeyboardAction.Jump,
+        Player2KeyboardAction.Interact,
+        Player2KeyboardAction.Sprint,
+        Player2KeyboardAction.Reset
     };
 
     private InputActionRebindingExtensions.RebindingOperation activeOperation;
@@ -146,18 +160,8 @@ public class KeyRebindingManager : MonoBehaviour
 
         if (tab == KeyBindingTab.Keyboard2P)
         {
-            foreach (var (p2Action, section) in OrderedPlayer2Actions)
-            {
-                list.Add(new KeyBindingEntry
-                {
-                    Tab = tab,
-                    Section = section,
-                    ActionDisplayName = GetPlayer2ActionDisplayName(p2Action),
-                    BindingDisplayText = Player2KeyboardBindings.GetDisplayString(p2Action),
-                    IsPlayer2 = true,
-                    Player2Action = p2Action
-                });
-            }
+            AppendSharedEntries(list, tab, SharedKeyboardSlot.Player1, KeyBindingSection.SharedP1);
+            AppendSharedEntries(list, tab, SharedKeyboardSlot.Player2, KeyBindingSection.SharedP2);
             return list;
         }
 
@@ -187,7 +191,7 @@ public class KeyRebindingManager : MonoBehaviour
                     Section = section,
                     ActionDisplayName = GetBindingActionName(action, binding),
                     BindingDisplayText = FormatBindingDisplay(binding.effectivePath, isGamepadTab),
-                    IsPlayer2 = false,
+                    SharedSlot = SharedKeyboardSlot.None,
                     Action = action,
                     BindingIndex = i
                 });
@@ -197,14 +201,34 @@ public class KeyRebindingManager : MonoBehaviour
         return list;
     }
 
+    private static void AppendSharedEntries(List<KeyBindingEntry> list, KeyBindingTab tab, SharedKeyboardSlot slot, KeyBindingSection section)
+    {
+        foreach (var sharedAction in OrderedSharedActions)
+        {
+            string displayText = slot == SharedKeyboardSlot.Player1
+                ? Player1SharedKeyboardBindings.GetDisplayString(sharedAction)
+                : Player2KeyboardBindings.GetDisplayString(sharedAction);
+
+            list.Add(new KeyBindingEntry
+            {
+                Tab = tab,
+                Section = section,
+                ActionDisplayName = GetSharedActionDisplayName(sharedAction),
+                BindingDisplayText = displayText,
+                SharedSlot = slot,
+                SharedAction = sharedAction
+            });
+        }
+    }
+
     public void StartRebind(KeyBindingEntry entry, Action<KeyRebindResult> onCompleted)
     {
         if (entry == null || IsRebinding) return;
         EnsureLoaded();
 
-        if (entry.IsPlayer2)
+        if (entry.IsSharedKeyboard)
         {
-            StartPlayer2Rebind(entry, onCompleted);
+            StartSharedRebind(entry, onCompleted);
             return;
         }
 
@@ -237,19 +261,19 @@ public class KeyRebindingManager : MonoBehaviour
             .Start();
     }
 
-    private void StartPlayer2Rebind(KeyBindingEntry entry, Action<KeyRebindResult> onCompleted)
+    private void StartSharedRebind(KeyBindingEntry entry, Action<KeyRebindResult> onCompleted)
     {
-        string previousPath = Player2KeyboardBindings.GetPath(entry.Player2Action);
+        string previousPath = entry.CurrentPath;
         CleanupTempPlayer2Action();
-        tempPlayer2Action = new InputAction("P2Rebind", InputActionType.Button, previousPath);
+        tempPlayer2Action = new InputAction("SharedKeyboardRebind", InputActionType.Button, previousPath);
         SetUiNavigationBlocked(true);
 
         activeOperation = tempPlayer2Action.PerformInteractiveRebinding(0)
             .WithControlsExcluding("Mouse")
             .WithControlsHavingToMatchPath("<Keyboard>")
             .WithCancelingThrough("<Keyboard>/escape")
-            .OnComplete(op => CompletePlayer2Rebind(entry, previousPath, onCompleted))
-            .OnCancel(op => CancelPlayer2Rebind(onCompleted))
+            .OnComplete(op => CompleteSharedRebind(entry, previousPath, onCompleted))
+            .OnCancel(op => CancelSharedRebind(onCompleted))
             .Start();
     }
 
@@ -258,21 +282,8 @@ public class KeyRebindingManager : MonoBehaviour
         FinishRebindCleanup(entry.Action);
         string newPath = entry.CurrentPath;
 
-        // 1P 키보드와 2P 키보드는 같은 물리 장치를 공유하므로 교차 충돌을 차단한다.
-        if (entry.Tab == KeyBindingTab.Keyboard1P &&
-            Player2KeyboardBindings.TryFindActionUsingPath(newPath, out Player2KeyboardAction p2Conflict))
-        {
-            ApplyPathOverride(entry.Action, entry.BindingIndex, previousPath);
-            SaveBindings();
-            BindingsChanged?.Invoke();
-            onCompleted?.Invoke(new KeyRebindResult(
-                KeyRebindStatus.BlockedByOtherPlayer,
-                GetPlayer2ActionDisplayName(p2Conflict),
-                GetTabDisplayName(KeyBindingTab.Keyboard2P)));
-            return;
-        }
-
-        // 같은 탭 내 다른 액션과 중복되면 기존 키와 자동 맞바꾸기(Swap)한다.
+        // 1인 키보드와 게임패드는 각 탭 내부 중복만 자동 맞바꾸기(Swap)한다.
+        // 2인 공유 키보드 세팅과는 완전히 분리되어 교차 충돌 검사를 하지 않는다.
         KeyBindingEntry duplicate = FindDuplicateInPrimaryTab(entry.Tab, newPath, entry.Action, entry.BindingIndex);
         if (duplicate != null)
         {
@@ -295,12 +306,12 @@ public class KeyRebindingManager : MonoBehaviour
         onCompleted?.Invoke(new KeyRebindResult(KeyRebindStatus.Canceled));
     }
 
-    private void CompletePlayer2Rebind(KeyBindingEntry entry, string previousPath, Action<KeyRebindResult> onCompleted)
+    private void CompleteSharedRebind(KeyBindingEntry entry, string previousPath, Action<KeyRebindResult> onCompleted)
     {
         string rawPath = tempPlayer2Action != null && tempPlayer2Action.bindings.Count > 0
             ? tempPlayer2Action.bindings[0].effectivePath
             : string.Empty;
-        string normalizedPath = Player2KeyboardBindings.NormalizePath(rawPath);
+        string normalizedPath = SharedKeyboardProfile.NormalizePath(rawPath);
 
         FinishRebindCleanup(null);
         CleanupTempPlayer2Action();
@@ -311,34 +322,51 @@ public class KeyRebindingManager : MonoBehaviour
             return;
         }
 
-        // 1P 키보드에서 이미 사용 중인 키인지 검사한다.
-        KeyBindingEntry p1Conflict = FindDuplicateInPrimaryTab(KeyBindingTab.Keyboard1P, normalizedPath, null, -1);
-        if (p1Conflict != null)
+        bool isPlayer2 = entry.SharedSlot == SharedKeyboardSlot.Player2;
+
+        // 2인 공유 키보드에서는 1P와 2P가 같은 물리 키보드를 나누므로 교차 충돌을 차단한다.
+        bool hasOtherConflict = isPlayer2
+            ? Player1SharedKeyboardBindings.TryFindActionUsingPath(normalizedPath, out Player2KeyboardAction otherAction)
+            : Player2KeyboardBindings.TryFindActionUsingPath(normalizedPath, out otherAction);
+        if (hasOtherConflict)
         {
             BindingsChanged?.Invoke();
+            string otherLabel = GetSectionDisplayName(isPlayer2 ? KeyBindingSection.SharedP1 : KeyBindingSection.SharedP2);
             onCompleted?.Invoke(new KeyRebindResult(
                 KeyRebindStatus.BlockedByOtherPlayer,
-                p1Conflict.ActionDisplayName,
-                GetTabDisplayName(KeyBindingTab.Keyboard1P)));
+                GetSharedActionDisplayName(otherAction),
+                otherLabel));
             return;
         }
 
-        // 2P 내부 중복이면 두 액션의 키를 맞바꾼다.
-        if (Player2KeyboardBindings.TryFindActionUsingPath(normalizedPath, out Player2KeyboardAction conflictAction, entry.Player2Action))
+        // 같은 플레이어(공유 1P 내부 또는 공유 2P 내부) 중복이면 두 액션의 키를 맞바꾼다.
+        bool hasSelfConflict = isPlayer2
+            ? Player2KeyboardBindings.TryFindActionUsingPath(normalizedPath, out Player2KeyboardAction conflictAction, entry.SharedAction)
+            : Player1SharedKeyboardBindings.TryFindActionUsingPath(normalizedPath, out conflictAction, entry.SharedAction);
+        if (hasSelfConflict)
         {
-            Player2KeyboardBindings.SetPath(conflictAction, previousPath);
-            Player2KeyboardBindings.SetPath(entry.Player2Action, normalizedPath);
+            if (isPlayer2)
+            {
+                Player2KeyboardBindings.SetPath(conflictAction, previousPath);
+                Player2KeyboardBindings.SetPath(entry.SharedAction, normalizedPath);
+            }
+            else
+            {
+                Player1SharedKeyboardBindings.SetPath(conflictAction, previousPath);
+                Player1SharedKeyboardBindings.SetPath(entry.SharedAction, normalizedPath);
+            }
             BindingsChanged?.Invoke();
-            onCompleted?.Invoke(new KeyRebindResult(KeyRebindStatus.Swapped, GetPlayer2ActionDisplayName(conflictAction)));
+            onCompleted?.Invoke(new KeyRebindResult(KeyRebindStatus.Swapped, GetSharedActionDisplayName(conflictAction)));
             return;
         }
 
-        Player2KeyboardBindings.SetPath(entry.Player2Action, normalizedPath);
+        if (isPlayer2) Player2KeyboardBindings.SetPath(entry.SharedAction, normalizedPath);
+        else Player1SharedKeyboardBindings.SetPath(entry.SharedAction, normalizedPath);
         BindingsChanged?.Invoke();
         onCompleted?.Invoke(new KeyRebindResult(KeyRebindStatus.Completed));
     }
 
-    private void CancelPlayer2Rebind(Action<KeyRebindResult> onCompleted)
+    private void CancelSharedRebind(Action<KeyRebindResult> onCompleted)
     {
         FinishRebindCleanup(null);
         CleanupTempPlayer2Action();
@@ -425,6 +453,7 @@ public class KeyRebindingManager : MonoBehaviour
 
     public void LoadBindings()
     {
+        Player1SharedKeyboardBindings.EnsureLoaded();
         Player2KeyboardBindings.EnsureLoaded();
         if (inputActions == null) return;
 
@@ -451,6 +480,7 @@ public class KeyRebindingManager : MonoBehaviour
         EnsureLoaded();
         if (tab == KeyBindingTab.Keyboard2P)
         {
+            Player1SharedKeyboardBindings.ResetToDefaults();
             Player2KeyboardBindings.ResetToDefaults();
             BindingsChanged?.Invoke();
             return;
@@ -481,15 +511,16 @@ public class KeyRebindingManager : MonoBehaviour
         inputActions?.RemoveAllBindingOverrides();
         PlayerPrefs.DeleteKey("bindings");
         PlayerPrefs.Save();
+        Player1SharedKeyboardBindings.ResetToDefaults();
         Player2KeyboardBindings.ResetToDefaults();
         BindingsChanged?.Invoke();
     }
 
     public static string GetTabDisplayName(KeyBindingTab tab) => tab switch
     {
-        KeyBindingTab.Keyboard1P => GameLanguage.Get("keys.tab.keyboard1p"),
-        KeyBindingTab.Keyboard2P => GameLanguage.Get("keys.tab.keyboard2p"),
-        KeyBindingTab.Gamepad => GameLanguage.Get("keys.tab.gamepad"),
+        KeyBindingTab.Keyboard1P => GameLanguage.Lookup("keys.tab.solo-keyboard", "1P 키보드"),
+        KeyBindingTab.Keyboard2P => GameLanguage.Lookup("keys.tab.shared-keyboard", "1·2P 키보드"),
+        KeyBindingTab.Gamepad => GameLanguage.Lookup("keys.tab.pad", "패드"),
         _ => string.Empty
     };
 
@@ -498,6 +529,8 @@ public class KeyRebindingManager : MonoBehaviour
         KeyBindingSection.Movement => GameLanguage.Get("keys.section.movement"),
         KeyBindingSection.Actions => GameLanguage.Get("keys.section.actions"),
         KeyBindingSection.CameraAndSystem => GameLanguage.Get("keys.section.camera-system"),
+        KeyBindingSection.SharedP1 => GameLanguage.Lookup("keys.section.shared-p1", "1P (좌측)"),
+        KeyBindingSection.SharedP2 => GameLanguage.Lookup("keys.section.shared-p2", "2P (우측)"),
         _ => string.Empty
     };
 
@@ -543,7 +576,7 @@ public class KeyRebindingManager : MonoBehaviour
         };
     }
 
-    private static string GetPlayer2ActionDisplayName(Player2KeyboardAction action) => action switch
+    private static string GetSharedActionDisplayName(Player2KeyboardAction action) => action switch
     {
         Player2KeyboardAction.MoveUp => GameLanguage.Get("keys.directional-action", GameLanguage.Get("keys.move"), GameLanguage.Get("keys.up")),
         Player2KeyboardAction.MoveDown => GameLanguage.Get("keys.directional-action", GameLanguage.Get("keys.move"), GameLanguage.Get("keys.down")),

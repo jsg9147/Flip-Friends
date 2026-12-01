@@ -23,6 +23,7 @@ namespace FlipFriends.Network
         private readonly LocalInputDeviceKind[] slotKinds;
         private readonly IReadOnlyList<Gamepad> assignedGamepads;
         private readonly bool isSharedDeviceSlot;
+        private readonly bool isSharedKeyboardMode;
         private Keyboard keyboard;
         private readonly string savedBindings;
         private readonly (string Up, string Down, string Interact, string Jump)[] playHints;
@@ -49,6 +50,7 @@ namespace FlipFriends.Network
             playHints = new (string, string, string, string)[assignments.Count];
             for (int i = 0; i < assignments.Count; i++) slotKinds[i] = assignments[i];
             this.isSharedDeviceSlot = isSharedDeviceSlot;
+            isSharedKeyboardMode = !isSharedDeviceSlot && HasSharedKeyboard(slotKinds);
             this.assignedGamepads = assignedGamepads;
             actions = new InputActionAsset[slotKinds.Length];
             pads = new Gamepad[slotKinds.Length];
@@ -78,6 +80,19 @@ namespace FlipFriends.Network
 
         public static bool IsKeyboardKind(LocalInputDeviceKind kind) =>
             kind == LocalInputDeviceKind.Keyboard1 || kind == LocalInputDeviceKind.Keyboard2;
+
+        // 오프라인에서 키보드 1P·2P를 동시에 배정했을 때만 2인 공유 키보드 세팅을 사용한다.
+        private static bool HasSharedKeyboard(IReadOnlyList<LocalInputDeviceKind> kinds)
+        {
+            bool hasP1 = false;
+            bool hasP2 = false;
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                if (kinds[i] == LocalInputDeviceKind.Keyboard1) hasP1 = true;
+                else if (kinds[i] == LocalInputDeviceKind.Keyboard2) hasP2 = true;
+            }
+            return hasP1 && hasP2;
+        }
 
         public static int GamepadSlotIndex(LocalInputDeviceKind kind) =>
             IsKeyboardKind(kind) ? -1 : (int)kind - (int)LocalInputDeviceKind.Gamepad1;
@@ -112,11 +127,19 @@ namespace FlipFriends.Network
             {
                 if (slotKinds[slot] == LocalInputDeviceKind.Keyboard1)
                 {
-                    if (keyboardChanged || actions[slot] == null) SetDevices(slot, keyboard);
+                    if (isSharedKeyboardMode)
+                    {
+                        // 2인 공유 키보드 1P는 별도 공유 키맵(Player1SharedKeyboardBindings)을 직접 읽는다.
+                        Release(slot);
+                    }
+                    else if (keyboardChanged || actions[slot] == null)
+                    {
+                        SetDevices(slot, keyboard);
+                    }
                 }
                 else if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2)
                 {
-                    // 2P 키보드는 별도로 저장한 보조 키맵을 직접 읽는다.
+                    // 2인 공유 키보드 2P는 별도 공유 키맵(Player2KeyboardBindings)을 직접 읽는다.
                     Release(slot);
                 }
             }
@@ -176,7 +199,7 @@ namespace FlipFriends.Network
             if (devices[0] is Keyboard)
             {
                 var move = map.FindAction("Move", true);
-                string[] defaultKeys = { "w", "s", "a", "d" };
+                string[] defaultKeys = { "upArrow", "downArrow", "leftArrow", "rightArrow" };
                 for (int i = 0; i < defaultKeys.Length; i++)
                     if (move.bindings[i + 1].overridePath == null)
                         move.ApplyBindingOverride(i + 1, "<Keyboard>/" + defaultKeys[i]);
@@ -214,10 +237,11 @@ namespace FlipFriends.Network
             if (slot < 0 || slot >= slotKinds.Length) return ("위", "아래", "들기", "점프");
             if (isSharedDeviceSlot && isSharedGamepadActive && sharedGamepadHints.Up != null)
                 return sharedGamepadHints;
+            if (isSharedKeyboardMode && slotKinds[slot] == LocalInputDeviceKind.Keyboard1) return Player1SharedKeyboardBindings.GetPlayHints();
             if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2) return Player2KeyboardBindings.GetPlayHints();
             if (playHints[slot].Up != null) return playHints[slot];
             return slotKinds[slot] == LocalInputDeviceKind.Keyboard1
-                ? ("W", "S", "E", "Space")
+                ? ("Up", "Down", "Z", "Space")
                 : ("위", "아래", "들기", "점프");
         }
 
@@ -225,8 +249,10 @@ namespace FlipFriends.Network
         {
             if (slot < 0 || slot >= actions.Length) return default;
             var kind = slotKinds[slot];
+            if (isSharedKeyboardMode && kind == LocalInputDeviceKind.Keyboard1)
+                return ReadSharedKeyboard(keyboard, isPlayer2: false);
             if (!isSharedDeviceSlot && kind == LocalInputDeviceKind.Keyboard2)
-                return ReadKeyboard(keyboard, 1);
+                return ReadSharedKeyboard(keyboard, isPlayer2: true);
             var asset = actions[slot];
             if (asset == null)
                 return kind == LocalInputDeviceKind.Keyboard1 ? ReadKeyboard(keyboard, 0) : default;
@@ -270,31 +296,35 @@ namespace FlipFriends.Network
 
         public static Quantum.Input Read(int localSlot) => ReadKeyboard(Keyboard.current, localSlot);
 
+        private static Quantum.Input ReadSharedKeyboard(Keyboard keyboard, bool isPlayer2)
+        {
+            if (keyboard == null || !keyboard.added) return default;
+            Func<Player2KeyboardAction, bool> isPressed = isPlayer2
+                ? action => Player2KeyboardBindings.IsActionPressed(keyboard, action)
+                : action => Player1SharedKeyboardBindings.IsActionPressed(keyboard, action);
+            return new Quantum.Input
+            {
+                Horizontal = (isPressed(Player2KeyboardAction.MoveRight) ? 1 : 0) - (isPressed(Player2KeyboardAction.MoveLeft) ? 1 : 0),
+                Vertical = (isPressed(Player2KeyboardAction.MoveUp) ? 1 : 0) - (isPressed(Player2KeyboardAction.MoveDown) ? 1 : 0),
+                Jump = isPressed(Player2KeyboardAction.Jump),
+                Run = isPressed(Player2KeyboardAction.Sprint),
+                Interact = isPressed(Player2KeyboardAction.Interact),
+                Reset = isPressed(Player2KeyboardAction.Reset)
+            };
+        }
+
         private static Quantum.Input ReadKeyboard(Keyboard keyboard, int localSlot)
         {
             if (keyboard == null || !keyboard.added || localSlot < 0 || localSlot > 1) return default;
-            if (localSlot == 1)
-            {
-                return new Quantum.Input
-                {
-                    Horizontal = (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveRight) ? 1 : 0) -
-                        (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveLeft) ? 1 : 0),
-                    Vertical = (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveUp) ? 1 : 0) -
-                        (Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.MoveDown) ? 1 : 0),
-                    Jump = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Jump),
-                    Run = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Sprint),
-                    Interact = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Interact),
-                    Reset = Player2KeyboardBindings.IsActionPressed(keyboard, Player2KeyboardAction.Reset)
-                };
-            }
+            if (localSlot == 1) return ReadSharedKeyboard(keyboard, isPlayer2: true);
 
             return new Quantum.Input
             {
-                Horizontal = (keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0),
-                Vertical = (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0),
+                Horizontal = (keyboard.rightArrowKey.isPressed ? 1 : 0) - (keyboard.leftArrowKey.isPressed ? 1 : 0),
+                Vertical = (keyboard.upArrowKey.isPressed ? 1 : 0) - (keyboard.downArrowKey.isPressed ? 1 : 0),
                 Jump = keyboard.spaceKey.isPressed,
                 Run = keyboard.leftShiftKey.isPressed,
-                Interact = keyboard.eKey.isPressed,
+                Interact = keyboard.zKey.isPressed,
                 Reset = keyboard.rKey.isPressed
             };
         }
