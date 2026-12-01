@@ -46,6 +46,8 @@ namespace FlipFriends.Network
         private QuantumDeviceViews devices;
         private QuantumMotionViews motions;
         private QuantumCannonViews cannons;
+        [SerializeField] private QuantumCameraRig.Settings cameraSettings = new();
+        private QuantumCameraRig cameraRig;
         private bool isReturning;
         private bool isResultOpen;
         private const string CompletionMessage = "전원 도착! 스테이지를 완료했습니다.";
@@ -73,6 +75,7 @@ namespace FlipFriends.Network
             devices = new QuantumDeviceViews(transform, whiteSprite, status.font, flow.Content);
             motions = new QuantumMotionViews(transform, whiteSprite, flow.Content);
             cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
+            cameraRig = new QuantumCameraRig(transform, cameraSettings);
             foreach (var box in flow.Content.Boxes) AddTiledBox(box, terrainSprite, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
             foreach (var box in flow.Content.Ropes) AddRope(box);
             foreach (var box in flow.Content.Goals) AddGoal(box);
@@ -240,19 +243,7 @@ namespace FlipFriends.Network
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);
             if (frame.Predicted != null) cannons?.Draw(frame.Predicted);
             if (frame.Predicted != null && !isResultOpen) RefreshPlayHints(session, frame.Predicted);
-            if (frame.Predicted != null && Camera.main != null)
-            {
-                var query = frame.Predicted.Filter<Quantum.Transform2D, Quantum.FlipFriendsPlayer>();
-                var min = new Vector2(float.MaxValue, float.MaxValue); var max = new Vector2(float.MinValue, float.MinValue); int count = 0;
-                while (query.Next(out _, out var t, out var p)) if (!p.IsFinished && !p.RespawnPending)
-                { var point = new Vector2(t.Position.X.AsFloat, t.Position.Y.AsFloat); min = Vector2.Min(min, point); max = Vector2.Max(max, point); count++; }
-                if (count > 0)
-                {
-                    var center = (min + max) / 2; var camera = Camera.main;
-                    camera.transform.position = new Vector3(center.x, center.y, -20);
-                    camera.orthographicSize = Mathf.Max(6, (max.x - min.x + 4) / (2 * camera.aspect), (max.y - min.y) / 2 + 4);
-                }
-            }
+            if (frame.Predicted != null) cameraRig?.Draw(frame.Predicted, session.Runner.Game, session.Client != null);
             if (session.Client != null && (!session.Client.IsConnectedAndReady ||
                 ((!isResultOpen || flow.Lobby == null) && session.Client.CurrentRoom?.PlayerCount != session.PlayerCount)))
             {
@@ -398,6 +389,7 @@ namespace FlipFriends.Network
             devices?.Dispose();
             motions?.Dispose();
             cannons?.Dispose();
+            cameraRig?.Dispose();
             if (whiteSprite != null) Destroy(whiteSprite);
         }
     }

@@ -22,7 +22,8 @@
 - 이전 묶음: 제품8 경사(실제 Player.prefab30도·Box.prefab45도, 작성기45도 이하 허용, `official-slope-test`)([기록](Notes/2026-11-08-quantum-slopes.md)), 제품7 공식 스테이지 변환·목록·Main 선택과 Composite 8raw 미세 단차 수정([기록](Notes/2026-11-08-quantum-official-stage.md)), 제품6 Tilemap 윤곽 지형·사각 조각 Reset([기록](Notes/2026-11-08-quantum-tilemap.md)), 제품5 복귀·체크포인트·구간 Reset·상자 소환([복귀](Notes/2026-11-08-quantum-respawn.md)·[장치](Notes/2026-11-08-quantum-devices.md)).
 - Stage7 Ground/ResetTile은 작성기를 통과하지만 MapData 배치 범위(x−50~50) 밖이라 사용례를 만들지 않았고 규칙도 완화하지 않았다([Stage7 검사](Notes/2026-11-08-quantum-stage7-tilemap.md)).
 - Main `오프라인` → `QuantumPrepareScreen`에서 저장 맵 또는 등록된 출시용 공식 맵 선택 → 최대 4인 → QuantumPlay → 전원 도착/메뉴 종료 → 오프라인 준비로 복귀한다. 사용례 6종과 `-test` ID의 공식 시험 맵 8종은 에디터 검사에서 맵 번호로 지정한다.
-- 이동·로프·밟기·운반·던지기·상자·복귀·장치·경사·피격·스프링/바운스·벨트·대포는 Quantum FP/DeltaTime과 프레임 상태로만 처리하며 Unity는 입력 수집·표시를 맡는다. 스프라이트와 전체 플레이어 카메라 범위는 예측 프레임에서, 효과음은 중복을 막는 확정 틱에서 계산한다.
+- 이동·로프·밟기·운반·던지기·상자·복귀·장치·경사·피격·스프링/바운스·벨트·대포는 Quantum FP/DeltaTime과 프레임 상태로만 처리하며 Unity는 입력 수집·표시를 맡는다. 스프라이트와 카메라는 예측 프레임에서, 효과음은 중복을 막는 확정 틱에서 계산한다.
+- 카메라(`QuantumCameraRig`, 값은 `QuantumGameView` Inspector): 오프라인 로컬 2인은 좌우 분할(1P 왼쪽)로 각자 따라가며 고정 크기 7·SmoothDamp, 도착·복귀 대기 중 정지, 10 이상 멀어지면 즉시 이동한다. 1인·3~4인 오프라인과 온라인은 남은 전원을 담는 공유 카메라다(최소 크기 6, 상한 없음). 다음 단계: 온라인 1인 자기 추적 → 로컬 2인 온라인(로비 인원을 연결 수가 아닌 플레이어 수로).
 - `QuantumGameView`는 정적 지형을 기존 스테이지 타일(`TilemapSprite_0`)로, 로프를 `RopeTile_2`로 Tiled 반복해 그린다(두 텍스처는 타일링을 위해 Mesh Type Full Rect). 도착점은 `FinishFlag`, 발판 리셋 버튼은 `ResetTiles_0`, 상자는 `Box`다. QuantumPlay 씬 Inspector에서 비우면 예전 색 사각형으로 그린다.
 - 60Hz 이동의 걷기4·달리기5.5·SmoothDamp0.4/반전0.7·공중 제어·가변 점프·조건부 달리기 점프 보너스·로프18틱과 충돌 순서를 보존했다. 벽 미끄럼/벽 점프·일반 BlockJump 차단은 원본에 활성 경로가 없어 켜지 않았다.
 - 밟기13.2(점프 유지×1.2)+X차×0.5, 반복 차단18틱·밟힌 쪽9틱·Shrink30틱. 기본 판정은 Quantum (0.8,1)/오프셋0(Mirror (0.9,0.8)/(0,-0.1)과 차이)이며 피격 판정도 이 몸체를 쓴다.
