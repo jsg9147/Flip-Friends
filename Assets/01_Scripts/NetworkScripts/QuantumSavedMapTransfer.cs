@@ -48,7 +48,7 @@ namespace FlipFriends.Network
                 throw new InvalidOperationException(error);
             // 정규 바이트 비교로 전송 중 구버전 마이그레이션이나 ID 정규화가 일어나지 않게 한다.
             if (!bytes.SequenceEqual(System.Text.Encoding.UTF8.GetBytes(MapDataRepository.ToJson(data))))
-                throw new InvalidOperationException("맵이 정규 MapData 2.1 형식이 아닙니다.");
+                throw new InvalidOperationException($"맵이 정규 MapData {MapData.CurrentVersion} 형식이 아닙니다.");
             return QuantumMapConverter.Convert(data, palette, enableRespawn: true);
         }
 

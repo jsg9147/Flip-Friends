@@ -42,6 +42,7 @@ namespace FlipFriends.Network
         public string SavedMapName { get; private set; }
         private string savedFileName;
         private string savedContentHash;
+        private int savedMinimumPlayers = 1;
         private string catalogCursor;
         private MapEditorPalette SavedMapPalette => supportedMaps.FirstOrDefault(map => map != null && map.Palette != null)?.Palette;
         private const string SavedRoomPrefix = "ff-saved-";
@@ -67,7 +68,7 @@ namespace FlipFriends.Network
         public bool CanRemoveLocalSlot => !IsBusy && localSlots.Count > 1;
         public bool HasLocalDevices => localSlots.Count > 0 && Enumerable.Range(0, localSlots.Count).All(IsLocalSlotConnected);
         internal bool HasSelectedPlayableMap => !HasRejectedSavedMap && (SavedMapName != null || SelectedContent != null);
-        internal int SelectedMapMinimumPlayers => SavedMapName != null ? 1 : SelectedContent?.MinimumPlayers ?? 1;
+        internal int SelectedMapMinimumPlayers => SavedMapName != null ? savedMinimumPlayers : SelectedContent?.MinimumPlayers ?? 1;
         internal string SelectedMapDisplayName => HasRejectedSavedMap ? "선택할 수 없음" : SavedMapName ?? SelectedContent?.DisplayName ?? "선택 안 함";
         internal string LocalizedSelectedMapName => HasRejectedSavedMap ? GameLanguage.Source("선택할 수 없음")
             : SavedMapName ?? (SelectedContent is QuantumOfficialStageAsset stage ? LocalizedStageName(stage)
@@ -512,6 +513,7 @@ namespace FlipFriends.Network
             HasRejectedSavedMap = false;
             savedFileName = entry.FileName;
             savedContentHash = snapshot.ContentHash;
+            savedMinimumPlayers = entry.MinimumPlayersToClear;
             SavedMapName = entry.MapName;
             selectedMapPreview = encodedPreview;
             SetState(QuantumGameState.Ready, "선택: " + SavedMapName, isMapSelection: true);
@@ -868,6 +870,13 @@ namespace FlipFriends.Network
                     else await Session.StartOnlineAsync(config, settings, steamAppId, "ff-release-" + config.CustomMapAgreement);
                 }
                 else await Session.StartLocalAsync(config);
+                if (!isEditorTest && !isSavedMap &&
+                    (lobbyStart == null ? SelectedContent : FindLobbyStage(lobbyStart.Map)) is QuantumOfficialStageAsset completedStage)
+                {
+                    MapCompletionTarget.TryCreateOfficial("official." + completedStage.StageId,
+                        completedStage.CompletionRevision, out var target);
+                    Session.CompletionTarget = target;
+                }
                 if (isDestroyed || State != QuantumGameState.Starting) return;
                 if (!Application.CanStreamedLevelBeLoaded(PlayScene))
                     throw new InvalidOperationException("QuantumPlay 씬을 불러올 수 없습니다.");

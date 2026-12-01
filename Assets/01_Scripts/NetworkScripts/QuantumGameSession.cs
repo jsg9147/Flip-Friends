@@ -33,6 +33,7 @@ namespace FlipFriends.Network
         public QuantumRunner Runner { get; private set; }
         public RealtimeClient Client { get; private set; }
         public int PlayerCount { get; private set; }
+        internal MapCompletionTarget CompletionTarget { get; set; }
 
         internal (string Up, string Down, string Interact, string Jump) GetPlayHints(int localSlot) =>
             playerInput?.GetPlayHints(localSlot) ?? ("위", "아래", "들기", "점프");
@@ -85,13 +86,20 @@ namespace FlipFriends.Network
             => StartOnce(() => StartDynamicAsync(config, conversion, "editor:" + conversion.ContentHash, false));
 
         internal Task StartSavedMapAsync(RuntimeConfig config, QuantumMapConversion conversion, string hash)
-            => StartOnce(() => StartDynamicAsync(config, conversion, SavedMapAgreement(conversion, hash), false));
+            => StartOnce(() =>
+            {
+                MapCompletionTarget.TryCreateCustom(conversion.MapId, hash, out var target);
+                CompletionTarget = target;
+                return StartDynamicAsync(config, conversion, SavedMapAgreement(conversion, hash), false);
+            });
 
         private static string SavedMapAgreement(QuantumMapConversion conversion, string hash) =>
             $"saved:1:{MapData.CurrentVersion}:{QuantumMapConverter.ConversionVersion}:{QuantumMapConverter.PaletteVersion}:{hash}:{conversion.ContentHash}";
 
         private async Task StartDynamicAsync(RuntimeConfig config, QuantumMapConversion conversion, string agreement, bool isOnline)
         {
+            if (!agreement.StartsWith("editor:", StringComparison.Ordinal) && config.FlipFriendsPlayerCount < conversion.MinimumPlayers)
+                throw new InvalidOperationException($"이 맵은 최소 {conversion.MinimumPlayers}명이 필요합니다.");
             QuantumGameContent.ApplySimulationConfig(config);
             QuantumGameContent.ApplyGoals(config, conversion);
             conversion.ApplyFallBoundary(config);
@@ -109,7 +117,7 @@ namespace FlipFriends.Network
             assets.AddAsset(dynamicMap, new AssetGuid(1, AssetGuidType.DynamicExplicit));
             conversion.ApplyTo(config, dynamicMap, agreement);
             if (config.IsWaitingRoom) config.EnableGoals = false;
-            else if (isOnline) QuantumGameContent.AppendProductAgreement(config, conversion, 1);
+            else if (isOnline) QuantumGameContent.AppendProductAgreement(config, conversion, conversion.MinimumPlayers);
             await StartRunnerAsync(config, isOnline, assets);
         }
 
@@ -143,6 +151,8 @@ namespace FlipFriends.Network
                 var transfer = new QuantumSavedMapTransfer(Client, palette, source);
                 var result = await transfer.RunAsync(conversion, config.FlipFriendsPlayerCount, connected, lifetime.Token);
                 if (expectedHash != null) QuantumMapAgreement.RequireMatch(expectedHash, result.Hash);
+                MapCompletionTarget.TryCreateCustom(result.Conversion.MapId, result.Hash, out var target);
+                CompletionTarget = target;
                 prepared?.Invoke(result.Conversion);
                 await StartDynamicAsync(config, result.Conversion, SavedMapAgreement(result.Conversion, result.Hash), true);
             }

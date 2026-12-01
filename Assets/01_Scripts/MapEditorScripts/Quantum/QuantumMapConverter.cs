@@ -15,6 +15,8 @@ namespace FlipFriends.Maps
         public readonly List<QuantumMapBox> Ropes = new();
         public readonly List<QuantumMapBox> Goals = new();
         public readonly List<QuantumMapBox> MovableBoxes = new();
+        public int MinimumPlayers = 1;
+        public string MapId;
         public bool HasRespawn;
         public bool HasDevices;
         public bool HasTerrain;
@@ -96,9 +98,14 @@ namespace FlipFriends.Maps
                 throw new InvalidOperationException(string.Join("\n", report.Issues.Select(issue =>
                     issue.ObjectIndex >= 0 && issue.ObjectIndex < data.objects.Count
                         ? Describe(data.objects[issue.ObjectIndex], issue.ObjectIndex) + issue.Message : issue.Message)));
-            if (data.version != MapData.CurrentVersion || data.objects.Count > 2048)
+            if ((data.version != MapData.CurrentVersion && data.version != MapData.PreviousVersion) || data.objects.Count > 2048)
                 throw new InvalidOperationException("맵 스키마 또는 변환 개수 제한(2048)을 확인하세요.");
-            var result = new QuantumMapConversion { HasRespawn = enableRespawn };
+            var result = new QuantumMapConversion
+            {
+                HasRespawn = enableRespawn,
+                MapId = data.mapId,
+                MinimumPlayers = data.version == MapData.PreviousVersion ? 1 : data.minimumPlayersToClear
+            };
             var ordered = new SortedDictionary<string, List<PlacedObjectData>>(StringComparer.Ordinal);
             for (int index = 0; index < data.objects.Count; index++)
             {
@@ -132,6 +139,7 @@ namespace FlipFriends.Maps
             }
             int version = enableRespawn ? 4 : data.objects.Any(item => item.prefabID == Box) ? 3 : 2;
             var lines = new List<string> { $"변환={version};팔레트={version};스키마={data.version};맵={data.mapId}" };
+            if (data.version == MapData.CurrentVersion) lines.Add($"최소인원={result.MinimumPlayers}");
             foreach (var pair in ordered)
             foreach (var item in pair.Value)
             {

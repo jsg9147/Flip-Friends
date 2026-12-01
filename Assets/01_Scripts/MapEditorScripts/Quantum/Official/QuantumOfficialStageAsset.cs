@@ -15,6 +15,8 @@ namespace FlipFriends.Maps
         [SerializeField] private string contentHash;
         [SerializeField, Range(1, RuntimeConfig.FlipFriendsMaxPlayers)] private int minimumPlayers = 2;
         public int MinimumPlayers => minimumPlayers;
+        [SerializeField, Min(1)] private int completionRevision = 1;
+        public int CompletionRevision => Math.Max(1, completionRevision);
 
         public string DisplayName => displayName;
         public string StageId => data?.stageId;

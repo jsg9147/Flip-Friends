@@ -357,6 +357,7 @@ namespace FlipFriends.Network
         private void ShowCompletion(QuantumGameFlow flow, QuantumGameSession session)
         {
             isResultOpen = true;
+            if (session.CompletionTarget.IsValid) MapCompletionProgress.TryRecord(session.CompletionTarget);
             session.IsInputEnabled = false;
             status.text = string.Empty;
             ResizeStatusPanel();

@@ -14,6 +14,7 @@ public sealed class MapSessionSnapshot
     public string AuthorName { get; }
     public byte[] Content { get; }
     public string ContentHash { get; }
+    public int MinimumPlayers { get; }
     public int ByteLength => Content.Length;
 
     private MapSessionSnapshot(uint generation, MapData data, byte[] content)
@@ -24,6 +25,7 @@ public sealed class MapSessionSnapshot
         Version = data.version;
         MapName = data.mapName ?? string.Empty;
         AuthorName = data.authorName ?? string.Empty;
+        MinimumPlayers = data.minimumPlayersToClear;
         Content = content;
         ContentHash = MapContentHash.Compute(content);
     }

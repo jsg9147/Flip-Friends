@@ -6,6 +6,8 @@
 
 ## 현재 상태
 
+- MapData 2.2는 최소 인원 1~4명을 보관한다. 로컬 2.0·2.1 맵은 최소 1명으로 변환하며 2.1의 MapId와 읽기 전용 파일을 보존한다. 기존 2.1 Quantum 사용례의 베이크 해시는 유지한다. [최소 인원·완료 기록](MAP_SELECTION_SYSTEM.md).
+
 - 제품15의 Quantum 변환기는 공식 스테이지와 MapData 맵에서 시작점 1~4개를 받는다. 최소 인원은 Quantum 맵 에셋에서 설정하며, 부족한 시작점은 실행 중 기존 시작점 옆에서 해결한다. 공식 시험 맵 8종과 기존 MapData 2.1 데이터는 보존했다. [규칙·검증](Notes/2026-11-09-quantum-multiplayer.md).
 
 - Quantum 공식2 작성은 `QuantumStageSwitch`에 같은 프리팹의 `QuantumStageTerrainToggle` 참조를 연결한다. OnOff는 고체 Box, 문 스위치는 감지용 Box 트리거를 쓴다. 전환 간격0은 수동 전용이며 양수는 자동 위상에 수동 반전을 합산한다. 문 그룹은 처음 활성인 Box 하나와 전용 스위치 하나를 요구한다. 중복 ID·참조 누락·지원하지 않는 조합은 변환을 거부한다. [최신 범위·검증](QUANTUM_MIGRATION.md).

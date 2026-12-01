@@ -55,6 +55,7 @@ namespace FlipFriends.Network
         public string WaitingRoom;
         public string WaitingRegion;
         public string Preview;
+        public int MinimumPlayers = 1;
 
         public bool HasAttempt => !string.IsNullOrEmpty(Attempt);
         public string Room => "ff-lobby-" + Attempt;
@@ -66,6 +67,7 @@ namespace FlipFriends.Network
             {
                 var value = JsonUtility.FromJson<QuantumLobbyState>(json);
                 if (value?.Members == null || value.Members.Length == 0 || value.Members.Length > QuantumGameContent.MaxPlayers ||
+                    !MapPlayRequirements.IsValidMinimumPlayers(value.MinimumPlayers) ||
                     !Guid.TryParseExact(value.Epoch, "N", out _) ||
                     (value.HasAttempt && (!Guid.TryParseExact(value.Attempt, "N", out _) || string.IsNullOrEmpty(value.Map))))
                     return null;
@@ -155,6 +157,7 @@ namespace FlipFriends.Network
             if (!state.Members.SequenceEqual(lobby.Members)) return "참가자 목록을 갱신하는 중…";
             if (string.IsNullOrEmpty(state.Map)) return "맵을 선택하세요.";
             int minimum = flow.LobbyMapMinimum(state.Map);
+            if (minimum > 0) minimum = Math.Max(state.MinimumPlayers, minimum);
             if (minimum == 0) return "다른 맵을 선택하세요.";
             if (state.Members.Length < minimum)
             {
@@ -209,6 +212,7 @@ namespace FlipFriends.Network
             }
             if (!isDevelopment && !flow.CheckLobbyRelease()) return;
             int minimum = flow.LobbyMapMinimum(state.Map);
+            if (minimum > 0) minimum = Math.Max(state.MinimumPlayers, minimum);
             if (minimum == 0 || state.Members.Length < minimum ||
                 (state.Map.StartsWith("saved:", StringComparison.Ordinal) && source?.ContentHash != state.Map.Substring(6)))
             {
@@ -240,7 +244,8 @@ namespace FlipFriends.Network
             var start = new QuantumLobbyState
             {
                 Owner = previous.Owner, Epoch = previous.Epoch, Map = previous.Map, Name = previous.Name,
-                Members = previous.Members, Attempt = Guid.NewGuid().ToString("N"), Preview = previous.Preview
+                Members = previous.Members, Attempt = Guid.NewGuid().ToString("N"), Preview = previous.Preview,
+                MinimumPlayers = previous.MinimumPlayers
             };
             if (lobby.WriteState(JsonUtility.ToJson(start))) return state = start;
             flow.ReportLobby("로비에 시작 정보를 게시할 수 없습니다.");
@@ -370,6 +375,7 @@ namespace FlipFriends.Network
         {
             Owner = lobby.LocalId, Epoch = epoch, Map = selectedMap, Name = selectedName,
             Members = members, Notice = notice, Preview = selectedPreview,
+            MinimumPlayers = source?.MinimumPlayers ?? Math.Max(1, flow.LobbyMapMinimum(selectedMap ?? string.Empty)),
             WaitingRoom = CanKeepWaitingRoom ? state.WaitingRoom : Guid.NewGuid().ToString("N"),
             WaitingRegion = CanKeepWaitingRoom ? state.WaitingRegion : null
         };

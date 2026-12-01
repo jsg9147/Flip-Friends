@@ -6,6 +6,8 @@
 
 ## 현재 상태
 
+- Quantum 설정·키 설정과 전 화면 4개 언어 피팅을 통합했다. 맵 선택 UI는 Quantum 경로를 유지하며 과거 Mirror 전용 공개방·GameRoom UI를 복원하지 않는다. 완료 기록과 미연결 UI 범위는 [맵 선택 문서](MAP_SELECTION_SYSTEM.md)를 따른다.
+
 - Main 설정의 언어 버튼은 조작 설정과 뒤로 사이에 있다. 클릭 또는 좌우 입력으로 영어·한국어·중국어 간체·일본어를 전환한다. 기본값은 영어이며 마지막 선택을 `PlayerPrefs`에서 복원한다. Main·설정, Quantum 준비·맵 선택·온라인 입장·대기실, 플레이 HUD·장치 안내·결과 화면, 맵 에디터 HUD·팔레트·팝업·검증/오류 메시지에 적용한다. 공식 맵·팔레트 오브젝트는 ID로 번역하고 저장 맵 이름·플레이어 이름·방 코드는 원문을 표시한다. Unity의 `Window > Asset Management > Localization Tables`에서 `Menu` 컬렉션을 열어 언어별 문구를 편집한다.
 
 - QuantumPlay 상단 HUD는 맵 제목과 조작 안내 길이에 맞춰 줄어든다. 전원 도착 뒤에는 조작 입력을 끄고 결과 배너를 유지한다. `다시 하기`는 오프라인에서 같은 맵과 장치 배정으로, 온라인에서는 방장이 기존 참가자와 새 플레이 세션으로 시작한다. `메뉴`는 기존 준비 화면 또는 대기실로 돌아간다.
@@ -42,7 +44,6 @@
 - `MainUIManager`는 화면 전환을 하지 않는다. Main 씬 진입 시 BGM 재생, 커서 잠금, 목표 프레임만 적용한다. `instance`, 화면별 `GameObject` 필드, `UIReset`, `*UIOpen`, `GameQuit`은 제거됐다.
 - 레거시 `ButtonNavigation`·`ButtonNav`도 씬과 스크립트에서 제거됐고 `UI Scripts/Delete` 폴더는 없다. 방향키·게임패드 이동은 세 씬 EventSystem의 `Assets/UIInputActions`(Unity 기본 UI 맵 복사본, Navigate만 Value 타입)가 맡는다. 기본 PassThrough는 정지한 패드의 스틱 노이즈가 매 프레임 이동값을 0으로 덮어 D-pad·방향키가 먹지 않았다. `ButtonSelectController`는 목록 순서대로 위아래를 순환 Explicit로 잇기만 하고, 패드 단축 버튼(LB/RB 등)은 `Gamepad.current` 대신 `AnyGamepad`로 모든 패드를 본다. 입력란은 `GamepadInputFieldExit`가 패드 방향 입력으로 편집을 끝내고 옆 항목으로 옮긴다. 키 재지정 중에는 `KeyRebindingManager`가 UI 탐색 이벤트를 막는다. Cancel 처리는 `NavigableScreen`만 구독한다.
 - `ScrollViewController`는 키 바인딩 창 2개가 쓴다. 선택이 바뀐 순간에만, 선택 항목(Content 바로 아래 자식)이 보이는 영역을 벗어났을 때 필요한 만큼만 스크롤한다. 매 프레임 가운데로 맞추던 이전 방식은 마우스 휠 스크롤을 되돌려서 바꿨다.
-
 ## 핵심 흐름
 
 ```text
@@ -59,7 +60,6 @@ SettingsScreen.OnShow 또는 OnHide
   → ResolutionAdjuster.ApplyResolution(ScreenModeAdjuster.SelectedMode)(해상도·화면 모드를 한 번에 적용)
   → ScreenModeAdjuster.SaveScreenMode
 ```
-
 ## 검증
 
 - 2026-11-29 `GraphicsAndAudioScreen` 디자인·레이아웃·표시 설정 버그 수정(`GraphicsAudioUiUnifier.Run`): Unity 6000.6.8f1 에디터 컴파일 오류·경고 0건(수정 파일 기준), `Main.unity`·`Menu` 4개 언어 테이블(`ko`/`en`/`zh-Hans`/`ja`) 갱신, 1920×1080 `RenderTexture` 캡처 2종(일반 상태·포커스/미적용 안내 상태) 시각 검수 및 `Focus Indicator`↔`Left Button` 비겹침 확인, Edit Mode `DisplaySettingCoreTests` 6/6 통과. Play 모드 4개 언어 런타임 전환·실물 패드 조작은 미실행이다.
@@ -71,7 +71,6 @@ SettingsScreen.OnShow 또는 OnHide
 - 2026-11-29 신규 Gemini 공통 UI 프레임 4종(`gemini_button_primary`·`gemini_button_secondary`·`gemini_popup_panel`·`gemini_hud_bar_frame`) 적용 및 `PixelButton` 정렬·다국어 규칙 단일화: Unity 6000.6.8f1 배치 모드 Sprite 임포트·9-slice 설정(16/16/32/16px) 및 `UiFrameFamilyApplier.Run` 실행(컴파일 오류 0, 구형 `codex_online_panel/primary/secondary` 잔존 참조 0건), 11개 핵심 화면(메인·설정·플레이어 색·오프라인 준비·온라인 입장·온라인 대기실·모달 3종·맵 에디터 HUD·QuantumPlay 완료 배너) 1600×900 캡처 육안 검수 및 버튼 텍스트 정량 감사(오버플로우·잘림 0건, 아이콘 버튼 대칭 중앙 정렬 확인), Edit Mode 테스트 102/102 통과. Play 모드 다국어 최장 문자열 피팅·다해상도 캡처·실물 패드는 다국어(Language) 연동 후 4단계에서 진행 예정이다.
 - Unity 6000.6.8f1 Play에서 Language 버튼 표시·클릭·저장, 양쪽 언어의 오프라인 준비·맵 모달, 잘못된 방 코드 안내와 입력 유지, 모의 로비의 공식 맵 이름·준비 상태·복사 코드·미리보기 대기 문구를 확인했다. 설정과 모의 대기실은 1600×900 게임 뷰 캡처로 확인했다. SDK 런타임·에디터 빌드와 Unity 재컴파일 오류 0건, 오프라인 제품 검사와 모의 Steam·실제 개발 Photon 두 연결 회귀 검사를 통과했다. 출시 Steam은 미실행이다.
 - 2026-11-29 온라인 대기실 UI 재배치 및 버튼 텍스트 피팅: Unity 6000.6.8f1 배치 모드 컴파일 오류 0, `OnlineAndModalUiUnifier.Run` 프리팹 저장(`OnlineEntryScreen.prefab`·`OnlineLobbyScreen.prefab`), Edit Mode 테스트 102/102 통과, 1600×900 `RenderTexture` 캡처 3종(온라인 입장·대기실 맵 미선택·전원 준비 완료) 시각 검수를 완료했다. Play 모드 `QuantumLobbyChecks` 실행·다해상도 캡처·실물 패드·출시 Steam은 미실행이다.
-
 - 2026-11-28 온라인 입장 배치를 줄인 뒤 지정 SDK 빌드와 Unity 재컴파일의 오류 0개, Edit Mode 102개 통과를 확인했다. 1280×720·1600×900·2560×1080을 캡처했고, 가상 패드로 평상시 3개와 초대 상태 4개의 활성 버튼에 닿았다. 모의 초대 표시, 방 코드 입력란 포커스와 취소 시 복귀, 개발 Photon 방 만들기·나가기, 포인터 클릭 영역을 확인했다. 출시 Steam 초대는 미실행이다. 캡처는 `Temp/OnlineEntryCompact/`에 뒀다.
 - 2026-11-28 UI 배치 정리에서 지정 SDK 빌드와 Unity 스크립트 컴파일 상태에 오류 0개, Edit Mode 102개 통과를 확인했다. 1600×900 포인터·가상 패드에서 설정 4개, 키 설정 4개, 그래픽/사운드 5개, 플레이어 색 11개, 맵 선택 전 오프라인 준비 7개, 저장 맵 8개인 맵 선택 모달 12개의 활성 탐색 요소에 닿았다. 팝업을 닫으면 준비 패널이 돌아오고, 1280×720에서도 장치 안내와 변경 칩을 읽을 수 있다. 캡처는 `Temp/UILayoutFinal/`에 뒀다.
 - 2026-11-28 온라인 대기실: 지정 SDK 빌드·Unity 재컴파일 오류 0, Edit Mode 102개와 오프라인 제품 검사 통과. 모의 Steam·개발 Photon 검사에서 4인 이름표, 준비 초기화, 공식·저장 맵 플레이와 복귀를 확인했다. 1280×720·1600×900·1920×1080·1680×1050·2560×1080에서 배경 비율, 버튼·라벨 화면 밖 0건, 개발 로비의 활성 버튼 6개 방향 탐색을 확인했다(`Temp/OnlineLobbyUi/`). 메인 메뉴는 Gemini 배경 적용 후 1600×900 포인터·패드와 1680×1050·2560×1080에서 확인했고 메뉴 버튼 5개에 방향 입력으로 닿았다(`Temp/MainMenuBackdropUi/`). 색 팔레트는 1600×900 포인터·패드에서 11개 버튼의 방향 탐색, uGUI 제출, 기존 정수·실수 저장값 유지와 로컬 슬라임 색 적용을 확인했다(`Temp/PlayerColorUi/`). 실물 패드 손 조작·출시 Steam은 미실행이다.
@@ -90,12 +89,10 @@ SettingsScreen.OnShow 또는 OnHide
 - 새 Play에서 `RunOffline`을 먼저 통과했다. 모의 Steam 로비와 실제 개발 Photon 두 연결에서 QuantumPlay 메뉴 복귀, 같은 로비 준비 초기화, 로비 소멸 시 Main 안내를 확인했다. Steam 오버레이 초대와 실제 마우스·패드 조작은 미실행이다.
 - `RunOffline`의 Main 왕복과 저장 맵 선택·실패·재선택을 확인했다. Steam 오버레이에서의 초대 조작은 미실행이다. [저장 맵 검증](CUSTOM_MAP_NETWORK.md#검증).
 - 제품15에서 가상 입력 장치로 키 설정 호환·패드 재배정을 확인하고, 실제 버튼 콜백으로 4인 참가·최소 인원 차단·완료·복귀·재진입·종료와 구독 정리를 확인했다. [실행 범위](Notes/2026-11-09-quantum-multiplayer.md).
-
 ## 남은 작업
 
 - 플레이어 색 화면의 기본값 복귀 수단이 없다. 그래픽/사운드(`기본값 초기화`)와 키 설정(`기본값 초기화`)은 구현됐다.
 - 공개 로비 목록에는 스크롤바가 없다. 마우스 휠과 방향키·게임패드로만 스크롤된다.
-
 ## 다음 작업
 
 - [S6 통합·정리](UI_PLAY_REDESIGN.md#세션별-구현-순서)(대기)에서 이번 전체 UI·4개 언어 변경분의 Play 모드 진입·복귀, Inspector 참조, 단일 클릭 콜백, 입력과 다해상도 가독성을 최종 점검한다.
