@@ -116,7 +116,7 @@ namespace FlipFriends.Network
                 }
                 else if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2)
                 {
-                    // 2P 키보드는 고정 보조 키맵(방향키/RCtrl/Enter 등)으로 직접 읽는다.
+                    // 2P 키보드는 별도로 저장한 보조 키맵을 직접 읽는다.
                     Release(slot);
                 }
             }

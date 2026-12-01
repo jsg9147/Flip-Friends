@@ -24,8 +24,8 @@
 - QuantumRoomCreationChecks의 격리된 Play 검사에서 미완료/완료/리비전 변경/확인 불가 상태의 UI·요청 차단, Steam 경계 재검사, 공개방 맵 고정, 저장 맵 최소 인원·해시 변경·선택 뒤 파일 변경 거부를 통과했다. 테스트는 사용자 맵·완료 기록·선택 상태를 보존한다.
 - 공개방 UI 연결 후 Unity 6000.6.8f1 Edit Mode 170/170을 다시 통과했다. 지정 SDK Assembly-CSharp 빌드는 오류 0건·패키지 참조 및 기존 API 경고 27건이었다.
 - 1600×900 영어·한국어·중국어 간체·일본어 공개방 차단 화면을 캡처하고 TMP 잘림 0건을 확인했다. [한국어](Images/public-room-eligibility-ko.png), [영어](Images/public-room-eligibility-en.png).
-- 전체 QuantumProductChecks.RunOffline은 현재 네트워크 버전 및 2P 짧은 키 표기를 반영한 뒤에도 CheckExplicitLocalInput의 2P/1P 슬롯 입력 검증에서 실패했다. 공개방 통합 검사와 별도로 남은 회귀 항목이며 전체 오프라인 통과로 표시하지 않는다. 실제 Steam 다인 생성·초대·공개 범위 메타데이터와 출시 인증은 미실행이다.
+- 후속 2P 입력 조사에서 에디터 입력 갱신 시점과 배치 키보드 부재를 보완하고 QuantumProductChecks.RunOffline 전체를 통과했다. [원인·입력 회귀 검증](QUANTUM_MIGRATION.md#검증). 실제 Steam 다인 생성·초대·공개 범위 메타데이터와 출시 인증은 미실행이다.
 
 ## 다음 작업
 
-- 별도 PC의 Steam 실계정에서 공개방/코드 전용 방 생성·참가와 메타데이터를 검증한다. 별도 회귀 작업에서 2P 입력 검증 실패를 조사한다.
+- 별도 PC의 Steam 실계정에서 공개방/코드 전용 방 생성·참가와 메타데이터를 검증한다.
