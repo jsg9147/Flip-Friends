@@ -1,7 +1,8 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 
-// InputManager.dir은 누르고 있는 동안 계속 값이 남는다. 매 프레임 그대로 쓰면 한 번 눌러도 여러 칸을 건너뛰므로
+// 좌우 입력은 누르고 있는 동안 계속 값이 남는다. 매 프레임 그대로 쓰면 한 번 눌러도 여러 칸을 건너뛰므로
 // 누른 순간 한 칸, 반복을 켠 경우에만 첫 지연 뒤 일정 간격으로 한 칸씩 넘겨준다
 public class HorizontalStepInput
 {
@@ -39,7 +40,18 @@ public class HorizontalStepInput
             return 0;
         }
 
-        return Step(InputManager.instance.dir.x);
+        return Step(ReadHorizontal());
+    }
+
+    // 게임플레이 Move는 1P 키 설정을 따르고 방향키가 없다. 설정 값 조정은 메뉴 이동과 같은 UI Navigate를 읽어
+    // 키 설정과 상관없이 WASD·방향키·게임패드가 모두 먹게 한다
+    private static float ReadHorizontal()
+    {
+        if (EventSystem.current.currentInputModule is InputSystemUIInputModule uiModule &&
+            uiModule.move != null && uiModule.move.action != null && uiModule.move.action.enabled)
+            return uiModule.move.action.ReadValue<Vector2>().x;
+
+        return InputManager.instance.dir.x;
     }
 
     public void Reset() => heldDirection = 0;
