@@ -414,7 +414,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
   key: "\uC804\uC6D0\uC774 \uB3C4\uCC29\uD588\uC5B4\uC694."
 --- !u!1 &521513610
@@ -1153,9 +1153,25 @@ PrefabInstance:
       propertyPath: m_Name
       value: Result Retry Button
       objectReference: {fileID: 0}
+    - target: {fileID: 6342172190990351351, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
+      objectReference: {fileID: 0}
     - target: {fileID: 6468250159419541333, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
       propertyPath: m_text
       value: "\uB2E4\uC2DC \uD558\uAE30"
+      objectReference: {fileID: 0}
+    - target: {fileID: 6468250159419541333, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      propertyPath: m_fontSizeMax
+      value: 26
+      objectReference: {fileID: 0}
+    - target: {fileID: 6468250159419541333, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      propertyPath: m_fontSizeMin
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 7503788629555415064, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
+      propertyPath: frameInset.y
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 8824662355212845704, guid: 2095ddd951b1c064682b2337acc86686, type: 3}
       propertyPath: m_Navigation.m_Mode
@@ -1208,7 +1224,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
   key: "\uB2E4\uC2DC \uD558\uAE30"
 --- !u!1 &1624276966
@@ -1368,9 +1384,25 @@ PrefabInstance:
       propertyPath: m_Navigation.m_SelectOnRight
       value: 
       objectReference: {fileID: 1541040090}
+    - target: {fileID: 2283641162885999943, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: frameInset.y
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_text
       value: "\uBA54\uB274"
+      objectReference: {fileID: 0}
+    - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_fontSizeMax
+      value: 26
+      objectReference: {fileID: 0}
+    - target: {fileID: 3337194495129379338, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_fontSizeMin
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 3427278386778906280, guid: 165321575579a604ea84baa7a009b787, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
       objectReference: {fileID: 0}
     - target: {fileID: 7220904039352564670, guid: 165321575579a604ea84baa7a009b787, type: 3}
       propertyPath: m_Name
@@ -1495,7 +1527,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
   key: "\uBA54\uB274"
 --- !u!1 &1852914571
@@ -1581,13 +1613,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1266414096}
     m_Modifications:
+    - target: {fileID: 2174557625728014967, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -120
+      objectReference: {fileID: 0}
+    - target: {fileID: 2174557625728014967, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -20
+      objectReference: {fileID: 0}
     - target: {fileID: 2300688074103154389, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_text
       value: "\uBA54\uB274\uB85C \uC885\uB8CC"
       objectReference: {fileID: 0}
     - target: {fileID: 2300688074103154389, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_fontSizeMax
-      value: 24
+      value: 22
       objectReference: {fileID: 0}
     - target: {fileID: 2300688074103154389, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -1596,6 +1636,18 @@ PrefabInstance:
     - target: {fileID: 2300688074103154389, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 3318212442343975320, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
+      propertyPath: frameInset.x
+      value: 18
+      objectReference: {fileID: 0}
+    - target: {fileID: 3318212442343975320, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
+      propertyPath: frameInset.y
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 3872854818781411004, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 35
       objectReference: {fileID: 0}
     - target: {fileID: 5736347270759762166, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_Pivot.x
@@ -1623,7 +1675,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5736347270759762166, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 248
+      value: 280
       objectReference: {fileID: 0}
     - target: {fileID: 5736347270759762166, guid: de1c416f5044c344ca3d03d4b2e18178, type: 3}
       propertyPath: m_SizeDelta.y
@@ -1724,7 +1776,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
   key: "\uBA54\uB274\uB85C \uC885\uB8CC"
 --- !u!1 &1983119063
@@ -1838,7 +1890,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 69}
-  m_SizeDelta: {x: 600, y: 52}
+  m_SizeDelta: {x: 600, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2105064763
 CanvasRenderer:
@@ -1895,12 +1947,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
+  m_fontSize: 42
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 36
-  m_fontSizeMax: 44
+  m_fontSizeMin: 32
+  m_fontSizeMax: 42
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -1912,9 +1964,9 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
+  m_overflowMode: 1
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -1950,7 +2002,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: de284f76494ff5642ab1297024b8ba3a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedLabel
   key: "\uC2A4\uD14C\uC774\uC9C0 \uC644\uB8CC!"
 --- !u!1660057539 &9223372036854775807

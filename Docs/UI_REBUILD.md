@@ -64,6 +64,7 @@ SettingsScreen.OnShow 또는 OnHide
 
 - 2026-11-29 `GraphicsAndAudioScreen` 디자인·레이아웃·표시 설정 버그 수정(`GraphicsAudioUiUnifier.Run`): Unity 6000.6.8f1 에디터 컴파일 오류·경고 0건(수정 파일 기준), `Main.unity`·`Menu` 4개 언어 테이블(`ko`/`en`/`zh-Hans`/`ja`) 갱신, 1920×1080 `RenderTexture` 캡처 2종(일반 상태·포커스/미적용 안내 상태) 시각 검수 및 `Focus Indicator`↔`Left Button` 비겹침 확인, Edit Mode `DisplaySettingCoreTests` 6/6 통과. Play 모드 4개 언어 런타임 전환·실물 패드 조작은 미실행이다.
 - 2026-11-29 키 설정 3탭 통합 UI·2P 공유 키보드 커스터마이징 개편(`KeyBindingUiRebuildBuilder.Run`): Unity 6000.6.8f1 `script_recompile` 컴파일 오류 0건, `Main.unity`·`KeyBindingRow.prefab`·`Menu` 4개 언어 테이블(`ko`/`en`/`zh-Hans`/`ja`) 갱신 완료. 다만 작업 후반 Unity Editor 무응답(MCP 504 / `UnityLockfile` 점유)으로 통합 화면 Play Mode 시각 캡처·Edit Mode 테스트 재실행·`.csproj` 동기화 후 `dotnet build`는 미실행이다. 제목 번역 수정 후 Play Mode의 한국어 제목 `조작 설정`과 같은 키에 연결된 네 언어 번역을 확인했다.
+- 2026-11-29 4단계 전 화면 4개 언어(`en`/`ko`/`zh-Hans`/`ja`) 최장 문자열 최종 피팅: `Step4AllScreensFitter.Run`으로 설정창 외 나머지 9개 화면(`MainMenuScreen`, `OfflineSetupScreen`, `OnlineEntryScreen`, `OnlineLobbyScreen`, `MapSelectionDialog`·`JoinCodeDialog`·`LeaveRoomDialog`, `MapEditor.unity`, `QuantumPlay.unity`)의 CJK 행 높이(`Noto Sans SC`) 및 폭·줄바꿈·잘림 문제를 일괄 보정했다. `MapEditor` 하단 상태 바 3종(`28/32px`, `13–17pt`)·상단 `MapNameLabel`/`PaletteTitle` 1줄 깨짐·`OfflineSetup` 2줄 안내문(`52px`, `14–18pt`)·`JoinCodeDialog` 취소 버튼(`260px`)·`QuantumPlay` 종료 버튼(`280×64`, `16–22pt`)을 수정했고, 9개 화면 × 4개 언어 = 36개 조합 정량 계측 이슈 0건, 1600×900 캡처 6종 육안 검수, Unity 6000.6.8f1 Edit Mode 테스트 103/103 통과를 확인했다. Play 모드 4개 언어 전 흐름 회귀·다해상도 캡처·실물 패드·출시 Steam은 미실행이다.
 - 2026-11-29 설정창 6개 화면 글자 크기 통일 및 4개 언어(`en`/`ko`/`zh-Hans`/`ja`) 통합: `SettingsTypographyUnifier.Run`으로 설정 6화면 제목(`36–52` → 전원 `52pt`), 메뉴·뒤로 버튼(`20–28`, 세로 인셋 `10px`, `"Language < {0} >"` Title Case 통일 → 전원 `28pt`), 그래픽/사운드 항목명·설정 값(`20–36` → 전원 `36pt`), 플레이어 색 스와치 10종(`16–22`, 라벨 폭 `108px` → 전원 `22pt`), `KeyBindingRow`(`20–32` / `18–30`)를 통일하고 4개 언어 1600×900 캡처 및 정량 계측(비균일 0건)을 확인했다. `MapEditor` 다국어 키 74건을 4개 언어 테이블에 병합했고 Edit Mode 테스트 103/103을 통과했다.
 - 중국어 간체·일본어 Play 검증에서 기본값 영어, 언어 순환과 재시작 시 선택 복원, 오프라인 준비·맵 선택·방 코드·모의 대기실, 실제 오프라인 QuantumPlay HUD와 완료 문구를 확인했다. 일본어는 `CSV(Merge)`로 추가했고 `Menu`의 키가 네 언어(`en`/`ko`/`zh-Hans`/`ja`)에 모두 있다.
 - 2026-11-29 3단계 QuantumPlay HUD·결과 배너 및 MapEditor 인터페이스 다국어 연결: `Menu` String Table(`ko`/`en`/`zh-Hans`/`ja`)에 맵 에디터 키 추가, `MapEditor.unity` 정적 `LocalizedLabel` 연결, `PaletteUI`·`MapEditorHUD` 런타임 현지화 및 언어 변경 구독, 설정 화면 `LANGUAGE` 버튼 신규 프레임 통일 완료. Unity 6000.6.8f1 배치 모드 컴파일 오류 0, Edit Mode 테스트 103/103 통과.
@@ -97,8 +98,6 @@ SettingsScreen.OnShow 또는 OnHide
 
 ## 다음 작업
 
-- 4단계 최장 언어(영어/한국어/중국어 간체/일본어) 기준으로 설정창과 전 화면 글자 크기·레이아웃을 최종 피팅하고 Play 모드 회귀를 점검한다.
-
-- [S6 통합·정리](UI_PLAY_REDESIGN.md#세션별-구현-순서)(대기)에서 이번 전체 UI 변경분의 실제 진입·복귀, Inspector 참조, 단일 클릭 콜백, 입력과 해상도를 최종 점검한다.
+- [S6 통합·정리](UI_PLAY_REDESIGN.md#세션별-구현-순서)(대기)에서 이번 전체 UI·4개 언어 변경분의 Play 모드 진입·복귀, Inspector 참조, 단일 클릭 콜백, 입력과 다해상도 가독성을 최종 점검한다.
 - 맵 에디터 편집 영역(오브젝트 배치·삭제·카메라 이동)은 `ObjectTransformEditor`·`MapEditorCamera`가 `Mouse.current`만 읽어 패드로 할 수 없다. 패드 커서와 버튼 배치를 정해 추가한다. 실물 패드 손 조작으로 전체 흐름을 한 번 더 확인한다.
 - 별도 PC와 출시 Steam 앱에서 Steam 초대·코드 참가, 커스텀 맵 수신·실패 뒤 복귀와 창 크기 변경 가독성을 검증한다.
