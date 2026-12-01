@@ -48,6 +48,7 @@ public class KeyBindingScreen : NavigableScreen
     private readonly List<KeyBindItem> activeRows = new();
     private readonly List<KeyBindItem> leftColumnRows = new();
     private readonly List<KeyBindItem> rightColumnRows = new();
+    private readonly List<KeyBindItem> sharedCommonRows = new();
     private KeyBindingTab currentTab = KeyBindingTab.Keyboard1P;
     private KeyBindItem listeningRow;
     private bool isResetConfirmPending;
@@ -353,6 +354,7 @@ public class KeyBindingScreen : NavigableScreen
         activeRows.Clear();
         leftColumnRows.Clear();
         rightColumnRows.Clear();
+        sharedCommonRows.Clear();
 
         var entries = rebindingManager.BuildEntries(currentTab);
         if (currentTab == KeyBindingTab.Keyboard2P)
@@ -401,10 +403,12 @@ public class KeyBindingScreen : NavigableScreen
     {
         var p1Entries = new List<KeyBindingEntry>();
         var p2Entries = new List<KeyBindingEntry>();
+        var commonEntries = new List<KeyBindingEntry>();
         for (int i = 0; i < entries.Count; i++)
         {
             if (entries[i].SharedSlot == SharedKeyboardSlot.Player1) p1Entries.Add(entries[i]);
             else if (entries[i].SharedSlot == SharedKeyboardSlot.Player2) p2Entries.Add(entries[i]);
+            else commonEntries.Add(entries[i]);
         }
 
         GameObject headerPair = CreateHorizontalPair("SharedHeaderPair", SectionHeaderHeight);
@@ -441,6 +445,18 @@ public class KeyBindingScreen : NavigableScreen
             }
 
             spawnedObjects.Add(rowPair);
+        }
+
+        if (commonEntries.Count == 0) return;
+
+        // 1·2P가 화면을 공유하므로 카메라 이동 등 공용 항목은 2열 하단에 1세트로 표시한다.
+        SpawnSectionHeader(commonEntries[0].Section, content);
+        for (int i = 0; i < commonEntries.Count; i++)
+        {
+            KeyBindItem row = SpawnRow(commonEntries[i], content, pairCount * 2 + i, i % 2 == 1, isCompact: false);
+            spawnedObjects.Add(row.gameObject);
+            sharedCommonRows.Add(row);
+            activeRows.Add(row);
         }
     }
 
@@ -643,13 +659,20 @@ public class KeyBindingScreen : NavigableScreen
 
         Button activeTabBtn = GetTabButton(currentTab)?.Button ?? t1;
         bool isTwoColumn = currentTab == KeyBindingTab.Keyboard2P && (leftColumnRows.Count > 0 || rightColumnRows.Count > 0);
+        Button firstCommonRow = sharedCommonRows.Count > 0 ? sharedCommonRows[0].keyBindBtn : null;
+        Button lastCommonRow = sharedCommonRows.Count > 0 ? sharedCommonRows[sharedCommonRows.Count - 1].keyBindBtn : null;
+        Button lastTwoColumnRow = leftColumnRows.Count > 0
+            ? leftColumnRows[leftColumnRows.Count - 1].keyBindBtn
+            : (rightColumnRows.Count > 0 ? rightColumnRows[rightColumnRows.Count - 1].keyBindBtn : activeTabBtn);
+
         Button firstRow = isTwoColumn
             ? (leftColumnRows.Count > 0 ? leftColumnRows[0].keyBindBtn : rightColumnRows[0].keyBindBtn)
             : (activeRows.Count > 0 ? activeRows[0].keyBindBtn : back);
         Button lastRow = isTwoColumn
-            ? (leftColumnRows.Count > 0 ? leftColumnRows[leftColumnRows.Count - 1].keyBindBtn : rightColumnRows[rightColumnRows.Count - 1].keyBindBtn)
+            ? (lastCommonRow ?? lastTwoColumnRow)
             : (activeRows.Count > 0 ? activeRows[activeRows.Count - 1].keyBindBtn : activeTabBtn);
         Button footerDefault = back ?? reset;
+        Button belowColumns = firstCommonRow ?? footerDefault;
 
         if (t3 != null)
         {
@@ -669,7 +692,7 @@ public class KeyBindingScreen : NavigableScreen
             {
                 Button btn = leftColumnRows[i].keyBindBtn;
                 Selectable up = i > 0 ? leftColumnRows[i - 1].keyBindBtn : activeTabBtn;
-                Selectable down = i + 1 < leftColumnRows.Count ? leftColumnRows[i + 1].keyBindBtn : footerDefault;
+                Selectable down = i + 1 < leftColumnRows.Count ? leftColumnRows[i + 1].keyBindBtn : belowColumns;
                 Selectable right = rightColumnRows.Count > 0 ? rightColumnRows[Mathf.Min(i, rightColumnRows.Count - 1)].keyBindBtn : null;
                 SetNav(btn, up: up, down: down, right: right);
             }
@@ -678,9 +701,17 @@ public class KeyBindingScreen : NavigableScreen
             {
                 Button btn = rightColumnRows[i].keyBindBtn;
                 Selectable up = i > 0 ? rightColumnRows[i - 1].keyBindBtn : activeTabBtn;
-                Selectable down = i + 1 < rightColumnRows.Count ? rightColumnRows[i + 1].keyBindBtn : footerDefault;
+                Selectable down = i + 1 < rightColumnRows.Count ? rightColumnRows[i + 1].keyBindBtn : belowColumns;
                 Selectable left = leftColumnRows.Count > 0 ? leftColumnRows[Mathf.Min(i, leftColumnRows.Count - 1)].keyBindBtn : null;
                 SetNav(btn, up: up, down: down, left: left);
+            }
+
+            for (int i = 0; i < sharedCommonRows.Count; i++)
+            {
+                Button btn = sharedCommonRows[i].keyBindBtn;
+                Selectable up = i > 0 ? sharedCommonRows[i - 1].keyBindBtn : lastTwoColumnRow;
+                Selectable down = i + 1 < sharedCommonRows.Count ? sharedCommonRows[i + 1].keyBindBtn : footerDefault;
+                SetNav(btn, up: up, down: down);
             }
         }
         else

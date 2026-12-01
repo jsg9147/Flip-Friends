@@ -88,6 +88,12 @@ public class KeyRebindingManager : MonoBehaviour
         ("Menu", KeyBindingSection.CameraAndSystem)
     };
 
+    private static readonly string[] SharedCommonCameraActions =
+    {
+        "Previous",
+        "Next"
+    };
+
     private static readonly Player2KeyboardAction[] OrderedSharedActions =
     {
         Player2KeyboardAction.MoveUp,
@@ -162,6 +168,7 @@ public class KeyRebindingManager : MonoBehaviour
         {
             AppendSharedEntries(list, tab, SharedKeyboardSlot.Player1, KeyBindingSection.SharedP1);
             AppendSharedEntries(list, tab, SharedKeyboardSlot.Player2, KeyBindingSection.SharedP2);
+            AppendSharedCommonCameraEntries(list, tab);
             return list;
         }
 
@@ -218,6 +225,36 @@ public class KeyRebindingManager : MonoBehaviour
                 SharedSlot = slot,
                 SharedAction = sharedAction
             });
+        }
+    }
+
+    private void AppendSharedCommonCameraEntries(List<KeyBindingEntry> list, KeyBindingTab tab)
+    {
+        if (inputActions == null) return;
+        InputActionMap playerMap = inputActions.FindActionMap("Player", false);
+        if (playerMap == null) return;
+
+        foreach (string actionName in SharedCommonCameraActions)
+        {
+            InputAction action = playerMap.FindAction(actionName, false);
+            if (action == null) continue;
+
+            for (int i = 0; i < action.bindings.Count; i++)
+            {
+                InputBinding binding = action.bindings[i];
+                if (binding.isComposite || !IsKeyboardBinding(binding)) continue;
+
+                list.Add(new KeyBindingEntry
+                {
+                    Tab = tab,
+                    Section = KeyBindingSection.CameraAndSystem,
+                    ActionDisplayName = GetBindingActionName(action, binding),
+                    BindingDisplayText = FormatBindingDisplay(binding.effectivePath, isGamepadTab: false),
+                    SharedSlot = SharedKeyboardSlot.None,
+                    Action = action,
+                    BindingIndex = i
+                });
+            }
         }
     }
 
@@ -282,8 +319,34 @@ public class KeyRebindingManager : MonoBehaviour
         FinishRebindCleanup(entry.Action);
         string newPath = entry.CurrentPath;
 
-        // 1인 키보드와 게임패드는 각 탭 내부 중복만 자동 맞바꾸기(Swap)한다.
-        // 2인 공유 키보드 세팅과는 완전히 분리되어 교차 충돌 검사를 하지 않는다.
+        // 1·2P 공유 키보드 탭의 공용 카메라 키는 공유 1P·2P 키와 교차 충돌을 차단한다.
+        if (entry.Tab == KeyBindingTab.Keyboard2P)
+        {
+            if (Player1SharedKeyboardBindings.TryFindActionUsingPath(newPath, out Player2KeyboardAction p1Conflict))
+            {
+                ApplyPathOverride(entry.Action, entry.BindingIndex, previousPath);
+                SaveBindings();
+                BindingsChanged?.Invoke();
+                onCompleted?.Invoke(new KeyRebindResult(
+                    KeyRebindStatus.BlockedByOtherPlayer,
+                    GetSharedActionDisplayName(p1Conflict),
+                    GetSectionDisplayName(KeyBindingSection.SharedP1)));
+                return;
+            }
+            if (Player2KeyboardBindings.TryFindActionUsingPath(newPath, out Player2KeyboardAction p2Conflict))
+            {
+                ApplyPathOverride(entry.Action, entry.BindingIndex, previousPath);
+                SaveBindings();
+                BindingsChanged?.Invoke();
+                onCompleted?.Invoke(new KeyRebindResult(
+                    KeyRebindStatus.BlockedByOtherPlayer,
+                    GetSharedActionDisplayName(p2Conflict),
+                    GetSectionDisplayName(KeyBindingSection.SharedP2)));
+                return;
+            }
+        }
+
+        // 같은 탭 내 다른 액션과 중복되면 기존 키와 자동 맞바꾸기(Swap)한다.
         KeyBindingEntry duplicate = FindDuplicateInPrimaryTab(entry.Tab, newPath, entry.Action, entry.BindingIndex);
         if (duplicate != null)
         {
@@ -336,6 +399,18 @@ public class KeyRebindingManager : MonoBehaviour
                 KeyRebindStatus.BlockedByOtherPlayer,
                 GetSharedActionDisplayName(otherAction),
                 otherLabel));
+            return;
+        }
+
+        // 1·2P 공유 키보드 공용 카메라 키와도 중복을 차단한다.
+        KeyBindingEntry commonConflict = FindDuplicateInPrimaryTab(KeyBindingTab.Keyboard2P, normalizedPath, null, -1);
+        if (commonConflict != null)
+        {
+            BindingsChanged?.Invoke();
+            onCompleted?.Invoke(new KeyRebindResult(
+                KeyRebindStatus.BlockedByOtherPlayer,
+                commonConflict.ActionDisplayName,
+                GetSectionDisplayName(KeyBindingSection.CameraAndSystem)));
             return;
         }
 
@@ -403,6 +478,7 @@ public class KeyRebindingManager : MonoBehaviour
         var entries = BuildEntries(tab);
         foreach (var candidate in entries)
         {
+            if (candidate.IsSharedKeyboard) continue;
             if (candidate.Action == excludeAction && candidate.BindingIndex == excludeBindingIndex) continue;
             if (string.Equals(NormalizeControlPath(candidate.CurrentPath), normalizedTarget, StringComparison.OrdinalIgnoreCase))
                 return candidate;
@@ -482,6 +558,25 @@ public class KeyRebindingManager : MonoBehaviour
         {
             Player1SharedKeyboardBindings.ResetToDefaults();
             Player2KeyboardBindings.ResetToDefaults();
+            if (inputActions != null)
+            {
+                InputActionMap sharedPlayerMap = inputActions.FindActionMap("Player", false);
+                if (sharedPlayerMap != null)
+                {
+                    foreach (string actionName in SharedCommonCameraActions)
+                    {
+                        InputAction action = sharedPlayerMap.FindAction(actionName, false);
+                        if (action == null) continue;
+                        for (int i = 0; i < action.bindings.Count; i++)
+                        {
+                            InputBinding binding = action.bindings[i];
+                            if (!binding.isComposite && IsKeyboardBinding(binding))
+                                action.RemoveBindingOverride(i);
+                        }
+                    }
+                    SaveBindings();
+                }
+            }
             BindingsChanged?.Invoke();
             return;
         }
