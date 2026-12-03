@@ -13,6 +13,24 @@ namespace FlipFriends.Network
 {
     public sealed class QuantumGameView : MonoBehaviour
     {
+        private const int TerrainShapeSamples = 16;
+        private static readonly Vector2[] SteepSlopeShape =
+        {
+            new(0.5f, 0.5f), new(-0.5f, -0.5f), new(0.5f, -0.5f)
+        };
+        private static readonly Vector2[] GentleSlopeFirstShape =
+        {
+            new(0.5f, -0.25f), new(-0.5f, -0.5f), new(0.5f, -0.5f)
+        };
+        private static readonly Vector2[] GentleSlopeSecondShape =
+        {
+            new(0.5f, -0.0625f), new(-0.5f, -0.25f), new(-0.5f, -0.5f), new(0.5f, -0.5f)
+        };
+        private static readonly Vector2[] TwoCellSlopeShape =
+        {
+            new(1f, 0.5f), new(-1f, -0.5f), new(1f, -0.5f)
+        };
+
         private enum Hint { None, Carry, EscapeWaiting, Escape, Goal, Spectate }
 
         private readonly (Hint Kind, int Target, string Primary, string Secondary)[] displayedHints =
@@ -35,6 +53,11 @@ namespace FlipFriends.Network
         [SerializeField, Range(0, 22)] private int bottomPlateTile = 22;
         [SerializeField, Range(0, 22)] private int leftHalfTile = 1;
         [SerializeField, Range(0, 22)] private int rightHalfTile = 3;
+        [SerializeField, Range(0, 22)] private int steepSlopeTile = 12;
+        [SerializeField, Range(0, 22)] private int gentleSlopeFirstTile = 7;
+        [SerializeField, Range(0, 22)] private int gentleSlopeSecondTile = 8;
+        [SerializeField] private TileBase twoCellSlopeUpTile;
+        [SerializeField] private TileBase twoCellSlopeDownTile;
         [SerializeField] private Sprite ropeSprite;
         [SerializeField] private Sprite goalSprite;
         [SerializeField] private Sprite resetButtonSprite;
@@ -208,6 +231,7 @@ namespace FlipFriends.Network
         {
             if (terrainTileAssets == null || terrainTileAssets.Length == 0 || terrainTileAssets[0] == null) return false;
             var occupied = new HashSet<Vector3Int>();
+            var cellShapes = new Dictionary<Vector3Int, bool[]>();
             bool useContours = content.TerrainContours != null && content.TerrainContours.Length > 0;
             if (useContours)
             {
@@ -219,7 +243,15 @@ namespace FlipFriends.Network
                 float maxY = contours.SelectMany(c => c.Vertices).Max(v => v.Y.AsFloat);
                 for (int x = Mathf.FloorToInt(minX); x < Mathf.CeilToInt(maxX); x++)
                 for (int y = Mathf.FloorToInt(minY); y < Mathf.CeilToInt(maxY); y++)
-                    if (Contains(contours, new Vector2(x + 0.5f, y + 0.5f))) occupied.Add(new Vector3Int(x, y, 0));
+                {
+                    var cell = new Vector3Int(x, y, 0);
+                    var samples = SampleTerrainCell(contours, cell);
+                    if (Array.Exists(samples, value => value))
+                    {
+                        occupied.Add(cell);
+                        cellShapes.Add(cell, samples);
+                    }
+                }
             }
             else
             {
@@ -250,11 +282,40 @@ namespace FlipFriends.Network
             var renderer = mapObject.AddComponent<TilemapRenderer>();
             renderer.sortingOrder = 0;
             var tiles = new Dictionary<int, TileBase>();
+            var pairedCells = new HashSet<Vector3Int>();
+            if (useContours && twoCellSlopeUpTile != null && twoCellSlopeDownTile != null)
+            {
+                foreach (var cell in occupied.OrderBy(c => c.y).ThenBy(c => c.x))
+                {
+                    var nextCell = new Vector3Int(cell.x + 1, cell.y, 0);
+                    if (pairedCells.Contains(cell) || !cellShapes.TryGetValue(cell, out var leftSamples) ||
+                        !cellShapes.TryGetValue(nextCell, out var rightSamples)) continue;
+                    var pairSamples = new bool[TerrainShapeSamples * 2 * TerrainShapeSamples];
+                    for (int y = 0; y < TerrainShapeSamples; y++)
+                    for (int x = 0; x < TerrainShapeSamples; x++)
+                    {
+                        pairSamples[y * TerrainShapeSamples * 2 + x] = leftSamples[y * TerrainShapeSamples + x];
+                        pairSamples[y * TerrainShapeSamples * 2 + TerrainShapeSamples + x] = rightSamples[y * TerrainShapeSamples + x];
+                    }
+                    if (!MatchesTwoCellSlope(pairSamples, out bool isDown)) continue;
+                    tilemap.SetTile(cell, isDown ? twoCellSlopeDownTile : twoCellSlopeUpTile);
+                    tilemap.SetTransformMatrix(cell, Matrix4x4.TRS(new Vector3(0.5f, 0f, 0f), Quaternion.identity, new Vector3(2f, 1f, 1f)));
+                    pairedCells.Add(cell);
+                    pairedCells.Add(nextCell);
+                }
+            }
             foreach (var cell in occupied)
             {
-                int index = SelectTerrainShape(content.TerrainContours, cell);
+                if (pairedCells.Contains(cell)) continue;
+                cellShapes.TryGetValue(cell, out var samples);
+                bool flipX = false;
+                int index = samples == null ? fullCellTile : SelectTerrainShape(samples, out flipX);
                 if (!tiles.TryGetValue(index, out var tile)) tiles[index] = tile = index < terrainTileAssets.Length ? terrainTileAssets[index] : null;
-                if (tile != null) tilemap.SetTile(cell, tile);
+                if (tile != null)
+                {
+                    tilemap.SetTile(cell, tile);
+                    if (flipX) tilemap.SetTransformMatrix(cell, Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(-1f, 1f, 1f)));
+                }
             }
             return true;
         }
@@ -280,26 +341,114 @@ namespace FlipFriends.Network
             return instance.GetComponentsInChildren<TilemapRenderer>(true).Any(renderer => renderer.enabled);
         }
 
-        private int SelectTerrainShape(FlipFriendsTerrainContour[] contours, Vector3Int cell)
+        private int SelectTerrainShape(bool[] samples, out bool flipX)
         {
-            if (contours == null || contours.Length == 0) return fullCellTile;
-            const int samples = 8;
-            int[,] rows = new int[samples, samples];
-            for (int y = 0; y < samples; y++)
-            for (int x = 0; x < samples; x++)
-                if (Contains(contours, new Vector2(cell.x + (x + 0.5f) / samples, cell.y + (y + 0.5f) / samples))) rows[y, x] = 1;
-            int filled = 0;
-            for (int y = 0; y < samples; y++) for (int x = 0; x < samples; x++) filled += rows[y, x];
-            if (filled >= samples * samples - 2) return fullCellTile;
+            flipX = false;
+            int filled = CountSamples(samples);
+            if (filled >= samples.Length - 2) return fullCellTile;
+
+            if (MatchesTerrainShape(samples, SteepSlopeShape, out flipX)) return steepSlopeTile;
+            if (MatchesTerrainShape(samples, GentleSlopeFirstShape, out flipX)) return gentleSlopeFirstTile;
+            if (MatchesTerrainShape(samples, GentleSlopeSecondShape, out flipX)) return gentleSlopeSecondTile;
+
             int top = 0, middle = 0, bottom = 0, left = 0, right = 0;
-            for (int y = 0; y < samples; y++) for (int x = 0; x < samples; x++)
-                if (rows[y, x] != 0) { if (y >= 6) top++; if (y >= 3 && y <= 4) middle++; if (y <= 1) bottom++; if (x <= 1) left++; if (x >= 6) right++; }
-            if (top >= 12 && bottom == 0 && middle == 0) return topPlateTile;
-            if (middle >= 12 && top == 0 && bottom == 0) return middlePlateTile;
-            if (bottom >= 12 && top == 0 && middle == 0) return bottomPlateTile;
-            if (left >= 16 && right == 0) return leftHalfTile;
-            if (right >= 16 && left == 0) return rightHalfTile;
+            for (int y = 0; y < TerrainShapeSamples; y++)
+            for (int x = 0; x < TerrainShapeSamples; x++)
+            {
+                if (!samples[y * TerrainShapeSamples + x]) continue;
+                if (y >= 12) top++;
+                if (y >= 6 && y <= 9) middle++;
+                if (y <= 3) bottom++;
+                if (x <= 3) left++;
+                if (x >= 12) right++;
+            }
+            if (top >= 48 && bottom == 0 && middle == 0) return topPlateTile;
+            if (middle >= 48 && top == 0 && bottom == 0) return middlePlateTile;
+            if (bottom >= 48 && top == 0 && middle == 0) return bottomPlateTile;
+            if (left >= 64 && right == 0) return leftHalfTile;
+            if (right >= 64 && left == 0) return rightHalfTile;
+            flipX = false;
             return fullCellTile;
+        }
+
+        private bool[] SampleTerrainCell(FlipFriendsTerrainContour[] contours, Vector3Int cell)
+        {
+            var samples = new bool[TerrainShapeSamples * TerrainShapeSamples];
+            for (int y = 0; y < TerrainShapeSamples; y++)
+            for (int x = 0; x < TerrainShapeSamples; x++)
+                samples[y * TerrainShapeSamples + x] = Contains(contours,
+                    new Vector2(cell.x + (x + 0.5f) / TerrainShapeSamples, cell.y + (y + 0.5f) / TerrainShapeSamples));
+            return samples;
+        }
+
+        private static bool MatchesTerrainShape(bool[] samples, Vector2[] shape, out bool flipX)
+        {
+            int directTargetCount = 0;
+            int flippedTargetCount = 0;
+            int actualCount = CountSamples(samples);
+            int directOverlap = 0;
+            int flippedOverlap = 0;
+            for (int y = 0; y < TerrainShapeSamples; y++)
+            for (int x = 0; x < TerrainShapeSamples; x++)
+            {
+                var point = new Vector2((x + 0.5f) / TerrainShapeSamples - 0.5f,
+                    (y + 0.5f) / TerrainShapeSamples - 0.5f);
+                bool direct = ContainsPolygon(shape, point);
+                bool flipped = ContainsPolygon(shape, new Vector2(-point.x, point.y));
+                bool actual = samples[y * TerrainShapeSamples + x];
+                if (direct) directTargetCount++;
+                if (flipped) flippedTargetCount++;
+                if (direct && actual) directOverlap++;
+                if (flipped && actual) flippedOverlap++;
+            }
+            float directScore = directOverlap / (float)Mathf.Max(1, directTargetCount + actualCount - directOverlap);
+            float flippedScore = flippedOverlap / (float)Mathf.Max(1, flippedTargetCount + actualCount - flippedOverlap);
+            flipX = flippedScore > directScore;
+            return Mathf.Max(directScore, flippedScore) >= 0.88f;
+        }
+
+        private static int CountSamples(bool[] samples)
+        {
+            int count = 0;
+            for (int i = 0; i < samples.Length; i++) if (samples[i]) count++;
+            return count;
+        }
+
+        private static bool MatchesTwoCellSlope(bool[] samples, out bool isDown)
+        {
+            int directTarget = 0, flippedTarget = 0, directOverlap = 0, flippedOverlap = 0, actual = 0;
+            const int width = TerrainShapeSamples * 2;
+            for (int y = 0; y < TerrainShapeSamples; y++)
+            for (int x = 0; x < width; x++)
+            {
+                var point = new Vector2((x + 0.5f) / TerrainShapeSamples - 1f,
+                    (y + 0.5f) / TerrainShapeSamples - 0.5f);
+                bool direct = ContainsPolygon(TwoCellSlopeShape, point);
+                bool flipped = ContainsPolygon(TwoCellSlopeShape, new Vector2(-point.x, point.y));
+                bool filled = samples[y * width + x];
+                if (direct) directTarget++;
+                if (flipped) flippedTarget++;
+                if (filled) actual++;
+                if (direct && filled) directOverlap++;
+                if (flipped && filled) flippedOverlap++;
+            }
+            float directScore = directOverlap / (float)Mathf.Max(1, directTarget + actual - directOverlap);
+            float flippedScore = flippedOverlap / (float)Mathf.Max(1, flippedTarget + actual - flippedOverlap);
+            isDown = flippedScore > directScore;
+            return Mathf.Max(directScore, flippedScore) >= 0.88f;
+        }
+
+        private static bool ContainsPolygon(Vector2[] vertices, Vector2 point)
+        {
+            bool inside = false;
+            for (int i = 0, j = vertices.Length - 1; i < vertices.Length; j = i++)
+            {
+                var a = vertices[i];
+                var b = vertices[j];
+                if ((a.y > point.y) != (b.y > point.y) &&
+                    point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+            }
+            return inside;
         }
 
         private static bool Contains(FlipFriendsTerrainContour[] contours, Vector2 point)
