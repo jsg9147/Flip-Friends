@@ -60,44 +60,15 @@ public static class QuantumRoomCreationChecks
             var map = Button("mapSelectionButton");
             Require(host.Button.interactable, "미완료 공식 맵의 코드 전용 방 허용");
             visibility.Button.onClick.Invoke();
-            Require(!host.Button.interactable && map.Button.interactable, "미완료 공개방 차단과 맵 변경 허용");
-            Require(flow.RoomCreationEligibility(true).BlockReason == RoomCreationBlockReason.CurrentRevisionNotCompleted,
-                "UI가 공개방 자격 코어를 사용");
-            await flow.HostOnlineLobbyAsync(true);
-            Require(!flow.IsOnlineEntryPending && flow.Lobby == null, "UI를 우회한 미완료 공개방 요청도 네트워크 연결 전 차단");
-            evidence.Add("미완료 공식 맵: 코드 전용 허용, 공개 UI·생성 요청 차단");
-
-            Require(flow.TryPrepareRoomCreation(false, out var codeSelection, out _), "코드 전용 맵 스냅샷 생성");
-            var blockedSelection = new QuantumRoomCreationSelection(true, codeSelection.LobbyMapId, codeSelection.Metadata,
-                codeSelection.CompletionTarget, codeSelection.Snapshot, codeSelection.Preview);
-            var matchmaking = new SteamLobbyMatchmaking();
-            matchmaking.CreateLobby(4, blockedSelection);
-            Require(!matchmaking.IsPending, "Steam API 직전 공개방 자격 재검사");
-            Require(MapCompletionProgress.TryRecord(codeSelection.CompletionTarget), "격리된 현재 리비전 완료 저장");
-            Require(host.Button.interactable, "완료 이벤트 직후 공개방 UI 갱신");
-            Require(flow.TryPrepareRoomCreation(true, out var publicSelection, out _), "현재 리비전 완료 공개방 허용");
-            Require(publicSelection.Evaluate(4).CanCreate, "생성 스냅샷 재검사 통과");
-            evidence.Add("현재 리비전 완료 이벤트로 UI 갱신, Steam 경계 재검사");
+            Require(host.Button.interactable && map.Button.interactable, "미완료 공식 맵 공개방 허용과 맵 변경 허용");
+            Require(!flow.IsCompletionRequiredForPublicRoom && flow.RoomCreationEligibility(true).CanCreate,
+                "공식 맵은 공개방 완료 자격 면제");
+            Require(flow.TryPrepareRoomCreation(true, out var publicSelection, out _), "미완료 공식 맵 공개방 스냅샷 생성");
+            Require(publicSelection.Evaluate(4).CanCreate, "공식 맵 생성 스냅샷 재검사 통과");
+            evidence.Add("미완료 공식 맵: 코드 전용·공개방 모두 허용");
 
             CheckMapLock(publicSelection);
             evidence.Add("공개방 맵 고정·코드 전용 방 맵 변경 유지");
-            var revision = new SerializedObject(stage);
-            int originalRevision = revision.FindProperty("completionRevision").intValue;
-            bool wasStageDirty = EditorUtility.IsDirty(stage);
-            try
-            {
-                revision.FindProperty("completionRevision").intValue = stage.CompletionRevision + 1;
-                revision.ApplyModifiedPropertiesWithoutUndo();
-                Require(!flow.RoomCreationEligibility(true).CanCreate, "과거 리비전 완료로 새 공개방 생성 불가");
-            }
-            finally
-            {
-                revision.Update();
-                revision.FindProperty("completionRevision").intValue = originalRevision;
-                revision.ApplyModifiedPropertiesWithoutUndo();
-                if (!wasStageDirty) EditorUtility.ClearDirty(stage);
-            }
-            evidence.Add("공식 맵 리비전 변경 시 이전 완료 자격 무효");
 
             var data = MapDataRepository.FromJson(Resources.Load<TextAsset>("FlipFriendsCustomMap").text);
             data.mapId = Guid.NewGuid().ToString("N");
@@ -106,13 +77,23 @@ public static class QuantumRoomCreationChecks
             Require(MapDataRepository.TryCreate(data, false, out _), "격리된 저장 맵 생성");
             var saved = flow.GetSavedMapEntries().Single();
             Require(flow.TrySelectSavedMap(saved, out _), "저장 맵 확정");
-            Require(!host.Button.interactable, "저장 맵 미완료 공개 UI 차단");
-            Require(flow.TryPrepareRoomCreation(false, out codeSelection, out _), "저장 맵 코드 전용 허용");
+            Require(!host.Button.interactable && map.Button.interactable, "저장 맵 미완료 공개방 차단과 맵 변경 허용");
+            Require(flow.RoomCreationEligibility(true).BlockReason == RoomCreationBlockReason.CurrentRevisionNotCompleted,
+                "UI가 공개방 자격 코어를 사용");
+            await flow.HostOnlineLobbyAsync(true);
+            Require(!flow.IsOnlineEntryPending && flow.Lobby == null, "UI를 우회한 미완료 공개방 요청도 네트워크 연결 전 차단");
+            Require(flow.TryPrepareRoomCreation(false, out var codeSelection, out _), "저장 맵 코드 전용 허용");
+            var blockedSelection = new QuantumRoomCreationSelection(true, codeSelection.LobbyMapId, codeSelection.Metadata,
+                codeSelection.CompletionTarget, codeSelection.Snapshot, codeSelection.Preview);
+            var matchmaking = new SteamLobbyMatchmaking();
+            matchmaking.CreateLobby(4, blockedSelection);
+            Require(!matchmaking.IsPending, "Steam API 직전 공개방 자격 재검사");
             Require(codeSelection.Evaluate(2).BlockReason == RoomCreationBlockReason.InsufficientCapacity,
                 "저장 맵 최소 인원과 방 정원 검증");
             Require(MapCompletionProgress.TryRecord(codeSelection.CompletionTarget), "저장 맵 현재 해시 완료");
             Require(host.Button.interactable && flow.TryPrepareRoomCreation(true, out publicSelection, out _),
-                "저장 맵 현재 해시 공개방 허용");
+                "완료 이벤트 직후 저장 맵 공개방 허용");
+            Require(publicSelection.Evaluate(4).CanCreate, "생성 스냅샷 재검사 통과");
             data.authorName += " changed";
             Require(MapDataRepository.TryUpdate(saved.FileName, data, out _), "선택 뒤 파일 내용 변경");
             Require(!flow.TryPrepareRoomCreation(true, out _, out _), "선택 뒤 변경된 저장 맵으로 생성 거부");

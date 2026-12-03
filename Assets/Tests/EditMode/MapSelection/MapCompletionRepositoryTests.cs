@@ -239,12 +239,11 @@ public class MapCompletionRepositoryTests
         Assert.That(result.CanCreate, Is.True);
     }
 
-    [TestCase(LobbyMapKind.Official)]
-    [TestCase(LobbyMapKind.Custom)]
-    public void PublicRoom_RejectsUncompletedMapWithSameRule(LobbyMapKind kind)
+    [Test]
+    public void PublicRoom_RejectsUncompletedCustomMap()
     {
         MapCompletionRepository repository = CreateRepository();
-        MapCompletionTarget target = CreateTarget(kind, current: true);
+        MapCompletionTarget target = CreateTarget(LobbyMapKind.Custom, current: true);
 
         RoomCreationEligibility result = EvaluateRoomCreation(
             repository, true, 4, 1, target);
@@ -254,13 +253,24 @@ public class MapCompletionRepositoryTests
             Is.EqualTo(RoomCreationBlockReason.CurrentRevisionNotCompleted));
     }
 
-    [TestCase(LobbyMapKind.Official)]
-    [TestCase(LobbyMapKind.Custom)]
-    public void PublicRoom_RejectsPreviousRevisionCompletion(LobbyMapKind kind)
+    [Test]
+    public void PublicRoom_AllowsUncompletedOfficialMap()
     {
         MapCompletionRepository repository = CreateRepository();
-        repository.TryRecordCompletion(CreateTarget(kind, current: false), out _);
-        MapCompletionTarget current = CreateTarget(kind, current: true);
+        MapCompletionTarget target = CreateTarget(LobbyMapKind.Official, current: true);
+
+        RoomCreationEligibility result = EvaluateRoomCreation(
+            repository, true, 4, 1, target);
+
+        Assert.That(result.CanCreate, Is.True);
+    }
+
+    [Test]
+    public void PublicRoom_RejectsPreviousRevisionCustomCompletion()
+    {
+        MapCompletionRepository repository = CreateRepository();
+        repository.TryRecordCompletion(CreateTarget(LobbyMapKind.Custom, current: false), out _);
+        MapCompletionTarget current = CreateTarget(LobbyMapKind.Custom, current: true);
 
         RoomCreationEligibility result = EvaluateRoomCreation(
             repository, true, 4, 1, current);
@@ -302,9 +312,10 @@ public class MapCompletionRepositoryTests
     public void CompletionSavedEvent_ReevaluatesHostRoomCreationBoundary()
     {
         MapCompletionRepository repository = CreateRepository();
-        MapCompletionTarget target = CreateTarget(LobbyMapKind.Official, current: true);
+        MapCompletionTarget target = CreateTarget(LobbyMapKind.Custom, current: true);
         RoomCreationEligibility latest = EvaluateRoomCreation(
             repository, true, 4, 1, target);
+        Assert.That(latest.CanCreate, Is.False);
         repository.Changed += () => latest = EvaluateRoomCreation(
             repository, true, 4, 1, target);
 
@@ -327,15 +338,18 @@ public class MapCompletionRepositoryTests
     }
 
     [Test]
-    public void UnsupportedSchema_RejectsPublicRoomButAllowsPrivateRoom()
+    public void UnsupportedSchema_RejectsCustomPublicRoomButAllowsPrivateAndOfficial()
     {
         File.WriteAllText(GetFilePath(), "{\"schemaVersion\":99,\"records\":[]}");
         MapCompletionRepository repository = CreateRepository();
-        MapCompletionTarget target = CreateTarget(LobbyMapKind.Official, current: true);
+        MapCompletionTarget target = CreateTarget(LobbyMapKind.Custom, current: true);
+        MapCompletionTarget official = CreateTarget(LobbyMapKind.Official, current: true);
 
         Assert.That(EvaluateRoomCreation(repository, true, 4, 1, target).BlockReason,
             Is.EqualTo(RoomCreationBlockReason.CompletionStatusUnavailable));
         Assert.That(EvaluateRoomCreation(repository, false, 4, 1, target).CanCreate,
+            Is.True);
+        Assert.That(EvaluateRoomCreation(repository, true, 4, 1, official).CanCreate,
             Is.True);
     }
 

@@ -306,14 +306,21 @@ public static class RoomCreationRules
             return RoomCreationEligibility.Blocked(
                 RoomCreationBlockReason.InsufficientCapacity);
         }
-        return EvaluateCompletionGate(isPublicRoom, verificationState);
+        return EvaluateCompletionGate(
+            isPublicRoom, metadata.MapKey.Kind, verificationState);
     }
+
+    // 공식맵은 개발진이 클리어 가능성을 보장하므로 공개방 완료 자격을 요구하지 않는다.
+    public static bool RequiresCompletionForPublicRoom(LobbyMapKind mapKind) =>
+        mapKind != LobbyMapKind.Official;
 
     private static RoomCreationEligibility EvaluateCompletionGate(
         bool isPublicRoom,
+        LobbyMapKind mapKind,
         CurrentRevisionVerificationState verificationState)
     {
-        if (!isPublicRoom) return RoomCreationEligibility.Allowed;
+        if (!isPublicRoom || !RequiresCompletionForPublicRoom(mapKind))
+            return RoomCreationEligibility.Allowed;
         if (verificationState == CurrentRevisionVerificationState.Unavailable)
         {
             return RoomCreationEligibility.Blocked(

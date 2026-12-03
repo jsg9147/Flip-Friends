@@ -132,6 +132,14 @@ public sealed class OnlineEntryScreen : NavigableScreen
             hostButton.Button.IsInteractable() ? hostButton.gameObject : mapSelectionButton.gameObject);
     }
 
+    private string CreatableMessage()
+    {
+        if (!isPublicRoom) return "코드 전용 방은 완료 여부와 관계없이 만들 수 있습니다.";
+        return flow.IsCompletionRequiredForPublicRoom
+            ? "현재 버전 완료 · 공개방을 만들 수 있습니다."
+            : "공식 맵은 완료 여부와 관계없이 공개방을 만들 수 있습니다.";
+    }
+
     private void OnLanguageChanged(UnityEngine.Localization.Locale locale) => Refresh();
 
     private void Refresh()
@@ -145,7 +153,7 @@ public sealed class OnlineEntryScreen : NavigableScreen
         mapSelectionButton.Text = GameLanguage.Source("맵 선택: {0}", flow.LocalizedSelectedMapName);
         visibilityButton.Text = GameLanguage.Source(isPublicRoom ? "공개 범위: 공개 방" : "공개 범위: 코드 전용 방");
         creationInfo.text = GameLanguage.Source(eligibility.CanCreate
-            ? isPublicRoom ? "현재 버전 완료 · 공개방을 만들 수 있습니다." : "코드 전용 방은 완료 여부와 관계없이 만들 수 있습니다."
+            ? CreatableMessage()
             : QuantumRoomCreationSelection.BlockMessage(eligibility.BlockReason));
         creationInfo.color = eligibility.CanCreate ? SoftInkColor : WarningColor;
         bool hasInvite = flow.HasSteamInvite;

@@ -184,6 +184,9 @@ namespace FlipFriends.Network
                 : global::RoomCreationEligibility.Blocked(RoomCreationBlockReason.InvalidMapSelection);
         }
 
+        internal bool IsCompletionRequiredForPublicRoom => !TryDescribeRoomMap(out var metadata, out _) ||
+            RoomCreationRules.RequiresCompletionForPublicRoom(metadata.MapKey.Kind);
+
         private bool TryDescribeRoomMap(out LobbyMapMetadata metadata, out MapCompletionTarget target)
         {
             metadata = null;
