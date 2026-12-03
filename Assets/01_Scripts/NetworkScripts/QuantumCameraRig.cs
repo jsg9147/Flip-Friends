@@ -19,6 +19,16 @@ namespace FlipFriends.Network
             [SerializeField] private float sharedMaximumSize = 9.375f;
             [SerializeField] private float sharedHorizontalPadding = 4f;
             [SerializeField] private float sharedVerticalPadding = 4f;
+            [Header("공유 화면 보간")]
+            [Tooltip("줌아웃은 플레이어가 화면 밖으로 나가지 않게 빠르게 따라간다.")]
+            [SerializeField] private float sharedZoomOutSmoothTime = 0.2f;
+            [Tooltip("착지 뒤 다시 당겨지는 줌인은 천천히 움직여 출렁임을 줄인다.")]
+            [SerializeField] private float sharedZoomInSmoothTime = 0.8f;
+            [Tooltip("필요 크기가 현재보다 이만큼 이상 작아져야 줌인을 시작한다.")]
+            [SerializeField] private float sharedZoomInDeadZone = 1.5f;
+            [SerializeField] private float sharedPositionSmoothTime = 0.2f;
+            [Tooltip("공중 플레이어가 마지막 착지 높이보다 이만큼 높아질 때까지는 화면 세로 기준을 착지 높이로 유지한다. 세로 여백보다 작게 둔다.")]
+            [SerializeField] private float airborneRiseAllowance = 3f;
             [Header("전체 화면 · 2x2 분할 추적")]
             [SerializeField] private float fullScreenTargetVisibleHeight = 14f;
             [Header("좌우 분할 화면")]
@@ -34,6 +44,11 @@ namespace FlipFriends.Network
             public float SharedMaximumSize => sharedMaximumSize;
             public float SharedHorizontalPadding => sharedHorizontalPadding;
             public float SharedVerticalPadding => sharedVerticalPadding;
+            public float SharedZoomOutSmoothTime => sharedZoomOutSmoothTime;
+            public float SharedZoomInSmoothTime => sharedZoomInSmoothTime;
+            public float SharedZoomInDeadZone => sharedZoomInDeadZone;
+            public float SharedPositionSmoothTime => sharedPositionSmoothTime;
+            public float AirborneRiseAllowance => airborneRiseAllowance;
             public float FullScreenTargetVisibleHeight => fullScreenTargetVisibleHeight;
             public float SplitTargetVisibleHeight => splitTargetVisibleHeight;
             public int PixelsPerUnit => pixelsPerUnit;
@@ -45,8 +60,10 @@ namespace FlipFriends.Network
 
         private struct PlayerSnapshot
         {
+            public int PlayerId;
             public bool HasEntity;
             public Vector2 Position;
+            public bool IsGrounded;
             public bool IsFinished;
             public bool IsRespawnPending;
         }
@@ -56,6 +73,24 @@ namespace FlipFriends.Network
             public Camera Camera;
             public Vector2 Velocity;
             public bool HasPosition;
+            public Vector2 SharedVelocity;
+            public float SizeVelocity;
+            public bool HasSharedFraming;
+            public bool IsZoomingIn;
+
+            public void ResetFollow()
+            {
+                HasPosition = false;
+                Velocity = Vector2.zero;
+            }
+
+            public void ResetSharedFraming()
+            {
+                HasSharedFraming = false;
+                IsZoomingIn = false;
+                SharedVelocity = Vector2.zero;
+                SizeVelocity = 0f;
+            }
         }
 
         private const float CameraDepth = -20f;
@@ -72,6 +107,8 @@ namespace FlipFriends.Network
         private readonly List<OfflinePlayerState> offlinePlayerStates = new(QuantumGameContent.MaxPlayers);
         private readonly List<OfflineCameraPaneAssignment> paneAssignments = new(OfflineCameraLayout.MaxPaneCount);
         private readonly List<SpectatorCandidate> spectatorCandidates = new(QuantumGameContent.MaxPlayers);
+        // 공중 플레이어의 화면 세로 기준. 분할 중에도 갱신해 공유로 바뀐 순간 오래된 높이를 쓰지 않게 한다.
+        private readonly Dictionary<int, float> lastGroundedHeights = new(QuantumGameContent.MaxPlayers);
         private GameObject dividerCanvas;
         private GameObject verticalDivider;
         private GameObject horizontalDivider;
@@ -159,6 +196,7 @@ namespace FlipFriends.Network
             CameraViewRequest viewRequest)
         {
             CollectOfflineStates(frame, targets);
+            UpdateGroundedHeights(frame);
             bool hasExceededSharedMaximum = HasExceededSharedMaximum(main);
             var decision = OfflineCameraModeResolver.Evaluate(
                 offlinePlayerStates,
@@ -170,7 +208,7 @@ namespace FlipFriends.Network
             ApplyLayout(decision.LayoutKind, main);
             if (decision.Mode != OfflineCameraMode.Split)
             {
-                DrawShared(frame, main, decision.ShouldClampSharedMaximumSize ? settings.SharedMaximumSize : null);
+                DrawShared(frame, views[0], decision.ShouldClampSharedMaximumSize ? settings.SharedMaximumSize : null);
                 return;
             }
 
@@ -182,13 +220,13 @@ namespace FlipFriends.Network
                 var view = views[assignment.PaneIndex];
                 if (assignment.ContentKind == OfflineCameraPaneContentKind.FollowPlayer)
                 {
+                    view.ResetSharedFraming();
                     Follow(view, ReadPlayerSnapshot(frame, (PlayerRef)assignment.PlayerId), targetVisibleHeight);
                 }
                 else
                 {
-                    view.HasPosition = false;
-                    view.Velocity = Vector2.zero;
-                    DrawShared(frame, view.Camera);
+                    view.ResetFollow();
+                    DrawShared(frame, view);
                 }
             }
         }
@@ -222,8 +260,10 @@ namespace FlipFriends.Network
             {
                 var snapshot = offlineSnapshots[index];
                 if (snapshot.IsFinished) continue;
-                min = Vector2.Min(min, snapshot.Position);
-                max = Vector2.Max(max, snapshot.Position);
+                // 점프만으로 상한을 넘어 분할로 튀지 않게 화면과 같은 착지 기준 높이로 판정한다.
+                var point = GetFramingPoint(snapshot.PlayerId, snapshot.Position, snapshot.IsGrounded);
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
             }
 
             float requiredSize = CalculateSharedSize(min, max, GetFullScreenAspect(main));
@@ -256,8 +296,30 @@ namespace FlipFriends.Network
                 spectatorCandidates.Add(new SpectatorCandidate((int)player.Player, player.IsFinished));
         }
 
-        private void DrawShared(Frame frame, Camera camera, float? maximumSize = null)
+        private void UpdateGroundedHeights(Frame frame)
         {
+            var query = frame.Filter<Transform2D, FlipFriendsPlayer>();
+            while (query.Next(out _, out var transform, out var player))
+            {
+                int playerId = (int)player.Player;
+                // 복귀·도착 뒤에는 새 위치에서 다시 착지 높이를 잡아야 하므로 기록을 지운다.
+                if (player.IsFinished || player.RespawnPending)
+                    lastGroundedHeights.Remove(playerId);
+                else if (player.IsGrounded)
+                    lastGroundedHeights[playerId] = transform.Position.Y.AsFloat;
+            }
+        }
+
+        private Vector2 GetFramingPoint(int playerId, Vector2 position, bool isGrounded)
+        {
+            float? groundY = lastGroundedHeights.TryGetValue(playerId, out float height) ? height : null;
+            float y = SharedCameraFraming.ResolveFramingHeight(position.y, isGrounded, groundY, settings.AirborneRiseAllowance);
+            return new Vector2(position.x, y);
+        }
+
+        private void DrawShared(Frame frame, FollowView view, float? maximumSize = null)
+        {
+            var camera = view.Camera;
             var query = frame.Filter<Transform2D, FlipFriendsPlayer>();
             var min = new Vector2(float.MaxValue, float.MaxValue);
             var max = new Vector2(float.MinValue, float.MinValue);
@@ -265,17 +327,49 @@ namespace FlipFriends.Network
             while (query.Next(out _, out var transform, out var player))
             {
                 if (player.IsFinished || player.RespawnPending) continue;
-                var point = ToVector(transform);
+                var point = GetFramingPoint((int)player.Player, ToVector(transform), player.IsGrounded);
                 min = Vector2.Min(min, point);
                 max = Vector2.Max(max, point);
                 count++;
             }
             if (count == 0) return;
             var center = (min + max) / 2f;
-            camera.transform.position = new Vector3(center.x, center.y, CameraDepth);
-            float size = CalculateSharedSize(min, max, GetCameraAspect(camera));
-            if (maximumSize.HasValue) size = Mathf.Min(size, maximumSize.Value);
-            camera.orthographicSize = size;
+            float requiredSize = CalculateSharedSize(min, max, GetCameraAspect(camera));
+            if (maximumSize.HasValue) requiredSize = Mathf.Min(requiredSize, maximumSize.Value);
+
+            Vector2 current = camera.transform.position;
+            bool isFar = (center - current).sqrMagnitude >= settings.SnapDistance * settings.SnapDistance;
+            if (!view.HasSharedFraming || isFar)
+            {
+                view.ResetSharedFraming();
+                view.HasSharedFraming = true;
+                camera.transform.position = new Vector3(center.x, center.y, CameraDepth);
+                camera.orthographicSize = requiredSize;
+                return;
+            }
+
+            var next = Vector2.SmoothDamp(current, center, ref view.SharedVelocity, settings.SharedPositionSmoothTime);
+            camera.transform.position = new Vector3(next.x, next.y, CameraDepth);
+            camera.orthographicSize = SmoothSharedSize(view, camera.orthographicSize, requiredSize);
+        }
+
+        private float SmoothSharedSize(FollowView view, float currentSize, float requiredSize)
+        {
+            var goal = SharedCameraFraming.ResolveZoomGoal(currentSize, requiredSize, settings.SharedZoomInDeadZone, view.IsZoomingIn);
+            view.IsZoomingIn = goal.IsZoomingIn;
+            if (goal.Direction == SharedZoomDirection.Hold)
+            {
+                view.SizeVelocity = 0f;
+                return currentSize;
+            }
+
+            float smoothTime = goal.Direction == SharedZoomDirection.ZoomOut
+                ? settings.SharedZoomOutSmoothTime
+                : settings.SharedZoomInSmoothTime;
+            // 줌 방향이 바뀌면 반대 방향 속도가 남아 한 번 더 출렁이지 않게 속도를 버린다.
+            bool isReversing = goal.Direction == SharedZoomDirection.ZoomOut ? view.SizeVelocity < 0f : view.SizeVelocity > 0f;
+            if (isReversing) view.SizeVelocity = 0f;
+            return Mathf.SmoothDamp(currentSize, goal.Size, ref view.SizeVelocity, smoothTime);
         }
 
         private float CalculateSharedSize(Vector2 min, Vector2 max, float aspect)
@@ -349,8 +443,10 @@ namespace FlipFriends.Network
                 if (player.Player != owner) continue;
                 return new PlayerSnapshot
                 {
+                    PlayerId = (int)owner,
                     HasEntity = true,
                     Position = ToVector(transform),
+                    IsGrounded = player.IsGrounded,
                     IsFinished = player.IsFinished,
                     IsRespawnPending = player.RespawnPending
                 };
@@ -388,8 +484,8 @@ namespace FlipFriends.Network
 
             for (int index = 0; index < views.Length; index++)
             {
-                views[index].HasPosition = false;
-                views[index].Velocity = Vector2.zero;
+                views[index].ResetFollow();
+                views[index].ResetSharedFraming();
             }
 
             ApplyDividers(layoutKind);
