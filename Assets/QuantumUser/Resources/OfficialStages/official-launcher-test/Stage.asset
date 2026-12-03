@@ -50,10 +50,19 @@ MonoBehaviour:
       renderCenter: {x: -6, y: -0.3}
       renderSize: {x: 2, y: 2}
       sprite: {fileID: 21300000, guid: 3b8d0918704bb1f46b4c9882a162c60b, type: 3}
+    motions: []
+    motionResets: []
+    switches: []
+    conveyors: []
+    cannons: []
+    oneWays: []
     renderBounds:
       m_Center: {x: 0.5, y: -0.25, z: 0.45000002}
       m_Extent: {x: 18.5, y: 1.75, z: 0.55}
   bakedMap: {fileID: 11400000, guid: 88f70538c4e8d244d883b16b75fe75dd, type: 2}
   terrain: {fileID: 11400000, guid: b73ed58720ebeb543af75e8eba53d48f, type: 2}
   devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 6559810921078159356, guid: f4ad1d7f60d58c342aaa8a12b4a0a2f7, type: 3}
   contentHash: 3384b7e4105060e0f0b32cc0a92be8dfdaa0b969b7d242fd553cc745336bb89e
+  minimumPlayers: 2
+  completionRevision: 1

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Quantum;
 using FlipFriends.Maps;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using Button = UnityEngine.UI.Button;
 
 namespace FlipFriends.Network
@@ -25,6 +27,14 @@ namespace FlipFriends.Network
         [SerializeField] private AudioClip finishClip;
         [Header("지형·오브젝트 스프라이트 (비우면 색 사각형)")]
         [SerializeField] private Sprite terrainSprite;
+        [SerializeField] private TileBase[] terrainTileAssets;
+        [Header("맵 에셋에 원본 타일맵이 없을 때 윤곽 모양별 타일 번호")]
+        [SerializeField, Range(0, 22)] private int fullCellTile = 0;
+        [SerializeField, Range(0, 22)] private int topPlateTile = 13;
+        [SerializeField, Range(0, 22)] private int middlePlateTile = 18;
+        [SerializeField, Range(0, 22)] private int bottomPlateTile = 22;
+        [SerializeField, Range(0, 22)] private int leftHalfTile = 1;
+        [SerializeField, Range(0, 22)] private int rightHalfTile = 3;
         [SerializeField] private Sprite ropeSprite;
         [SerializeField] private Sprite goalSprite;
         [SerializeField] private Sprite resetButtonSprite;
@@ -77,7 +87,10 @@ namespace FlipFriends.Network
             motions = new QuantumMotionViews(transform, whiteSprite, flow.Content);
             cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
             cameraRig = new QuantumCameraRig(transform, cameraSettings);
-            foreach (var box in flow.Content.Boxes) AddTiledBox(box, terrainSprite, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
+            bool hasTerrainArt = flow.SelectedContent is QuantumOfficialStageAsset official && TryAddOfficialTerrain(official) ||
+                terrainSprite != null && TryAddTerrainTilemap(flow.Content);
+            if (!hasTerrainArt)
+                foreach (var box in flow.Content.Boxes) AddBox(box, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
             foreach (var box in flow.Content.Ropes) AddRope(box);
             foreach (var box in flow.Content.Goals) AddGoal(box);
             foreach (var trap in flow.Content.TrapVisuals)
@@ -90,9 +103,11 @@ namespace FlipFriends.Network
             }
             foreach (var launcher in flow.Content.LauncherVisuals)
                 AddSprite("스프링/바운스 표시 " + launcher.id, launcher.renderCenter, launcher.renderSize, launcher.sprite);
-            foreach (var platform in flow.Content.OneWayVisuals)
-                AddTiled("일방통행 표시 " + platform.id, platform.renderCenter, platform.renderSize, platform.sprite);
-            if (flow.Content.TerrainContours != null)
+            bool hasOriginalOneWay = flow.SelectedContent is QuantumOfficialStageAsset officialStage && officialStage.SourceStagePrefab != null;
+            if (!hasOriginalOneWay)
+                foreach (var platform in flow.Content.OneWayVisuals)
+                    AddTiled("일방통행 표시 " + platform.id, platform.renderCenter, platform.renderSize, platform.sprite);
+            if (!hasTerrainArt && flow.Content.TerrainContours != null)
             foreach (var contour in flow.Content.TerrainContours)
             for (int i = 0; i < contour.Vertices.Length; i++)
             {
@@ -177,12 +192,6 @@ namespace FlipFriends.Network
         private static Vector2 ToVector(Photon.Deterministic.FPVector2 value) => new(value.X.AsFloat, value.Y.AsFloat);
 
         // 지형은 여러 칸이 한 사각형으로 합쳐져 오므로, 1칸 타일을 늘리지 않고 반복해 깐다.
-        private void AddTiledBox(QuantumMapBox box, Sprite sprite, Color fallbackColor, string label)
-        {
-            if (sprite == null) AddBox(box, fallbackColor, label);
-            else AddTiled(label, ToVector(box.Center), ToVector(box.Size), sprite);
-        }
-
         private void AddTiled(string label, Vector2 center, Vector2 size, Sprite sprite)
         {
             var view = new GameObject(label);
@@ -193,6 +202,121 @@ namespace FlipFriends.Network
             renderer.drawMode = SpriteDrawMode.Tiled;
             renderer.tileMode = SpriteTileMode.Continuous;
             renderer.size = size;
+        }
+
+        private bool TryAddTerrainTilemap(QuantumMapConversion content)
+        {
+            if (terrainTileAssets == null || terrainTileAssets.Length == 0 || terrainTileAssets[0] == null) return false;
+            var occupied = new HashSet<Vector3Int>();
+            bool useContours = content.TerrainContours != null && content.TerrainContours.Length > 0;
+            if (useContours)
+            {
+                var contours = content.TerrainContours.Where(c => c.Vertices != null && c.Vertices.Length >= 3).ToArray();
+                if (contours.Length == 0) return false;
+                float minX = contours.SelectMany(c => c.Vertices).Min(v => v.X.AsFloat);
+                float maxX = contours.SelectMany(c => c.Vertices).Max(v => v.X.AsFloat);
+                float minY = contours.SelectMany(c => c.Vertices).Min(v => v.Y.AsFloat);
+                float maxY = contours.SelectMany(c => c.Vertices).Max(v => v.Y.AsFloat);
+                for (int x = Mathf.FloorToInt(minX); x < Mathf.CeilToInt(maxX); x++)
+                for (int y = Mathf.FloorToInt(minY); y < Mathf.CeilToInt(maxY); y++)
+                    if (Contains(contours, new Vector2(x + 0.5f, y + 0.5f))) occupied.Add(new Vector3Int(x, y, 0));
+            }
+            else
+            {
+                foreach (var box in content.Boxes)
+                {
+                    var center = ToVector(box.Center);
+                    var size = ToVector(box.Size);
+                    int minX = Mathf.FloorToInt(center.x - size.x * 0.5f);
+                    int maxX = Mathf.CeilToInt(center.x + size.x * 0.5f) - 1;
+                    int minY = Mathf.FloorToInt(center.y - size.y * 0.5f);
+                    int maxY = Mathf.CeilToInt(center.y + size.y * 0.5f) - 1;
+                    for (int x = minX; x <= maxX; x++)
+                    for (int y = minY; y <= maxY; y++)
+                        if (Mathf.Abs(x + 0.5f - center.x) < size.x * 0.5f + 0.001f &&
+                            Mathf.Abs(y + 0.5f - center.y) < size.y * 0.5f + 0.001f)
+                            occupied.Add(new Vector3Int(x, y, 0));
+                }
+            }
+            if (occupied.Count == 0) return false;
+
+            var gridObject = new GameObject("Static Terrain Grid");
+            gridObject.transform.SetParent(transform, false);
+            var grid = gridObject.AddComponent<Grid>();
+            grid.cellSize = Vector3.one;
+            var mapObject = new GameObject("Static Terrain Tilemap");
+            mapObject.transform.SetParent(gridObject.transform, false);
+            var tilemap = mapObject.AddComponent<Tilemap>();
+            var renderer = mapObject.AddComponent<TilemapRenderer>();
+            renderer.sortingOrder = 0;
+            var tiles = new Dictionary<int, TileBase>();
+            foreach (var cell in occupied)
+            {
+                int index = SelectTerrainShape(content.TerrainContours, cell);
+                if (!tiles.TryGetValue(index, out var tile)) tiles[index] = tile = index < terrainTileAssets.Length ? terrainTileAssets[index] : null;
+                if (tile != null) tilemap.SetTile(cell, tile);
+            }
+            return true;
+        }
+
+        private bool TryAddOfficialTerrain(QuantumOfficialStageAsset stage)
+        {
+            var prefab = stage != null ? stage.SourceStagePrefab : null;
+            if (prefab == null) return false;
+            var instance = Instantiate(prefab, transform, false);
+            instance.name = "원본 공식 지형 - " + stage.StageId;
+            foreach (var tilemapRenderer in instance.GetComponentsInChildren<TilemapRenderer>(true))
+            {
+                var tilemap = tilemapRenderer.GetComponent<Tilemap>();
+                var groundCollider = tilemapRenderer.GetComponent<TilemapCollider2D>();
+                bool terrain = groundCollider != null && (groundCollider.CompareTag("Ground") || groundCollider.CompareTag("Through"));
+                tilemapRenderer.enabled = terrain;
+                if (terrain && tilemap == null) tilemapRenderer.enabled = false;
+            }
+            foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
+                if (renderer is not TilemapRenderer) renderer.enabled = false;
+            foreach (var collider in instance.GetComponentsInChildren<Collider2D>(true)) collider.enabled = false;
+            foreach (var behaviour in instance.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled = false;
+            return instance.GetComponentsInChildren<TilemapRenderer>(true).Any(renderer => renderer.enabled);
+        }
+
+        private int SelectTerrainShape(FlipFriendsTerrainContour[] contours, Vector3Int cell)
+        {
+            if (contours == null || contours.Length == 0) return fullCellTile;
+            const int samples = 8;
+            int[,] rows = new int[samples, samples];
+            for (int y = 0; y < samples; y++)
+            for (int x = 0; x < samples; x++)
+                if (Contains(contours, new Vector2(cell.x + (x + 0.5f) / samples, cell.y + (y + 0.5f) / samples))) rows[y, x] = 1;
+            int filled = 0;
+            for (int y = 0; y < samples; y++) for (int x = 0; x < samples; x++) filled += rows[y, x];
+            if (filled >= samples * samples - 2) return fullCellTile;
+            int top = 0, middle = 0, bottom = 0, left = 0, right = 0;
+            for (int y = 0; y < samples; y++) for (int x = 0; x < samples; x++)
+                if (rows[y, x] != 0) { if (y >= 6) top++; if (y >= 3 && y <= 4) middle++; if (y <= 1) bottom++; if (x <= 1) left++; if (x >= 6) right++; }
+            if (top >= 12 && bottom == 0 && middle == 0) return topPlateTile;
+            if (middle >= 12 && top == 0 && bottom == 0) return middlePlateTile;
+            if (bottom >= 12 && top == 0 && middle == 0) return bottomPlateTile;
+            if (left >= 16 && right == 0) return leftHalfTile;
+            if (right >= 16 && left == 0) return rightHalfTile;
+            return fullCellTile;
+        }
+
+        private static bool Contains(FlipFriendsTerrainContour[] contours, Vector2 point)
+        {
+            bool inside = false;
+            foreach (var contour in contours)
+            {
+                var vertices = contour.Vertices;
+                for (int i = 0, j = vertices.Length - 1; i < vertices.Length; j = i++)
+                {
+                    var a = new Vector2(vertices[i].X.AsFloat, vertices[i].Y.AsFloat);
+                    var b = new Vector2(vertices[j].X.AsFloat, vertices[j].Y.AsFloat);
+                    if ((a.y > point.y) != (b.y > point.y) && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x)
+                        inside = !inside;
+                }
+            }
+            return inside;
         }
 
         // 로프 판정 폭은 스프라이트보다 좁다. 줄 그림은 스프라이트 원래 폭으로 두고 높이만 반복한다.

@@ -123,10 +123,14 @@ MonoBehaviour:
       distance: 5
       radius: 0.25
       projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    oneWays: []
     renderBounds:
       m_Center: {x: 5, y: 3.25, z: 0.45000002}
       m_Extent: {x: 26, y: 5.25, z: 0.55}
   bakedMap: {fileID: 11400000, guid: e769c8cf7f02b0f49986bc273beac0b0, type: 2}
   terrain: {fileID: 11400000, guid: eb9a587d055c5be4e81735cad351571c, type: 2}
   devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 2845278044659483654, guid: 959ce665f50529c4687b53e8cab2ace3, type: 3}
   contentHash: 65a51a85e15dcb0eca0eae55ef43956898fcf2cda342a001631955c05477f239
+  minimumPlayers: 2
+  completionRevision: 1

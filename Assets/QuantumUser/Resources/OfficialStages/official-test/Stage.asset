@@ -26,10 +26,21 @@ MonoBehaviour:
     ropes:
     - center: {x: 99.5, y: 5}
       size: {x: 1, y: 4}
+    traps: []
+    launchers: []
+    motions: []
+    motionResets: []
+    switches: []
+    conveyors: []
+    cannons: []
+    oneWays: []
     renderBounds:
       m_Center: {x: 120, y: 5.5, z: 0.45000002}
       m_Extent: {x: 22, y: 7.5, z: 0.55}
   bakedMap: {fileID: 11400000, guid: 6d2cc2a0febd67d40acad3998fbb1a22, type: 2}
   terrain: {fileID: 11400000, guid: a1ae33e379a77de47854c3fb9abe041b, type: 2}
   devices: {fileID: 11400000, guid: 56487697ec54ee84fa6ac46aa0b4d78e, type: 2}
+  sourceStagePrefab: {fileID: 5784261103602506247, guid: 38baad68e5d9ba14c992b3da0c4af016, type: 3}
   contentHash: f7695175f228c1e20b9481517d73898374aab6ea96eaedde885bf36cf49442c9
+  minimumPlayers: 2
+  completionRevision: 1

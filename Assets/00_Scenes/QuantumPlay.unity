@@ -161,6 +161,36 @@ MonoBehaviour:
   shrinkClip: {fileID: 8300000, guid: 89189582c9b313a4682c9ee27760adc3, type: 3}
   finishClip: {fileID: 8300000, guid: 61bbb79df60179e4f9d624bdd3124efa, type: 3}
   terrainSprite: {fileID: 3644197827239678683, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+  terrainTileAssets:
+  - {fileID: 11400000, guid: 2a6d3828fa88c15428e49f1ff1d85a9e, type: 2}
+  - {fileID: 11400000, guid: fec0c55774f50c344aed90c6b3811b23, type: 2}
+  - {fileID: 11400000, guid: 8ed834975a18ff544b3fa08e702e4d14, type: 2}
+  - {fileID: 11400000, guid: e32370b0ee7300340ae162ca5316c05f, type: 2}
+  - {fileID: 11400000, guid: 5c4713a352769f04c9193fd7f4e2996e, type: 2}
+  - {fileID: 11400000, guid: aef5250bebb972d468c253db7bea050d, type: 2}
+  - {fileID: 11400000, guid: 14109a397ccfb9947a28b2bf555830d1, type: 2}
+  - {fileID: 11400000, guid: 7661ff1f4220db946a203e5510347a4f, type: 2}
+  - {fileID: 11400000, guid: 9acf65a64047ffd4b9d2270dcecc6ee7, type: 2}
+  - {fileID: 11400000, guid: 4ca3416c3fd7ae24e9091a9dcd8793be, type: 2}
+  - {fileID: 11400000, guid: b6229428e329f8746a962877a782c459, type: 2}
+  - {fileID: 11400000, guid: 6e1b55237e9a37a48a65457419564698, type: 2}
+  - {fileID: 11400000, guid: 68b1464d770b4a141b582909d50a27c5, type: 2}
+  - {fileID: 11400000, guid: bdfeb98f366bea1429cef0a18217afd1, type: 2}
+  - {fileID: 11400000, guid: 6cbef88242734de44bafcd50488ac8c0, type: 2}
+  - {fileID: 11400000, guid: ea021debae3831e48820b5087886ada9, type: 2}
+  - {fileID: 11400000, guid: 710ad8ab197e2c54c8a525dc7375abb9, type: 2}
+  - {fileID: 11400000, guid: d68f16890fe9ec4498b9cdbfa5dab152, type: 2}
+  - {fileID: 11400000, guid: 71521fa04c8b5f34981ac71fdde86086, type: 2}
+  - {fileID: 11400000, guid: de4d600dc38159f4a91af7632643eb58, type: 2}
+  - {fileID: 11400000, guid: 674a300b0444b8e49b5eb48cd6d1a714, type: 2}
+  - {fileID: 11400000, guid: 1638315439250fa44a2429658e450d18, type: 2}
+  - {fileID: 11400000, guid: 202b6d98fc368af4aa2d4fadf143cb3c, type: 2}
+  fullCellTile: 0
+  topPlateTile: 13
+  middlePlateTile: 18
+  bottomPlateTile: 22
+  leftHalfTile: 1
+  rightHalfTile: 3
   ropeSprite: {fileID: 321559554, guid: dbda552731c496942b04e67a85b733e2, type: 3}
   goalSprite: {fileID: 21300000, guid: 40a17abce6d888446bb40f26eedd5d25, type: 3}
   resetButtonSprite: {fileID: 5687837944927926626, guid: 8e9f881a1a78cfa46a5f3268f9602f78, type: 3}
@@ -172,6 +202,23 @@ MonoBehaviour:
   resultBanner: {fileID: 341057799}
   retryButton: {fileID: 1541040090}
   resultMenuButton: {fileID: 1701302307}
+  cameraSettings:
+    sharedMinimumSize: 6
+    sharedMaximumSize: 9.375
+    sharedHorizontalPadding: 4
+    sharedVerticalPadding: 4
+    sharedZoomOutSmoothTime: 0.2
+    sharedZoomInSmoothTime: 0.8
+    sharedZoomInDeadZone: 1.5
+    sharedPositionSmoothTime: 0.2
+    airborneRiseAllowance: 3
+    fullScreenTargetVisibleHeight: 14
+    splitTargetVisibleHeight: 18.75
+    pixelsPerUnit: 16
+    followSmoothTime: 0.15
+    snapDistance: 10
+    dividerWidth: 6
+    dividerColor: {r: 0.08, g: 0.08, b: 0.1, a: 1}
 --- !u!4 &311721676
 Transform:
   m_ObjectHideFlags: 0

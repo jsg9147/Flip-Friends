@@ -12,20 +12,23 @@ namespace FlipFriends.Maps
         [SerializeField] private Quantum.Map bakedMap;
         [SerializeField] private QuantumMapTerrain terrain;
         [SerializeField] private QuantumMapDevices devices;
+        [SerializeField] private GameObject sourceStagePrefab;
         [SerializeField] private string contentHash;
         [SerializeField, Range(1, RuntimeConfig.FlipFriendsMaxPlayers)] private int minimumPlayers = 2;
         public int MinimumPlayers => minimumPlayers;
         [SerializeField, Min(1)] private int completionRevision = 1;
         public int CompletionRevision => Math.Max(1, completionRevision);
+        public GameObject SourceStagePrefab => sourceStagePrefab;
 
         public string DisplayName => displayName;
         public string StageId => data?.stageId;
         public string ContentHash => contentHash;
         public string Agreement => $"공식{QuantumOfficialStageConverter.FormatFor(data)}:{contentHash}";
 
-        public void Configure(string name, QuantumOfficialStageData value, Quantum.Map map, QuantumMapTerrain stageTerrain, QuantumMapDevices stageDevices)
+        public void Configure(string name, QuantumOfficialStageData value, Quantum.Map map, QuantumMapTerrain stageTerrain, QuantumMapDevices stageDevices, GameObject sourcePrefab = null)
         {
             displayName = name; data = value; bakedMap = map; terrain = stageTerrain; devices = stageDevices;
+            if (sourcePrefab != null) sourceStagePrefab = sourcePrefab;
             contentHash = QuantumOfficialStageConverter.Convert(data, terrain, devices).ContentHash;
         }
 

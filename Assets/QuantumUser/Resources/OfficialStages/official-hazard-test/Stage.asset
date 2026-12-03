@@ -28,6 +28,8 @@ MonoBehaviour:
     - id: "official-hazard-test/\uAC00\uC2DC"
       origin: {x: 4, y: 0.5}
       direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
       vertices:
       - {x: 4, y: 1}
       - {x: 3.5, y: 0}
@@ -35,9 +37,12 @@ MonoBehaviour:
       renderCenter: {x: 4, y: 0.5}
       renderSize: {x: 1, y: 1}
       sprite: {fileID: 21300000, guid: 27a20dddb21d8614699e581712706e89, type: 3}
+      flipX: 0
     - id: "official-hazard-test/\uBC29\uD5A5 \uD2B8\uB7A9"
       origin: {x: -8, y: 2.3}
       direction: {x: -1, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
       vertices:
       - {x: -8.5, y: 1.8}
       - {x: -7.5, y: 1.8}
@@ -46,9 +51,12 @@ MonoBehaviour:
       renderCenter: {x: -8, y: 2.3}
       renderSize: {x: 1, y: 1}
       sprite: {fileID: 21300000, guid: 27a20dddb21d8614699e581712706e89, type: 3}
+      flipX: 0
     - id: "official-hazard-test/\uBCBD \uD2B8\uB7A9"
       origin: {x: 24.5, y: 0.5}
       direction: {x: 1, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
       vertices:
       - {x: 24, y: 0}
       - {x: 25, y: 0}
@@ -57,10 +65,21 @@ MonoBehaviour:
       renderCenter: {x: 24.5, y: 0.5}
       renderSize: {x: 1, y: 1}
       sprite: {fileID: 21300000, guid: 27a20dddb21d8614699e581712706e89, type: 3}
+      flipX: 0
+    launchers: []
+    motions: []
+    motionResets: []
+    switches: []
+    conveyors: []
+    cannons: []
+    oneWays: []
     renderBounds:
       m_Center: {x: 4.5, y: 2.5, z: 0.45000002}
       m_Extent: {x: 21.5, y: 4.5, z: 0.55}
   bakedMap: {fileID: 11400000, guid: ce0f0b9b899721d43b0e906eaa53789f, type: 2}
   terrain: {fileID: 11400000, guid: 0dfdd076e642c7a4db5e5188f07bf8bb, type: 2}
   devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 6935292140462322507, guid: 080ee64ab97a62d47baa4608fb962230, type: 3}
   contentHash: 5100d2c66f594f23cc9ee3cff626338745182cc457d17557b68b4408cedd1c19
+  minimumPlayers: 2
+  completionRevision: 1

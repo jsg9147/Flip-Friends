@@ -73,7 +73,7 @@ public static class QuantumOfficialStageWriter
         var map = BakeEmptyMap(folder + "/Map.asset", SceneRoot + "/" + id + ".unity");
         var stage = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageAsset>(stagePath);
         if (stage == null) { stage = ScriptableObject.CreateInstance<QuantumOfficialStageAsset>(); AssetDatabase.CreateAsset(stage, stagePath); }
-        stage.Configure(read.DisplayName, read.Data, map, terrain, devices);
+        stage.Configure(read.DisplayName, read.Data, map, terrain, devices, AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath));
         EditorUtility.SetDirty(stage);
         if (existing == null) { catalog.Configure(catalog.Stages.Append(stage).ToArray()); EditorUtility.SetDirty(catalog); }
         AssetDatabase.SaveAssets();

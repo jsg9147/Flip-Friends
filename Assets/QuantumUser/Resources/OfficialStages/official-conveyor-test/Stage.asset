@@ -184,10 +184,15 @@ MonoBehaviour:
       group: 
       interval: 0
       initialClockwise: 1
+    cannons: []
+    oneWays: []
     renderBounds:
       m_Center: {x: 8.5, y: 1.7328525, z: 0.45000002}
       m_Extent: {x: 20.5, y: 3.797924, z: 0.55}
   bakedMap: {fileID: 11400000, guid: 93b120b697ef2004b8ebd7affe2fc016, type: 2}
   terrain: {fileID: 11400000, guid: 5c390d1ec7351a749a95cb97b851a1b0, type: 2}
   devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 4705659377601783280, guid: 5ff2c1f983f8766439a1b72c2690d8aa, type: 3}
   contentHash: 12b0726fcfb2ccb82fa0b4dcbcd6e3882e7b6911aaaff2a60b8cb1f88d6f3292
+  minimumPlayers: 2
+  completionRevision: 1

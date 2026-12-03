@@ -4,6 +4,14 @@
 
 ## 현재 상태
 
+- 공식 스테이지의 정적 지형은 `QuantumOfficialStageAsset`의 에디터 전용 원본 프리팹 참조에서 Ground/Through Tilemap을 렌더 전용으로 복제한다. 이 참조는 Quantum 시뮬레이션 데이터와 콘텐츠 체크섬에 포함하지 않는다. 원본 Tilemap이 없는 맵은 윤곽의 셀 내 점유 모양으로 설정된 타일 번호(완전 셀 0, 얇은 판 13/18/22, 반쪽 1/3)를 선택하며 이웃 기반 오토타일은 사용하지 않는다. 타일 지형이 표시되면 흰 TerrainContours 선을 숨기고, 아트 참조가 없으면 기존 색 사각형과 윤곽 폴백을 유지한다.
+
+- 2026-12-03 지형 복원 검증: Stage 1 원본 프리팹 Ground의 타일 0 236칸, Through의 타일 13 46칸, Grid 셀 1×1·원점 (0,0)을 확인했다. UI와 플레이어를 제외한 같은 orthographic 카메라 렌더 비교에서 Stage 1 및 Official Slope Test 모두 다른 픽셀 0개였고, 이미지 쌍은 `Temp/terrain-compare/QuantumPlay-Stage1.png`, `Temp/terrain-compare/OriginalStagePrefab-Stage1.png`, `Temp/terrain-compare/QuantumPlay-OfficialSlopeTest.png`, `Temp/terrain-compare/OriginalStagePrefab-OfficialSlopeTest.png`에 저장했다. Unity Console 컴파일 오류 0건; 프로젝트 파일 재생성 후에도 `dotnet build Assembly-CSharp.csproj -m:1`은 오래된 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 미정의 4건으로 실패했다.
+
+- Official Slope Test의 원본/런타임 Tilemap은 총 156셀, SlopeUp 4셀, SlopeDown 4셀로 타일 참조·변환 행렬이 모두 일치했다. 경사 타일은 `SlopeUp.asset`과 `SlopeDown.asset`이 각자 방향이 다른 스프라이트를 사용하며 행렬은 두 방향 모두 X scale 2, X translation 0.5, Y scale 1로 원본에 명시돼 있다.
+
+- 사용자 맵 데이터 조사: `MapSessionSnapshot`은 UTF-8 JSON 바이트를 유지하고 JSON의 `PlacedObjectData.prefabID`를 포함한다. 클라이언트는 이 바이트를 검증·파싱해 Quantum 변환을 수행하지만, `QuantumGameView`에는 변환된 `Boxes`/`TerrainContours`만 전달된다. 원래 블록 복원에는 snapshot/MapData를 뷰까지 전달하는 추가 연결이 필요하므로 이번 범위에서 구현하지 않았다.
+
 - 온라인 대기실은 최대 4명용 Quantum 세션에서 기존 이동·점프·운반·던지기 규칙을 실행한다. 준비용 Photon/Steam 로비가 다른 참가자에게 대기 세션 주소를 알린다. 시뮬레이션에서 연결 해제된 캐릭터를 제거할 때 양쪽 운반 관계를 정리한다. 본 게임 시작 전에 대기 세션을 종료하고, 준비 로비가 유지되면 복귀 시 새 대기 세션을 연다. 현재 온라인 버전은 저장 맵 2.2·최소 인원 합의를 포함한 `ff-product-18`이다.
 
 - 에디터와 Windows Development Build의 Main `시작`에서 개발 Photon 방을 만들거나 `DEV-ASIA-` 코드를 붙여넣어 참가한다. 숨김 준비 방과 Quantum 플레이 방은 개발 앱을 사용한다. 공식·저장 맵 선택, 전원 준비, 맵 합의·전송 및 복귀는 기존 로비 흐름을 공유한다.
@@ -24,7 +32,7 @@
 - Main `오프라인` → `QuantumPrepareScreen`에서 저장 맵 또는 등록된 출시용 공식 맵 선택 → 최대 4인 → QuantumPlay → 전원 도착/메뉴 종료 → 오프라인 준비로 복귀한다. 사용례 6종과 `-test` ID의 공식 시험 맵 8종은 에디터 검사에서 맵 번호로 지정한다.
 - 이동·로프·밟기·운반·던지기·상자·복귀·장치·경사·피격·스프링/바운스·벨트·대포는 Quantum FP/DeltaTime과 프레임 상태로만 처리하며 Unity는 입력 수집·표시를 맡는다. 스프라이트와 카메라는 예측 프레임에서, 효과음은 중복을 막는 확정 틱에서 계산한다.
 - 카메라(`QuantumCameraRig`, 값은 `QuantumGameView` Inspector): 오프라인 로컬 2인은 기본 좌우 분할(1P 왼쪽, 세로 구분선, `pixelHeight`·PPU 16·목표 세로 시야 18.75칸 → 1600×900 크기 9.375), 3~4인은 기본 2x2 분할(로컬 슬롯 순 1P 왼쪽 위·2P 오른쪽 위·3P 왼쪽 아래·4P 오른쪽 아래, 가로·세로 구분선, 목표 세로 시야 14칸 → 1600×900 800×450 칸 기준 배율 2·크기 약 7.03)이며 각 플레이어 칸은 세션 동안 고정한다. 3인의 빈 오른쪽 아래 칸과 `IsFinished` 플레이어의 칸은 해당 칸 종횡비 기준 남은 전원 개요 화면으로 바뀐다. `SharedView`(`3`/LB)·`SplitView`(`4`/RB)로 공유/분할을 즉시 컷 전환하며, 공유 상태에서 전체 화면 기준 줌 상한(9.375)을 넘으면 자동으로 분할로 돌아간다(역방향 자동 전환 없음, `RespawnPending` 중 상한 판정 보류). 오프라인 1인이거나 미도착 플레이어가 1명 이하가 되면 키 상태와 무관하게 남은 사람을 따라가는 전체 화면 공유(최소 크기 6, 상한 없음)로 바뀐다. 공유 화면은 중심을 SmoothDamp로 따라가고, 줌아웃 0.2초·줌인 0.8초로 보간하며 필요 크기가 1.5 이상 작아질 때만 줌인을 시작한다. 공중 플레이어는 마지막 착지 높이로 세로 범위를 잡고(3칸 초과 상승분과 착지 높이 아래 낙하만 반영) 상한 판정도 같은 높이를 쓴다(`SharedCameraFraming`). 각 분할 추적은 SmoothDamp(복귀 대기 중 정지, 10 이상 멀어지면 즉시 이동)다. 온라인은 로컬 플레이어를 전체 화면(목표 세로 시야 14칸 → 1600×900 배율 4, 크기 약 7.03)으로 따라가고, 내 캐릭터가 `IsFinished`가 되면 미도착 타 플레이어를 관전한다(내 다음 `PlayerRef`부터 순환, `Previous`/`Next` 전환, 대상 도착 시 자동 이동, 대상 없으면 마지막 위치 유지, HUD 안내 4개 언어). 다음 단계: 로컬 2인 온라인(로비 인원을 연결 수가 아닌 플레이어 수로).
-- `QuantumGameView`는 정적 지형을 기존 스테이지 타일(`TilemapSprite_0`)로, 로프를 `RopeTile_2`로 Tiled 반복해 그린다(두 텍스처는 타일링을 위해 Mesh Type Full Rect). 도착점은 `FinishFlag`, 발판 리셋 버튼은 `ResetTiles_0`, 상자는 `Box`다. QuantumPlay 씬 Inspector에서 비우면 예전 색 사각형으로 그린다.
+- `QuantumGameView`는 정적 지형을 1×1 Stage 셀 격자로 래스터화해 런타임 Tilemap으로 그린다. 외곽 다각형이 있으면 다각형 점유를, 없으면 Quantum 지형 상자를 사용하고, 이웃 상태별 `TilemapSprite_*` 선택 번호는 컴포넌트 Inspector에서 조정한다. 지형 타일 스프라이트가 없으면 기존 색 사각형 및 윤곽 표시로 돌아간다. 로프는 `RopeTile_2`를 Tiled 반복하며 도착점은 `FinishFlag`, 발판 리셋 버튼은 `ResetTiles_0`, 상자는 `Box`다.
 - 60Hz 이동의 걷기4·달리기5.5·SmoothDamp0.4/반전0.7·공중 제어·가변 점프·조건부 달리기 점프 보너스·로프18틱과 충돌 순서를 보존했다. 벽 미끄럼/벽 점프·일반 BlockJump 차단은 원본에 활성 경로가 없어 켜지 않았다.
 - 밟기13.2(점프 유지×1.2)+X차×0.5, 반복 차단18틱·밟힌 쪽9틱·Shrink30틱. 기본 판정은 Quantum (0.8,1)/오프셋0(Mirror (0.9,0.8)/(0,-0.1)과 차이)이며 피격 판정도 이 몸체를 쓴다.
 - 운반: 플레이어 우선 탐색·0.2 레이10개·머리 위 점유 검사·양방향 관계, 같은 틱 전역 PlayerRef 순서, 운반 위치(0,0.95)·해제9틱·탈출90/15틱·플레이어 던지기(7,12)/24틱·상자 던지기(6,6)·중력9.8/감속1.5초/낙하12. 놓기는 앞→머리 위→운반자 자리, 모두 막히면 운반 유지(기존 무검사 fallback과 의도적 차이).
@@ -45,7 +53,7 @@
 
 ## 검증
 
-- 2026-12-03 타일 틈·카메라 픽셀 격자: 반복 타일은 `IsolatedTileSprites`가 시트 칸을 독립 텍스처(Clamp)로 복사해 옆 칸 샘플링을 막고, 추적·공유 카메라는 보간 위치를 유지한 채 그리는 위치만 `CameraPixelSnap`으로 화면 픽셀 격자에 맞춘다. 콘솔 컴파일 오류 0건, `CameraPixelSnapTests` 6/6(`FlipFriends.NetworkCore.Tests` 35/35) 통과로 픽셀당 월드 길이·짝수/홀수 픽셀 격자·음수 좌표 반올림을 보장한다. 스테이지 1 Play 육안 확인은 미실행이다.
+- 2026-12-03 타일 경계·카메라 픽셀 격자: 기존 `IsolatedTileSprites`의 Clamp 텍스처 복제와 `CameraPixelSnap` 정렬은 유지했다. 카메라 픽셀 스냅은 기존 검사에서 통과한 상태이며, 공식 Tilemap은 타일 아트·변환을 원본에서 직접 복제한다.
 - 2026-12-03 공유 화면 점프 줌 완화: Unity 콘솔 컴파일 오류 0건, Edit Mode `SharedCameraFramingTests` 8/8(전체 198/198) 통과로 줌아웃 즉시 목표·데드존 내 유지·시작한 줌인 완료·공중 착지 높이 유지·초과 상승분 추종·낙하 추종을 보장한다. 2인 공유 화면 Play 체감 확인은 미실행이다.
 - 2026-12-02 오프라인 3~4인 2x2 분할 카메라: Unity 6000.6.8f1 콘솔 컴파일 오류 0건(지정 SDK `dotnet build Assembly-CSharp.csproj -m:1`은 기존 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 오류 4건으로 선행 중단). Edit Mode `OfflineCameraLayoutTests` 7/7·`OfflineCameraModeResolverTests` 6/6(`FlipFriends.NetworkCore.Tests` 21/21, 전체 191/191) 통과로 1·2·4칸 rect·구분선·고정 슬롯 매핑·3인 빈 칸/도착 칸 개요 전환·공유 상한 복귀·`RespawnPending` 보류·미도착 1명 이하 전체 화면 공유 전환을 보장한다. Play 확인(가상 패드 2개, `Map[0]`)으로 3인·4인 2x2 시작/공유 전환/1명 도착 개요 칸/미도착 1명 전체 화면 전환 및 2인 좌우 분할(9.375, 세로선만)과 Main 복귀 정리를 확인했다(`Temp/QuadCamera/` 캡처 6장). `RunOffline`·로비 검사는 미실행이다.
 - 2026-12-02 온라인 자기 추적·관전: Unity 6000.6.8f1 콘솔 컴파일 오류 0건, Edit Mode `SpectatorTargetSelectorTests` 8/8(전체 178/178) 통과로 첫 진입(내 다음 `PlayerRef` 순환)·`Next`/`Previous` 순환·도착자 건너뛰기·대상 도착 시 자동 전환·대상 없음(`null`)을 보장한다(지정 SDK `dotnet build Assembly-CSharp.csproj -m:1`은 기존 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 오류 4건으로 선행 중단). `RunOffline`·로비 검사·개발 Photon 두 연결 및 Play 캡처는 미실행이다.
@@ -96,5 +104,7 @@
 - 공식 맵은 Unity 프리팹(Tilemap)+Quantum 작성 전용 컴포넌트로 만들고 변환한다. 21개 스테이지는 사용자가 새로 구성해 등록한다. MapEditor는 유저·친구 맵용이며 MapData 규칙을 유지한다. 원본 프리팹은 보존한다.
 
 ## 다음 작업
+
+사용자 맵 JSON의 prefabID를 렌더 계층에 전달해 원본 블록 모양을 재현하는 변경은 맵/네트워크 데이터 흐름을 바꾸므로 별도 승인 범위로 검토한다. 원본 Tilemap이 없는 맵의 사용자 모양 선택에는 경사 12, 7/8 및 내리막 반전 분류가 아직 없으며 구현은 결정 대기다.
 
 두 Windows PC에서 개발 빌드의 방 코드 참가부터 플레이·복귀까지 검증한다. Steam App ID와 테스트 이용 권한을 확보하면 Photon 공급자를 설정하고 출시 전 실계정 로비 왕복을 확인한다. [착수 순서](NEXT_SESSION.md#다음-작업).

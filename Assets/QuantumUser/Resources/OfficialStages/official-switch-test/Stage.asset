@@ -157,10 +157,16 @@ MonoBehaviour:
       isDoor: 0
       detectPlayers: 1
       detectBoxes: 0
+    conveyors: []
+    cannons: []
+    oneWays: []
     renderBounds:
       m_Center: {x: 2.5, y: 2.5153885, z: 0.45000002}
       m_Extent: {x: 14.5, y: 4.5153885, z: 0.55}
   bakedMap: {fileID: 11400000, guid: ca4ca2dbef40a2f4b9364216cdb2ade9, type: 2}
   terrain: {fileID: 11400000, guid: 4debfc5b9db0c1b4fa423aee503499c1, type: 2}
   devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 5068190958154210224, guid: 08fbee1f3a276fa458c8466ff01d15cc, type: 3}
   contentHash: 1505d624064ea08219dd263ccf445283857e87d1e408ffcf34bacd4e3bed5ad1
+  minimumPlayers: 2
+  completionRevision: 1

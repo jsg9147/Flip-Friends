@@ -34,6 +34,7 @@ MonoBehaviour:
       renderCenter: {x: 9, y: 1}
       renderSize: {x: 1, y: 1}
       sprite: {fileID: 21300000, guid: 3b8d0918704bb1f46b4c9882a162c60b, type: 3}
+      flipX: 0
     - id: "official-motion-test/\uB79C\uB364 \uD68C\uC804 \uD2B8\uB7A9"
       origin: {x: 12, y: 2}
       direction: {x: 0, y: 0}
@@ -47,6 +48,7 @@ MonoBehaviour:
       renderCenter: {x: 12, y: 2}
       renderSize: {x: 3, y: 0.3}
       sprite: {fileID: 21300000, guid: 3b8d0918704bb1f46b4c9882a162c60b, type: 3}
+      flipX: 0
     - id: "official-motion-test/\uACBD\uB85C \uD2B8\uB7A9"
       origin: {x: -16, y: 5}
       direction: {x: 0, y: 0}
@@ -60,6 +62,7 @@ MonoBehaviour:
       renderCenter: {x: -16, y: 5}
       renderSize: {x: 1, y: 1}
       sprite: {fileID: 21300000, guid: 3b8d0918704bb1f46b4c9882a162c60b, type: 3}
+      flipX: 0
     launchers: []
     motions:
     - id: "official-motion-test/\uC655\uBCF5 \uBC1C\uD310"
@@ -252,10 +255,17 @@ MonoBehaviour:
       center: {x: -14, y: 1}
       size: {x: 1, y: 1}
       isTrigger: 1
+    switches: []
+    conveyors: []
+    cannons: []
+    oneWays: []
     renderBounds:
       m_Center: {x: 0.5, y: 2.848354, z: 0.45000002}
       m_Extent: {x: 20.5, y: 4.8587527, z: 0.55}
   bakedMap: {fileID: 11400000, guid: f6a6ce55f0181484b81183db04daf9ed, type: 2}
   terrain: {fileID: 11400000, guid: aff8dfa4cce4d2a488a63580e27c8159, type: 2}
   devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 3831065957201706880, guid: a95315700bc39fb4ba21bc7d1307ed02, type: 3}
   contentHash: c9bd60ef653e25285cfe6d41c67b758d33582a45977e5ee34ac24b57b592354b
+  minimumPlayers: 2
+  completionRevision: 1
