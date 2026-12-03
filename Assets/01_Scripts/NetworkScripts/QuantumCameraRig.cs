@@ -77,6 +77,9 @@ namespace FlipFriends.Network
             public float SizeVelocity;
             public bool HasSharedFraming;
             public bool IsZoomingIn;
+            public Vector2 SmoothedPosition;
+            public Vector2 RenderedPosition;
+            public bool HasSmoothedPosition;
 
             public void ResetFollow()
             {
@@ -337,20 +340,41 @@ namespace FlipFriends.Network
             float requiredSize = CalculateSharedSize(min, max, GetCameraAspect(camera));
             if (maximumSize.HasValue) requiredSize = Mathf.Min(requiredSize, maximumSize.Value);
 
-            Vector2 current = camera.transform.position;
+            Vector2 current = ReadSmoothedPosition(view);
             bool isFar = (center - current).sqrMagnitude >= settings.SnapDistance * settings.SnapDistance;
             if (!view.HasSharedFraming || isFar)
             {
                 view.ResetSharedFraming();
                 view.HasSharedFraming = true;
-                camera.transform.position = new Vector3(center.x, center.y, CameraDepth);
                 camera.orthographicSize = requiredSize;
+                WriteSnappedPosition(view, center);
                 return;
             }
 
             var next = Vector2.SmoothDamp(current, center, ref view.SharedVelocity, settings.SharedPositionSmoothTime);
-            camera.transform.position = new Vector3(next.x, next.y, CameraDepth);
+            // 격자 크기가 줌에 따라 달라지므로 크기를 먼저 정한 뒤 위치를 맞춘다.
             camera.orthographicSize = SmoothSharedSize(view, camera.orthographicSize, requiredSize);
+            WriteSnappedPosition(view, next);
+        }
+
+        // 보간은 격자에 맞추기 전 위치로 이어 간다. 맞춘 위치에서 다시 출발하면 한 픽셀 미만의 이동이 반올림에 묻혀 멈춘다.
+        // 다른 코드가 카메라를 옮겼으면(분할 카메라 생성 등) 그 위치를 그대로 쓴다.
+        private static Vector2 ReadSmoothedPosition(FollowView view)
+        {
+            Vector2 actual = view.Camera.transform.position;
+            return view.HasSmoothedPosition && actual == view.RenderedPosition ? view.SmoothedPosition : actual;
+        }
+
+        private static void WriteSnappedPosition(FollowView view, Vector2 position)
+        {
+            var camera = view.Camera;
+            float unit = CameraPixelSnap.WorldUnitsPerPixel(camera.orthographicSize, camera.pixelHeight);
+            float x = CameraPixelSnap.SnapAxis(position.x, unit, camera.pixelWidth);
+            float y = CameraPixelSnap.SnapAxis(position.y, unit, camera.pixelHeight);
+            camera.transform.position = new Vector3(x, y, CameraDepth);
+            view.SmoothedPosition = position;
+            view.RenderedPosition = camera.transform.position;
+            view.HasSmoothedPosition = true;
         }
 
         private float SmoothSharedSize(FollowView view, float currentSize, float requiredSize)
@@ -419,7 +443,7 @@ namespace FlipFriends.Network
             // 도착했거나 복귀 대기 중이면 마지막 위치에 머문다. 복귀 지점으로 크게 이동하면 아래에서 바로 옮긴다.
             if (!snapshot.HasEntity || snapshot.IsFinished || snapshot.IsRespawnPending) return;
             var target = snapshot.Position;
-            Vector2 current = camera.transform.position;
+            Vector2 current = ReadSmoothedPosition(view);
             bool isFar = (target - current).sqrMagnitude >= settings.SnapDistance * settings.SnapDistance;
             Vector2 next;
             if (!view.HasPosition || isFar)
@@ -432,7 +456,7 @@ namespace FlipFriends.Network
             {
                 next = Vector2.SmoothDamp(current, target, ref view.Velocity, settings.FollowSmoothTime);
             }
-            camera.transform.position = new Vector3(next.x, next.y, CameraDepth);
+            WriteSnappedPosition(view, next);
         }
 
         private static PlayerSnapshot ReadPlayerSnapshot(Frame frame, PlayerRef owner)

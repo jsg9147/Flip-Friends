@@ -45,6 +45,7 @@
 
 ## 검증
 
+- 2026-12-03 타일 틈·카메라 픽셀 격자: 반복 타일은 `IsolatedTileSprites`가 시트 칸을 독립 텍스처(Clamp)로 복사해 옆 칸 샘플링을 막고, 추적·공유 카메라는 보간 위치를 유지한 채 그리는 위치만 `CameraPixelSnap`으로 화면 픽셀 격자에 맞춘다. 콘솔 컴파일 오류 0건, `CameraPixelSnapTests` 6/6(`FlipFriends.NetworkCore.Tests` 35/35) 통과로 픽셀당 월드 길이·짝수/홀수 픽셀 격자·음수 좌표 반올림을 보장한다. 스테이지 1 Play 육안 확인은 미실행이다.
 - 2026-12-03 공유 화면 점프 줌 완화: Unity 콘솔 컴파일 오류 0건, Edit Mode `SharedCameraFramingTests` 8/8(전체 198/198) 통과로 줌아웃 즉시 목표·데드존 내 유지·시작한 줌인 완료·공중 착지 높이 유지·초과 상승분 추종·낙하 추종을 보장한다. 2인 공유 화면 Play 체감 확인은 미실행이다.
 - 2026-12-02 오프라인 3~4인 2x2 분할 카메라: Unity 6000.6.8f1 콘솔 컴파일 오류 0건(지정 SDK `dotnet build Assembly-CSharp.csproj -m:1`은 기존 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 오류 4건으로 선행 중단). Edit Mode `OfflineCameraLayoutTests` 7/7·`OfflineCameraModeResolverTests` 6/6(`FlipFriends.NetworkCore.Tests` 21/21, 전체 191/191) 통과로 1·2·4칸 rect·구분선·고정 슬롯 매핑·3인 빈 칸/도착 칸 개요 전환·공유 상한 복귀·`RespawnPending` 보류·미도착 1명 이하 전체 화면 공유 전환을 보장한다. Play 확인(가상 패드 2개, `Map[0]`)으로 3인·4인 2x2 시작/공유 전환/1명 도착 개요 칸/미도착 1명 전체 화면 전환 및 2인 좌우 분할(9.375, 세로선만)과 Main 복귀 정리를 확인했다(`Temp/QuadCamera/` 캡처 6장). `RunOffline`·로비 검사는 미실행이다.
 - 2026-12-02 온라인 자기 추적·관전: Unity 6000.6.8f1 콘솔 컴파일 오류 0건, Edit Mode `SpectatorTargetSelectorTests` 8/8(전체 178/178) 통과로 첫 진입(내 다음 `PlayerRef` 순환)·`Next`/`Previous` 순환·도착자 건너뛰기·대상 도착 시 자동 전환·대상 없음(`null`)을 보장한다(지정 SDK `dotnet build Assembly-CSharp.csproj -m:1`은 기존 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 오류 4건으로 선행 중단). `RunOffline`·로비 검사·개발 Photon 두 연결 및 Play 캡처는 미실행이다.
