@@ -42,6 +42,7 @@ namespace FlipFriends.Network
         [SerializeField] private Button resultMenuButton;
         private QuantumPlayerViews players;
         private Sprite whiteSprite;
+        private readonly IsolatedTileSprites tileSprites = new();
         private QuantumBoxViews boxes;
         private QuantumDeviceViews devices;
         private QuantumMotionViews motions;
@@ -188,7 +189,7 @@ namespace FlipFriends.Network
             view.transform.SetParent(transform, false);
             view.transform.position = center;
             var renderer = view.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
+            renderer.sprite = tileSprites.Get(sprite);
             renderer.drawMode = SpriteDrawMode.Tiled;
             renderer.tileMode = SpriteTileMode.Continuous;
             renderer.size = size;
@@ -413,6 +414,7 @@ namespace FlipFriends.Network
             motions?.Dispose();
             cannons?.Dispose();
             cameraRig?.Dispose();
+            tileSprites.Dispose();
             if (whiteSprite != null) Destroy(whiteSprite);
         }
     }
