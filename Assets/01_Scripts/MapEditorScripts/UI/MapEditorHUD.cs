@@ -122,12 +122,11 @@ public class MapEditorHUD : MonoBehaviour
     }
 
     // 자동 탐색은 화면 가운데가 비어 있어 반전↓대포, 새 맵↓대포처럼 먼 버튼으로 튄다.
-    // 상단 막대(가로)·왼쪽 팔레트(세로)·오른쪽 도구(세로) 세 구역으로 나눠 직접 잇는다.
+    // 상단 막대(가로)·왼쪽 팔레트(탭과 항목)·오른쪽 도구(세로) 세 구역으로 나눠 직접 잇는다.
     private void LinkHudNavigation()
     {
-        IReadOnlyList<Button> palette = paletteUI != null ? paletteUI.Buttons : System.Array.Empty<Button>();
         if (paletteUI == null) Debug.LogWarning("MapEditorHUD에 PaletteUI 참조가 없어 팔레트 키보드 탐색을 잇지 못했습니다.", this);
-        Selectable firstPalette = palette.Count > 0 ? palette[0] : null;
+        Selectable firstPalette = paletteUI != null ? paletteUI.FirstSelectable : null;
 
         List<Selectable> topBar = CollectSelectables(mapNameInput, ButtonOf(newMapButton), ButtonOf(loadButton), ButtonOf(saveButton),
             ButtonOf(returnButton), ButtonOf(testPlayButton));
@@ -144,9 +143,8 @@ public class MapEditorHUD : MonoBehaviour
 
         Selectable topLeft = topBar.Count > 0 ? topBar[0] : null;
         Selectable topRight = topBar.Count > 0 ? topBar[topBar.Count - 1] : null;
-        for (int i = 0; i < palette.Count; i++)
-            SetExplicitNavigation(palette[i], i > 0 ? palette[i - 1] : topLeft,
-                i < palette.Count - 1 ? palette[i + 1] : null, null, firstTool);
+        // 팔레트 안쪽(탭·목록·격자)은 탭에 따라 달라지므로 PaletteUI가 잇고, 여기서는 바깥 연결만 넘긴다.
+        if (paletteUI != null) paletteUI.LinkNavigation(topLeft, firstTool);
         for (int i = 0; i < tools.Count; i++)
             SetExplicitNavigation(tools[i], i > 0 ? tools[i - 1] : topRight,
                 i < tools.Count - 1 ? tools[i + 1] : null, firstPalette, null);

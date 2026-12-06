@@ -132,7 +132,7 @@ public class MapEditorManager : MonoBehaviour
             return false;
         }
 
-        if (CurrentMapData.objects.Any(item => item?.prefabID == QuantumMapConverter.SlopeWide))
+        if (CurrentMapData.objects.Any(item => QuantumMapConverter.IsSlope(item?.prefabID)))
         {
             try
             {

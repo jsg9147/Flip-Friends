@@ -9,6 +9,8 @@ public sealed class MapDataValidatorTests
     private const string FinishId = "essential.finish";
     private const string BlockId = "terrain.block";
     private const string SlopeWideId = "terrain.slope.gentle";
+    private const string SlopeSteepId = "terrain.slope.45";
+    private const string PieceId = "terrain.piece.small.center";
 
     [TestCase(SlopeWideId, 1.0f, 0.5f)]
     public void Validate_SlopeWithGridPositionAndAllowedWidthPasses(string id, float width, float x)
@@ -28,14 +30,48 @@ public sealed class MapDataValidatorTests
         Assert.That(CreateValidator().Validate(map).Issues.Any(issue => issue.PrefabID == id && issue.Severity == MapValidationSeverity.Error), Is.True);
     }
 
-    [Test]
-    public void Validate_RemovedFortyFiveDegreeSlopeIsRejectedAsUnsupportedPalette()
+    [TestCase(1f)]
+    [TestCase(-1f)]
+    public void Validate_SteepSlopeAtCellCenterPassesInBothDirections(float scaleX)
     {
         MapData map = CreateMinimalMap();
-        map.objects.Add(new PlacedObjectData("terrain.slope.45", new Vector3(2f, 3f, 0f), 0f, Vector3.one));
+        map.objects.Add(new PlacedObjectData(SlopeSteepId, new Vector3(2f, 3f, 0f), 0f, new Vector3(scaleX, 1f, 1f)));
+
+        Assert.That(CreateValidator().Validate(map).Issues, Is.Empty);
+    }
+
+    [TestCase(2.5f, 0f, 1f)]
+    [TestCase(2f, 90f, 1f)]
+    [TestCase(2f, 0f, 2f)]
+    public void Validate_SteepSlopeWithUnsupportedTransformIsRejected(float x, float rotation, float scaleX)
+    {
+        MapData map = CreateMinimalMap();
+        map.objects.Add(new PlacedObjectData(SlopeSteepId, new Vector3(x, 3f, 0f), rotation, new Vector3(scaleX, 1f, 1f)));
 
         Assert.That(CreateValidator().Validate(map).Issues.Any(issue =>
-            issue.PrefabID == "terrain.slope.45" && issue.Message.Contains("등록되지 않았습니다")), Is.True);
+            issue.PrefabID == SlopeSteepId && issue.Severity == MapValidationSeverity.Error), Is.True);
+    }
+
+    [Test]
+    public void Validate_TerrainPiecesShareOneCellWhenOverlapIsAllowed()
+    {
+        var palette = new FakePalette();
+        palette.Entries[PieceId].validationRule.disallowPositionOverlap = false;
+        MapData map = CreateMinimalMap();
+        map.objects.Add(new PlacedObjectData(PieceId, new Vector3(2f, 3f, 0f), 0f, Vector3.one));
+        map.objects.Add(new PlacedObjectData(PieceId, new Vector3(2f, 3f, 0f), 0f, new Vector3(-1f, 1f, 1f)));
+
+        Assert.That(new MapDataValidator(palette).Validate(map).Issues, Is.Empty);
+    }
+
+    [Test]
+    public void Validate_ResizedTerrainPieceIsRejected()
+    {
+        MapData map = CreateMinimalMap();
+        map.objects.Add(new PlacedObjectData(PieceId, new Vector3(2f, 3f, 0f), 0f, new Vector3(2f, 1f, 1f)));
+
+        Assert.That(CreateValidator().Validate(map).Issues.Any(issue =>
+            issue.PrefabID == PieceId && issue.Severity == MapValidationSeverity.Error), Is.True);
     }
 
     [Test]
@@ -288,7 +324,9 @@ public sealed class MapDataValidatorTests
             [SpawnId] = CreateEntry(SpawnId, MapObjectCategory.Essential),
             [FinishId] = CreateEntry(FinishId, MapObjectCategory.Essential),
             [BlockId] = CreateEntry(BlockId, MapObjectCategory.Terrain),
-            [SlopeWideId] = CreateEntry(SlopeWideId, MapObjectCategory.Terrain)
+            [SlopeWideId] = CreateEntry(SlopeWideId, MapObjectCategory.Terrain),
+            [SlopeSteepId] = CreateEntry(SlopeSteepId, MapObjectCategory.Terrain),
+            [PieceId] = CreateEntry(PieceId, MapObjectCategory.Terrain)
         };
 
         public MapValidationSettings Settings { get; } = new();

@@ -4,14 +4,18 @@
 - 범위: 맵 데이터, 편집, 저장소, 팔레트, 플레이 가능성 검증
 
 ## 현재 상태
-- 2026-12-06 사용자 경사: `terrain.slope.gentle` 폭4·높이1·약14도만 Terrain 팔레트에서 배치할 수 있다. 중심 x=n+0.5/y=n, scale.x=±1, 회전0만 지원하며 배치 미리보기와 배치물은 TilemapSprite_7/8 및 Gemini 상부 스프라이트를 합성한다. 45도 조각은 플레이어 경사 한계(30도)보다 가팔라 팔레트·변환기에서 제거했고, 저장 데이터의 해당 ID는 미지원 팔레트로 거부한다.
-- 검증(2026-12-06): 4칸 경사 상부는 Center 피벗 기준 오른쪽 2칸(내리막은 왼쪽 2칸)에 합성한다. 상부 PNG 왼쪽의 원래 테두리 1픽셀은 source texture를 바꾸지 않고 에디터·인게임 표시 사본에서 잘라낸다. 45도 사용자 조각 제거 및 캡처 재검증 상태는 `Docs/QUANTUM_MIGRATION.md`를 따른다.
+- 2026-12-07 지형 확장: Terrain 팔레트에 `TilemapSprite` 시트의 급경사(`terrain.slope.45`, 12번)와 부분 지형(`terrain.piece.*`)을 추가했다. 부분 지형은 세로 반 블록(1·2번), 얇은 판(4·5·6번), 작은 블록 9자리(9~11·14~16·19~21번)이며 위치는 칸 중심, 판정은 팔레트 프리팹의 BoxCollider2D 오프셋·크기다. 팔레트에는 묶음(`PaletteEntry.PlacementGroup`)의 첫 항목만 보이고, 배치할 때 칸을 3등분한 마우스 위치로 항목과 좌우 반전을 고른다. 같은 칸의 다른 자리 부분 지형은 함께 둘 수 있고(겹침 검증 제외), 같은 자리에 다시 놓으면 바꾼다. 묶음 항목은 회전·반전 미리보기를 따르지 않는다.
+- 급경사는 칸 중심·회전0·scale.x=±1만 받는다. 플레이어 등반 한계(30도)보다 가팔라 걸어 오를 수 없고 미끄러진다. 경사(완만·급)가 하나라도 있으면 지형 전체를 윤곽으로 합치므로 `QuantumMapTerrain` 상한(64윤곽·512변)과 한 점 접촉 거부가 부분 지형에도 적용된다. 일방통행 판(13·18·22번)과 가시(17번)는 사용자 맵 장치 지원이 필요해 아직 팔레트에 없다.
+- 완만한 경사 `terrain.slope.gentle`은 폭4·높이1·약14도, 중심 x=n+0.5/y=n, scale.x=±1, 회전0만 지원하며 TilemapSprite_7/8과 Gemini 상부 스프라이트를 합성한다. 상부 PNG 왼쪽 테두리 1픽셀은 표시 사본에서 잘라낸다.
+- 인게임 표시: 부분 지형은 `QuantumMapConversion.PieceVisuals`의 원본 스프라이트로 그리고, 칸 타일 추정에는 부분 지형을 뺀 상자·`DisplayContours`만 쓴다.
+- 팔레트 UI: `PalettePanel/TabRow`의 분류 탭(필수·지형·장치) 아래 `PaletteScroll`에 목록(`ButtonContainer`)과 3열 아이콘 격자(`GridContainer`, `MapEditorPaletteTile.prefab`)를 둔다. 지형 탭만 격자이고 처음 열리는 탭이다. 탭·항목 탐색은 `PaletteUI.LinkNavigation`이 탭을 바꿀 때마다 다시 잇는다.
+- 검증(2026-12-07): Unity 컴파일 오류 0, EditMode 216/216, 공식 스테이지 9개·사용자 매니페스트 6개 ValidateAndApply 통과. 플레이 모드에서 새 지형 전 종류를 넣은 맵의 에디터 화면과 Main 경유 테스트 플레이 화면이 같은 모양임을 캡처(`Temp/TerrainPieces/`)로 확인했고, 스냅 판정 9자리·같은 자리 교체·탭 전환을 API 호출로 확인했다. 실제 마우스 드래그 배치, 패드 탐색, 새 지형 위 플레이어 조작, 온라인 전송은 실행하지 않았다.
 - MapData 2.2는 최소 인원 1~4명을 보관한다. 로컬 2.0·2.1 맵은 최소 1명으로 변환하며 2.1의 MapId와 읽기 전용 파일을 보존한다. 기존 2.1 Quantum 사용례의 베이크 해시는 유지한다. [최소 인원·완료 기록](MAP_SELECTION_SYSTEM.md).
 - 제품15의 Quantum 변환기는 공식 스테이지와 MapData 맵에서 시작점 1~4개를 받는다. 최소 인원은 Quantum 맵 에셋에서 설정하며, 부족한 시작점은 실행 중 기존 시작점 옆에서 해결한다. 공식 시험 맵 8종과 기존 MapData 2.1 데이터는 보존했다. [규칙·검증](Notes/2026-11-09-quantum-multiplayer.md).
 - Quantum 공식2 작성은 `QuantumStageSwitch`에 같은 프리팹의 `QuantumStageTerrainToggle` 참조를 연결한다. OnOff는 고체 Box, 문 스위치는 감지용 Box 트리거를 쓴다. 전환 간격0은 수동 전용이며 양수는 자동 위상에 수동 반전을 합산한다. 문 그룹은 처음 활성인 Box 하나와 전용 스위치 하나를 요구한다. 중복 ID·참조 누락·지원하지 않는 조합은 변환을 거부한다. [최신 범위·검증](QUANTUM_MIGRATION.md).
 - Quantum 제품11 공식 프리팹은 `QuantumStageMotion`(Box 발판 또는 `QuantumStageTrap`과 함께 이동/회전 트랩), `QuantumStageMotionReset`(감지 발판 연결), `QuantumStageTerrainToggle`(자동 전환 그룹)을 쓴다. 변환기는 지원하지 않는 형상·회전/배율·잘못된 참조·초기 겹침을 거부한다. 경유점과 이동/회전 표시 범위는 추락 경계에 포함한다. 기존 MapData2.1·팔레트·친구 맵 전송은 그대로다. [작성 예](Notes/2026-11-09-quantum-motion.md).
 - Quantum 제품10 공식 작성기는 `QuantumStageLauncher`의 스프링/바운스 종류·정적 원/Box/볼록 Polygon 트리거를 변환한다. 공식 `official-launcher-test`를 등록했다. [작성·검증](Notes/2026-11-09-quantum-launchers.md).
-- Quantum 공식 스테이지 작성기는 45도 이하 경사를 허용한다(플레이어 등반30도·상자45도). 사용자 맵 에디터 팔레트는 플레이어가 걸어 오를 수 있는 4칸 폭·1칸 상승 완만한 경사만 지원하며 `terrain.slope.45`는 미지원 ID로 거부한다. 공식 `official-slope-test`의 원본 Tilemap 표시는 유지한다. [경사 검증](Notes/2026-11-08-quantum-slopes.md).
+- Quantum 공식 스테이지 작성기는 45도 이하 경사를 허용한다(플레이어 등반30도·상자45도). 사용자 맵 에디터 팔레트는 4칸 폭·1칸 상승 완만한 경사와 1칸 45도 급경사를 지원한다. 공식 `official-slope-test`의 원본 Tilemap 표시는 유지한다. [경사 검증](Notes/2026-11-08-quantum-slopes.md).
 - 새 Tilemap 사용례는 MapData2.1+별도 윤곽/장치 콘텐츠6:6·제품6이다. 실제 생성 형상을 FP로 변환하고 안정 조각 ID·작성 Transform/마스크/목적지 참조·추락 경계를 해시로 검증한다. 기존2:2~5:5를 보존하며 일반 MapEditor의 Tilemap 작성/테스트/전송은 미연결이다. [지원·거부 범위](Notes/2026-11-08-quantum-tilemap.md).
 - 새 장치 맵은 MapData2.1+별도 QuantumMapDevices 콘텐츠·변환/팔레트5:5다. 안정 장치ID/상자 초기좌표 참조·판정·목적지·쿨다운·장치 Sprite를 합친 경계를 해시에 넣는다. 누락/중복/잘못된 참조·미지원 판정은 전체 거부한다. 기존2:2/3:3/4:4와 기존 편집/팔레트/전송은 보존했다. 일반 MapEditor 장치 작성은 아직 미연결이다. [장치 구현·검증](Notes/2026-11-08-quantum-devices.md)을 따른다.
 - 경계는 MapRenderBounds+여백10을 FP로 변환하며 제품 시작 때 초기 위치/경계를 재검증한다. 기존2:2 정적/로프·3:3 상호작용·4:4 복귀와 새5:5 장치의 원본/베이크/해시를 보존한다.
@@ -30,7 +34,7 @@
 - 팔레트 문자열 ID와 검증 규칙을 사용한다. 플레이어 시작점과 도착점 등 필수 조건을 검사한다.
 - 배치, 드래그 연속 배치·삭제, 회전, 반전, 저장·불러오기 UI가 구현되어 있다.
 - `Data`·`Validation` 폴더는 `FlipFriends.MapEditorCore` 어셈블리다(`Validation`은 asmref). 네트워크 코드에 의존하지 않으며, 검증기는 `MapEditorPalette` 대신 `IMapPaletteLookup`을 받는다. Quantum 전송 한계(`MapSessionSnapshot.MaximumContentBytes`)를 쓰는 `SavedMapCatalog`는 Assembly-CSharp에 남는다.
-- Main에서 MapEditor로 들어가 HUD의 `테스트 플레이`를 누르면 편집본 스냅샷을 검증하고 QuantumPlay에서 오프라인 1인 세션을 실행한다. 지원 팔레트는 기본 지형, 시작점, 도착점, 수직 로프, 상자다. 변환기가 거부한 항목은 HUD에 위치와 원인을 표시한다.
+- Main에서 MapEditor로 들어가 HUD의 `테스트 플레이`를 누르면 편집본 스냅샷을 검증하고 QuantumPlay에서 오프라인 1인 세션을 실행한다. 지원 팔레트는 기본 지형, 경사, 부분 지형, 시작점, 도착점, 수직 로프, 상자다. 변환기가 거부한 항목은 HUD에 위치와 원인을 표시한다.
 - 변환된 FP 지형은 세션 전용 동적 맵의 정적 콜라이더와 QuantumPlay 표시에 함께 쓰인다. 도착 또는 메뉴 종료 시 러너를 정리하고 MapEditor로 복귀한다. 테스트 플레이는 저장 파일을 쓰지 않는다.
 - 편집 상태(MapData 복사본, 저장 파일명)는 `MapEditorDraftStore`가 씬 전환 동안 맡고, `MapEditorManager.Awake`가 한 번 꺼내 복원한다.
 - Quantum 테스트 플레이는 `MapRenderBounds`로 추락 경계를 계산한다. 경계를 벗어난 플레이어는 시작점으로, 상자는 배치 위치로 돌아간다.

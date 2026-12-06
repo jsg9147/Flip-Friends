@@ -22,6 +22,9 @@ MonoBehaviour:
     compositeDisplaySprites: []
     compositeDisplayOffsets: []
     defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
     validationRule:
       minimumCount: 1
       maximumCount: 0
@@ -36,6 +39,9 @@ MonoBehaviour:
     compositeDisplaySprites: []
     compositeDisplayOffsets: []
     defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
     validationRule:
       minimumCount: 1
       maximumCount: 0
@@ -50,6 +56,9 @@ MonoBehaviour:
     compositeDisplaySprites: []
     compositeDisplayOffsets: []
     defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
     validationRule:
       minimumCount: 0
       maximumCount: 0
@@ -64,6 +73,9 @@ MonoBehaviour:
     compositeDisplaySprites: []
     compositeDisplayOffsets: []
     defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
     validationRule:
       minimumCount: 0
       maximumCount: 0
@@ -78,6 +90,9 @@ MonoBehaviour:
     compositeDisplaySprites: []
     compositeDisplayOffsets: []
     defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
     validationRule:
       minimumCount: 0
       maximumCount: 0
@@ -92,6 +107,9 @@ MonoBehaviour:
     compositeDisplaySprites: []
     compositeDisplayOffsets: []
     defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
     validationRule:
       minimumCount: 0
       maximumCount: 0
@@ -112,10 +130,268 @@ MonoBehaviour:
     - {x: -0.5, y: 0}
     - {x: 1, y: 0}
     defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
     validationRule:
       minimumCount: 0
       maximumCount: 0
       disallowPositionOverlap: 1
+      overlapIsCritical: 0
+  - id: terrain.slope.45
+    displayName: "\uAE09\uACBD\uC0AC"
+    category: 1
+    prefab: {fileID: 4044672716739869841, guid: ac6ca41032e3a9c4caa3eb856d537c95, type: 3}
+    thumbnail: {fileID: -3555626864782263186, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: 
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 1
+      overlapIsCritical: 0
+  - id: terrain.piece.half.center
+    displayName: "\uC138\uB85C \uBC18 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 2135323690276670415, guid: 700f43d3c6cc51a4992a388ee969830e, type: 3}
+    thumbnail: {fileID: 2032048028804203237, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: half
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.half.side
+    displayName: "\uC138\uB85C \uBC18 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 2650126444776157707, guid: 0b00fb6c435ea39469cbdbc03b169de5, type: 3}
+    thumbnail: {fileID: 3101835961803437007, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: half
+    placementSlot: {x: 1, y: 0}
+    mirrorsToOppositeSlot: 1
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.plate.middle
+    displayName: "\uC587\uC740 \uD310"
+    category: 1
+    prefab: {fileID: 557914336610941825, guid: 5f66f717cde391d46871c399a6e6fd51, type: 3}
+    thumbnail: {fileID: 1137157779385845231, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: plate
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.plate.top
+    displayName: "\uC587\uC740 \uD310"
+    category: 1
+    prefab: {fileID: 585291880433732290, guid: addf3fb4f5670af4686902040d695dcc, type: 3}
+    thumbnail: {fileID: -3501722973394901731, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: plate
+    placementSlot: {x: 0, y: 1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.plate.bottom
+    displayName: "\uC587\uC740 \uD310"
+    category: 1
+    prefab: {fileID: 2280362420753717398, guid: b6eb656d98916024aa721ae85bb9ee1c, type: 3}
+    thumbnail: {fileID: -3992579806482696438, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: plate
+    placementSlot: {x: 0, y: -1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.center
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 6233014285970477965, guid: 2ab2b1ad136a0d247b3ee194f86f791d, type: 3}
+    thumbnail: {fileID: -1404523348, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.top_left
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 3625874363619222925, guid: c3fa8670bd11df64cbe6d6b23a824f18, type: 3}
+    thumbnail: {fileID: -8078931116155968072, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: -1, y: 1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.top
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 7225099175534299297, guid: 9581399afa85a674fad1d41f0a3739ba, type: 3}
+    thumbnail: {fileID: 8418553181311167190, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: 0, y: 1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.top_right
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 979905737132636554, guid: f73590706f9b2134eaecfe91dcdd814c, type: 3}
+    thumbnail: {fileID: -5939404589274465223, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: 1, y: 1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.left
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 4823082554005891673, guid: 4cf2dac04ddc62044aece33bf4a9f7f1, type: 3}
+    thumbnail: {fileID: -460337626, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: -1, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.right
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 2376620274208500751, guid: 5448e513412d25e4c9ce4058c7ea89f3, type: 3}
+    thumbnail: {fileID: -1809310811, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: 1, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.bottom_left
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 1015167278793810206, guid: f6b44f28123e47e4f81ce32988c26cb3, type: 3}
+    thumbnail: {fileID: 1574908999, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: -1, y: -1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.bottom
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 3452067192354524840, guid: b055f64367bab7540ae6ce4dadaf6efd, type: 3}
+    thumbnail: {fileID: -384774863, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: 0, y: -1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 0
+  - id: terrain.piece.small.bottom_right
+    displayName: "\uC791\uC740 \uBE14\uB85D"
+    category: 1
+    prefab: {fileID: 7329824447187269004, guid: f242460a8ab222f4a835e4e48c451533, type: 3}
+    thumbnail: {fileID: 191701943, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: small
+    placementSlot: {x: 1, y: -1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
       overlapIsCritical: 0
   validationSettings:
     minimumPlayerSpawnCount: 1

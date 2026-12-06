@@ -241,7 +241,9 @@ namespace FlipFriends.Network
             bool useContours = content.TerrainContours != null && content.TerrainContours.Length > 0;
             if (useContours)
             {
-                var contours = content.TerrainContours.Where(c => c.Vertices != null && c.Vertices.Length >= 3).ToArray();
+                // 부분 지형은 아래에서 원본 스프라이트로 따로 그리므로 칸 타일에는 그것을 뺀 윤곽만 쓴다.
+                var contours = (content.DisplayContours ?? content.TerrainContours)
+                    .Where(c => c.Vertices != null && c.Vertices.Length >= 3).ToArray();
                 if (contours.Length == 0) return false;
                 float minX = contours.SelectMany(c => c.Vertices).Min(v => v.X.AsFloat);
                 float maxX = contours.SelectMany(c => c.Vertices).Max(v => v.X.AsFloat);
@@ -263,6 +265,7 @@ namespace FlipFriends.Network
             {
                 foreach (var box in content.Boxes)
                 {
+                    if (content.PieceBoxes.Contains(box)) continue;
                     var center = ToVector(box.Center);
                     var size = ToVector(box.Size);
                     int minX = Mathf.CeilToInt(center.x - size.x * 0.5f + 0.5f);
@@ -276,7 +279,8 @@ namespace FlipFriends.Network
                             occupied.Add(new Vector3Int(x, y, 0));
                 }
             }
-            if (occupied.Count == 0) return false;
+            if (occupied.Count == 0 && content.PieceVisuals.Count == 0) return false;
+            foreach (var piece in content.PieceVisuals) AddTerrainPiece(piece);
 
             var gridObject = new GameObject("Static Terrain Grid");
             gridObject.transform.SetParent(transform, false);
@@ -357,6 +361,18 @@ namespace FlipFriends.Network
                 }
             }
             return true;
+        }
+
+        private void AddTerrainPiece(QuantumTerrainPieceVisual piece)
+        {
+            if (piece.Sprite == null) return;
+            var part = new GameObject("부분 지형 " + piece.Sprite.name);
+            part.transform.SetParent(transform, false);
+            part.transform.SetPositionAndRotation(piece.Position, Quaternion.Euler(0f, 0f, piece.Rotation));
+            part.transform.localScale = new Vector3(piece.Scale.x, piece.Scale.y, 1f);
+            var renderer = part.AddComponent<SpriteRenderer>();
+            renderer.sprite = piece.Sprite;
+            renderer.sortingOrder = 0;
         }
 
         private void AddFourCellUpperSprite(Vector3Int firstCell, bool flipX)

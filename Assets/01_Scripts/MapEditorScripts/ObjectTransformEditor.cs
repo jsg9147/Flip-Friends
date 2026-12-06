@@ -17,7 +17,7 @@ public class ObjectTransformEditor : MonoBehaviour
     [SerializeField] private Color selectionColor = new(0.35f, 1f, 1f, 1f);
 
     private PlacedObjectView selectedView;
-    private readonly HashSet<Vector3> paintedGridPositions = new();
+    private readonly HashSet<string> paintedGridPositions = new();
     private bool isPlacementDragging;
     private bool isDeleteMode;
 
@@ -113,7 +113,7 @@ public class ObjectTransformEditor : MonoBehaviour
     private void PlaceAtCurrentGridPosition()
     {
         Vector3 position = objectPlacer.GetSnappedWorldPosition();
-        if (!paintedGridPositions.Add(position)) return;
+        if (!paintedGridPositions.Add(objectPlacer.GetPlacementKey())) return;
 
         objectPlacer.TryPlaceCurrent(position);
     }

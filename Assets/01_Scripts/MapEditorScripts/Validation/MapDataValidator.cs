@@ -6,6 +6,8 @@ public sealed class MapDataValidator
     private const string PlayerSpawnID = "essential.player_spawn";
     private const string FinishID = "essential.finish";
     private const string SlopeWideID = "terrain.slope.gentle";
+    private const string SlopeSteepID = "terrain.slope.45";
+    private const string PiecePrefix = "terrain.piece.";
 
     private readonly IMapPaletteLookup palette;
     private readonly MapValidationSettings settings;
@@ -152,7 +154,13 @@ public sealed class MapDataValidator
         int index,
         List<MapValidationIssue> issues)
     {
-        if (data == null || data.prefabID != SlopeWideID) return;
+        if (data == null) return;
+        if (data.prefabID == SlopeSteepID || data.prefabID != null && data.prefabID.StartsWith(PiecePrefix, System.StringComparison.Ordinal))
+        {
+            ValidateCellTerrainTransform(data, index, issues);
+            return;
+        }
+        if (data.prefabID != SlopeWideID) return;
         Vector3 position = data.position?.ToVector3() ?? Vector3.positiveInfinity;
         Vector3 scale = data.scale?.ToVector3() ?? Vector3.zero;
         float expectedScaleX = 1f;
@@ -165,6 +173,29 @@ public sealed class MapDataValidator
                      Mathf.Abs(scale.z - 1f) < 0.001f;
         if (valid) return;
         const string detail = "완만한 경사는 중심 x=n+0.5, y=n, 회전 0, 크기 1×1만 지원합니다. 방향은 좌우 반전으로 바꾸세요.";
+        issues.Add(new MapValidationIssue(MapValidationSeverity.Error, $"오브젝트 #{index + 1}: {detail}", data.prefabID, index));
+    }
+
+    // 급경사는 칸 중심·회전 0·좌우 반전만, 부분 지형은 원본 크기만 받는다. 변환기(QuantumMapConverter)와 같은 조건이다.
+    private static void ValidateCellTerrainTransform(
+        PlacedObjectData data,
+        int index,
+        List<MapValidationIssue> issues)
+    {
+        Vector3 position = data.position?.ToVector3() ?? Vector3.positiveInfinity;
+        Vector3 scale = data.scale?.ToVector3() ?? Vector3.zero;
+        bool isSteep = data.prefabID == SlopeSteepID;
+        bool hasUnitScale = Mathf.Abs(Mathf.Abs(scale.x) - 1f) < 0.001f &&
+                            Mathf.Abs(Mathf.Abs(scale.y) - 1f) < 0.001f &&
+                            Mathf.Abs(scale.z - 1f) < 0.001f;
+        bool valid = hasUnitScale && (!isSteep ||
+                     Mathf.Abs(data.rotation) < 0.001f && scale.y > 0f &&
+                     Mathf.Abs(position.x - Mathf.Round(position.x)) < 0.001f &&
+                     Mathf.Abs(position.y - Mathf.Round(position.y)) < 0.001f);
+        if (valid) return;
+        string detail = isSteep
+            ? "급경사는 칸 중심, 회전 0, 크기 1×1만 지원합니다. 방향은 좌우 반전으로 바꾸세요."
+            : "부분 지형은 원본 크기만 지원합니다.";
         issues.Add(new MapValidationIssue(MapValidationSeverity.Error, $"오브젝트 #{index + 1}: {detail}", data.prefabID, index));
     }
 
