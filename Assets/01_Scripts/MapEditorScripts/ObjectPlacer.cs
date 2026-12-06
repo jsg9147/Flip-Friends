@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 public class ObjectPlacer : MonoBehaviour
 {
     private const float MinimumGridSize = 0.01f;
+    private const string FourCellSlopeId = "terrain.slope.gentle";
 
     public static ObjectPlacer instance;
 
@@ -13,6 +14,7 @@ public class ObjectPlacer : MonoBehaviour
 
     private readonly List<PlacedObjectView> placedObjects = new();
     private GameObject ghost;
+    private Sprite clippedSlopeUpperSprite;
     private string currentPrefabID;
     private float previewRotation;
     private Vector3 previewScale = Vector3.one;
@@ -52,6 +54,8 @@ public class ObjectPlacer : MonoBehaviour
     {
         if (instance == this)
             instance = null;
+        if (clippedSlopeUpperSprite != null)
+            Destroy(clippedSlopeUpperSprite);
     }
 
     private void Update()
@@ -137,7 +141,7 @@ public class ObjectPlacer : MonoBehaviour
             }
 
             Vector3 placedPosition = view.Data?.position?.ToVector3() ?? view.transform.position;
-            if (!IsSameGridPosition(placedPosition, position)) continue;
+            if (!IsSameGridPosition(view.Data, placedPosition, position)) continue;
 
             transformEditor?.ClearSelection();
             placedObjects.RemoveAt(i);
@@ -146,8 +150,10 @@ public class ObjectPlacer : MonoBehaviour
         }
     }
 
-    private bool IsSameGridPosition(Vector3 first, Vector3 second)
+    private bool IsSameGridPosition(PlacedObjectData existing, Vector3 first, Vector3 second)
     {
+        if (existing?.prefabID == FourCellSlopeId || currentPrefabID == FourCellSlopeId)
+            return (first - second).sqrMagnitude <= 0.0001f;
         float validGridSize = Mathf.Max(gridSize, MinimumGridSize);
         return Mathf.RoundToInt(first.x / validGridSize) ==
                Mathf.RoundToInt(second.x / validGridSize) &&
@@ -185,19 +191,31 @@ public class ObjectPlacer : MonoBehaviour
         {
             PlacedObjectView view = placedObjects[i];
             if (view != null && view.SpriteRenderer != null &&
-                view.SpriteRenderer.bounds.Contains(worldPosition))
+                GetDisplayBounds(view).Contains(worldPosition))
                 return view;
         }
 
         return null;
     }
 
+    private static Bounds GetDisplayBounds(PlacedObjectView view)
+    {
+        var bounds = view.SpriteRenderer.bounds;
+        foreach (var renderer in view.GetComponentsInChildren<SpriteRenderer>(true))
+            if (renderer != view.SpriteRenderer && renderer.sprite != null)
+                bounds.Encapsulate(renderer.bounds);
+        return bounds;
+    }
+
     public Vector3 GetSnappedWorldPosition()
     {
         Vector3 worldPos = GetWorldMousePosition();
         float validGridSize = Mathf.Max(gridSize, MinimumGridSize);
+        float snappedX = Mathf.Round(worldPos.x / validGridSize);
+        if (currentPrefabID == FourCellSlopeId)
+            snappedX = Mathf.Round(worldPos.x / validGridSize - 0.5f) + 0.5f;
         return new Vector3(
-            Mathf.Round(worldPos.x / validGridSize) * validGridSize,
+            snappedX * validGridSize,
             Mathf.Round(worldPos.y / validGridSize) * validGridSize,
             0f
         );
@@ -229,7 +247,7 @@ public class ObjectPlacer : MonoBehaviour
             return;
         }
 
-        GameObject obj = CreateSpriteObject(thumbnail, data);
+        GameObject obj = CreateSpriteObject(entry, thumbnail, data.position?.ToVector3() ?? Vector3.zero, data.rotation, data.scale?.ToVector3() ?? Vector3.one);
         PlacedObjectView view = obj.AddComponent<PlacedObjectView>();
         view.Initialize(data);
         placedObjects.Add(view);
@@ -262,6 +280,7 @@ public class ObjectPlacer : MonoBehaviour
         if (thumbnail == null) return;
 
         ghost = CreateSpriteObject(
+            entry,
             thumbnail,
             GetSnappedWorldPosition(),
             previewRotation,
@@ -273,16 +292,17 @@ public class ObjectPlacer : MonoBehaviour
         c.a = 0.5f;
         sr.color = c;
         sr.sortingOrder = 10;
-    }
-
-    private GameObject CreateSpriteObject(Sprite sprite, PlacedObjectData data)
-    {
-        Vector3 position = data.position?.ToVector3() ?? Vector3.zero;
-        Vector3 scale = data.scale?.ToVector3() ?? Vector3.one;
-        return CreateSpriteObject(sprite, position, data.rotation, scale);
+        foreach (var partRenderer in ghost.GetComponentsInChildren<SpriteRenderer>())
+        {
+            var partColor = partRenderer.color;
+            partColor.a = 0.5f;
+            partRenderer.color = partColor;
+            partRenderer.sortingOrder = 10;
+        }
     }
 
     private GameObject CreateSpriteObject(
+        PaletteEntry entry,
         Sprite sprite,
         Vector3 position,
         float rotation,
@@ -295,7 +315,43 @@ public class ObjectPlacer : MonoBehaviour
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
 
+        Sprite[] composite = entry?.CompositeDisplaySprites;
+        Vector2[] offsets = entry?.CompositeDisplayOffsets;
+        if (composite != null && composite.Length > 0)
+        {
+            sr.enabled = false;
+            for (int index = 0; index < composite.Length; index++)
+            {
+                if (composite[index] == null) continue;
+                var part = new GameObject($"Display Part {index + 1}");
+                part.transform.SetParent(obj.transform, false);
+                if (offsets != null && index < offsets.Length)
+                    part.transform.localPosition = offsets[index];
+                Sprite partSprite = composite[index];
+                if (partSprite.name == "gemini_gentle_slope_upper")
+                    partSprite = GetSlopeUpperSpriteWithoutFootEdge(partSprite);
+                part.AddComponent<SpriteRenderer>().sprite = partSprite;
+            }
+        }
+
         return obj;
+    }
+
+    private Sprite GetSlopeUpperSpriteWithoutFootEdge(Sprite source)
+    {
+        if (clippedSlopeUpperSprite != null) return clippedSlopeUpperSprite;
+        Rect rect = source.rect;
+        if (rect.width <= 1f) return source;
+        Vector2 pivot = new(
+            (source.pivot.x - 1f) / (rect.width - 1f),
+            source.pivot.y / rect.height);
+        clippedSlopeUpperSprite = Sprite.Create(
+            source.texture,
+            new Rect(rect.x + 1f, rect.y, rect.width - 1f, rect.height),
+            pivot,
+            source.pixelsPerUnit);
+        clippedSlopeUpperSprite.name = source.name + "_발치선제거";
+        return clippedSlopeUpperSprite;
     }
 
     private void UpdateGhostPosition()
@@ -322,6 +378,12 @@ public class ObjectPlacer : MonoBehaviour
     {
         previewRotation = 0f;
         previewScale = Vector3.one;
+        MapEditorPalette palette = MapEditorManager.instance?.palette;
+        // 선택 해제 상태에서 빈 ID로 조회하면 팔레트가 오류를 남기므로 선택이 있을 때만 기본 배율을 읽는다.
+        if (palette != null && !string.IsNullOrEmpty(currentPrefabID) &&
+            palette.TryGetEntry(currentPrefabID, out PaletteEntry entry) &&
+            entry.DefaultScale.sqrMagnitude > 0.0001f)
+            previewScale = entry.DefaultScale;
     }
 
     private void OnValidate()

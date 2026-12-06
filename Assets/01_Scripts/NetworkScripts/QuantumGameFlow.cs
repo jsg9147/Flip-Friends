@@ -85,6 +85,8 @@ namespace FlipFriends.Network
         internal string SelectedMapPreview => selectedMapPreview ??= ComputeSelectedMapPreview();
         public QuantumGameSession Session { get; private set; }
         public QuantumMapConversion Content { get; private set; }
+        // 메뉴 선택(SelectedContent)은 테스트 플레이·저장 맵·로비 맵 중에도 남아 있으므로, 표시용 원본 타일맵은 실제로 시작한 공식 맵만 따른다.
+        public QuantumOfficialStageAsset RunningOfficialStage { get; private set; }
         public event Action Changed;
         private bool isDestroyed;
         private bool isSceneTransition;
@@ -897,6 +899,7 @@ namespace FlipFriends.Network
                 bool isSavedMap = lobbyStart != null ? lobbyStart.Map.StartsWith("saved:", StringComparison.Ordinal)
                     : !isEditorTest && (savedFileName != null || joinRoom != null);
                 MapSessionSnapshot snapshot = null;
+                RunningOfficialStage = null;
                 if (isSavedMap)
                 {
                     if (palette == null) throw new InvalidOperationException("맵 에디터 팔레트가 연결되지 않았습니다.");
@@ -921,6 +924,7 @@ namespace FlipFriends.Network
                     IQuantumMapContent map = lobbyStart == null ? SelectedContent : FindLobbyStage(lobbyStart.Map);
                     if (!isEditorTest && map == null) throw new InvalidOperationException("확정된 공식 맵을 찾을 수 없습니다.");
                     Content = editorContent ?? QuantumGameContent.Prepare(map, config);
+                    if (editorContent == null) RunningOfficialStage = map as QuantumOfficialStageAsset;
                 }
                 int keyboards = isEditorTest || lobbyStart != null ? (Keyboard.current != null ? 1 : 0) : KeyboardSlots;
                 bool hasDevices = isEditorTest ? keyboards == 1 || Gamepad.all.Count > 0 : HasLocalDevices;
@@ -990,6 +994,7 @@ namespace FlipFriends.Network
                 if (Session != null) await Session.StopAsync();
                 Session = null;
                 Content = null;
+                RunningOfficialStage = null;
                 if (State != QuantumGameState.Stopping && !isDestroyed)
                 {
                     if (editorReturnScene != null)
@@ -1050,6 +1055,7 @@ namespace FlipFriends.Network
             if (previous != null) await previous;
             Session = null;
             Content = null;
+            RunningOfficialStage = null;
             if (isDestroyed) return;
             if (editorReturnScene != null)
             {

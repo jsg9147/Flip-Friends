@@ -21,6 +21,8 @@ public class PlacedObjectView : MonoBehaviour
         data = placedObjectData;
         spriteRenderer = GetComponent<SpriteRenderer>();
         originalColor = spriteRenderer.color;
+        if (spriteRenderer != null && GetComponentsInChildren<SpriteRenderer>(true).Length > 1)
+            spriteRenderer.enabled = false;
         ApplyDataToTransform();
     }
 
@@ -33,6 +35,9 @@ public class PlacedObjectView : MonoBehaviour
         }
 
         spriteRenderer.color = isSelected ? selectionColor : originalColor;
+        foreach (var renderer in GetComponentsInChildren<SpriteRenderer>(true))
+            if (renderer != spriteRenderer)
+                renderer.color = isSelected ? selectionColor : originalColor;
     }
 
     public void SetPosition(Vector3 position)

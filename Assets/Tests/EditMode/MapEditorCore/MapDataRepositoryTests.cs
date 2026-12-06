@@ -376,6 +376,25 @@ public sealed class MapDataRepositoryTests
         Assert.That(File.Exists(MapPath(source.mapName)), Is.False);
     }
 
+    [Test]
+    public void TryCreate_GentleSlopeDirectionsRoundTripWithScaleAndRotation()
+    {
+        MapData source = CreateMap("slope-round-trip");
+        source.objects.Add(new PlacedObjectData("terrain.slope.gentle", new Vector3(5.5f, 3f, 0f), 0f, Vector3.one));
+        source.objects.Add(new PlacedObjectData("terrain.slope.gentle", new Vector3(8.5f, 3f, 0f), 0f, new Vector3(-1f, 1f, 1f)));
+
+        Assert.That(MapDataRepository.TryCreate(source, false, out MapSaveResult result), Is.True, result.Message);
+        MapData loaded = MapDataRepository.Load(source.mapName);
+
+        Assert.That(loaded.objects.Count, Is.EqualTo(2));
+        Assert.That(loaded.objects[0].prefabID, Is.EqualTo("terrain.slope.gentle"));
+        Assert.That(loaded.objects[0].rotation, Is.EqualTo(0f));
+        Assert.That(loaded.objects[0].position.ToVector3(), Is.EqualTo(new Vector3(5.5f, 3f, 0f)));
+        Assert.That(loaded.objects[0].scale.ToVector3(), Is.EqualTo(Vector3.one));
+        Assert.That(loaded.objects[1].position.ToVector3(), Is.EqualTo(new Vector3(8.5f, 3f, 0f)));
+        Assert.That(loaded.objects[1].scale.ToVector3(), Is.EqualTo(new Vector3(-1f, 1f, 1f)));
+    }
+
     private string MapPath(string mapName) => Path.Combine(saveDirectory, $"{mapName}.json");
 
     private void WriteRawMap(string mapName, string json)

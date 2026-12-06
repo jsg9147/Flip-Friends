@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Photon.Deterministic;
 using Quantum;
 using UnityEngine;
@@ -81,9 +82,14 @@ namespace FlipFriends.Maps
             conversion.MaxX = FPMath.Max(conversion.MaxX, rc.X + rs.X / 2 + 10);
             conversion.MinY = FPMath.Min(conversion.MinY, rc.Y - rs.Y / 2 - 10);
             conversion.TerrainContours = value; conversion.HasTerrain = true;
-            conversion.CanonicalContent = conversion.CanonicalContent.Replace("변환=5;팔레트=5;", "변환=6;팔레트=6;") + "\n정적윤곽=" + authoringSignature + "\n" + string.Join("\n", lines) +
+            // 공식 스테이지 헤더("공식=...")와 경사 없는 기존 맵의 해시가 바뀌지 않도록 예전 치환 규칙을 그대로 두고,
+            // 경사가 들어간 사용자 맵 헤더만 7로 올린다.
+            string canonical = conversion.CanonicalContent.Replace("변환=5;팔레트=5;", "변환=6;팔레트=6;");
+            if (conversion.HasSlopes) canonical = CustomVersionHeader.Replace(canonical, "변환=7;팔레트=7;", 1);
+            conversion.CanonicalContent = canonical + "\n정적윤곽=" + authoringSignature + "\n" + string.Join("\n", lines) +
                 FormattableString.Invariant($"\n지형표시={Key(rc)}/{Key(rs)};경계={conversion.MinX.RawValue},{conversion.MaxX.RawValue},{conversion.MinY.RawValue}");
         }
+        private static readonly Regex CustomVersionHeader = new("^변환=\\d+;팔레트=\\d+;", RegexOptions.CultureInvariant);
         private static FPVector2 Q(Vector2 v) => new(QuantumMapConverter.Q(v.x), QuantumMapConverter.Q(v.y));
         private static FP Cross(FPVector2 a, FPVector2 b) => a.X * b.Y - a.Y * b.X;
         private static bool Intersects(FPVector2 a, FPVector2 b, FPVector2 c, FPVector2 d)

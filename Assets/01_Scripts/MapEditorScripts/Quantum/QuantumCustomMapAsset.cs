@@ -38,8 +38,10 @@ namespace FlipFriends.Maps
 
         public QuantumMapConversion ValidateAndApply(RuntimeConfig config)
         {
-            if (source == null || bakedMap == null || conversionVersion < 2 || conversionVersion > 6 || paletteVersion != conversionVersion ||
-                (conversionVersion >= 5) != (devices != null) || (conversionVersion == 6) != (terrain != null))
+            if (source == null || bakedMap == null || conversionVersion < 2 || conversionVersion > 7 || paletteVersion != conversionVersion ||
+                (conversionVersion < 5 && devices != null) || (conversionVersion == 5 && devices == null) ||
+                (conversionVersion == 6 && (devices == null || terrain == null)) ||
+                (conversionVersion != 6 && terrain != null))
                 throw new InvalidOperationException("Quantum 맵 연결 또는 변환/팔레트 버전이 일치하지 않습니다.");
             var conversion = QuantumMapConverter.Convert(JsonUtility.FromJson<MapData>(source.text), palette, conversionVersion >= 4);
             if (devices != null) devices.Apply(conversion);

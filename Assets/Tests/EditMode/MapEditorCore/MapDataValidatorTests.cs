@@ -8,6 +8,58 @@ public sealed class MapDataValidatorTests
     private const string SpawnId = "essential.player_spawn";
     private const string FinishId = "essential.finish";
     private const string BlockId = "terrain.block";
+    private const string SlopeWideId = "terrain.slope.gentle";
+
+    [TestCase(SlopeWideId, 1.0f, 0.5f)]
+    public void Validate_SlopeWithGridPositionAndAllowedWidthPasses(string id, float width, float x)
+    {
+        MapData map = CreateMinimalMap();
+        map.objects.Add(new PlacedObjectData(id, new Vector3(x, 3f, 0f), 0f, new Vector3(-width, 1f, 1f)));
+
+        Assert.That(CreateValidator().Validate(map).Issues, Is.Empty);
+    }
+
+    [TestCase(SlopeWideId, 2.0f, 0.0f)]
+    public void Validate_SlopeWithUnsupportedTransformIsRejected(string id, float width, float rotation)
+    {
+        MapData map = CreateMinimalMap();
+        map.objects.Add(new PlacedObjectData(id, new Vector3(3.25f, 3f, 0f), rotation, new Vector3(width, 1f, 1f)));
+
+        Assert.That(CreateValidator().Validate(map).Issues.Any(issue => issue.PrefabID == id && issue.Severity == MapValidationSeverity.Error), Is.True);
+    }
+
+    [Test]
+    public void Validate_RemovedFortyFiveDegreeSlopeIsRejectedAsUnsupportedPalette()
+    {
+        MapData map = CreateMinimalMap();
+        map.objects.Add(new PlacedObjectData("terrain.slope.45", new Vector3(2f, 3f, 0f), 0f, Vector3.one));
+
+        Assert.That(CreateValidator().Validate(map).Issues.Any(issue =>
+            issue.PrefabID == "terrain.slope.45" && issue.Message.Contains("등록되지 않았습니다")), Is.True);
+    }
+
+    [Test]
+    public void SlopeTerrainUnion_AdjacentGroundAndSlopeProduceOneContour()
+    {
+        Vector2[] ground = { new(0f, -1f), new(2f, -1f), new(2f, 0f), new(0f, 0f) };
+        Vector2[] slope = { new(1f, -0.5f), new(2f, -0.5f), new(2f, 0.5f) };
+
+        Vector2[][] contours = FlipFriends.Maps.QuantumSlopeTerrainUnion.Build(new[] { ground, slope });
+
+        Assert.That(contours.Length, Is.EqualTo(1));
+        Assert.That(contours[0].Length, Is.EqualTo(5));
+    }
+
+    [Test]
+    public void SlopeTerrainUnion_RejectsContourLimitOverflow()
+    {
+        var contours = Enumerable.Range(0, 65)
+            .Select(index => new[] { Vector2.zero, Vector2.right, Vector2.one })
+            .ToArray();
+
+        Assert.Throws<System.InvalidOperationException>(() =>
+            FlipFriends.Maps.QuantumSlopeTerrainUnion.ValidateLimits(contours, 64, 512));
+    }
 
     [Test]
     public void Validate_시작점과도착점이있으면오류가없다()
@@ -235,7 +287,8 @@ public sealed class MapDataValidatorTests
         {
             [SpawnId] = CreateEntry(SpawnId, MapObjectCategory.Essential),
             [FinishId] = CreateEntry(FinishId, MapObjectCategory.Essential),
-            [BlockId] = CreateEntry(BlockId, MapObjectCategory.Terrain)
+            [BlockId] = CreateEntry(BlockId, MapObjectCategory.Terrain),
+            [SlopeWideId] = CreateEntry(SlopeWideId, MapObjectCategory.Terrain)
         };
 
         public MapValidationSettings Settings { get; } = new();

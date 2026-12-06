@@ -5,6 +5,7 @@ public sealed class MapDataValidator
 {
     private const string PlayerSpawnID = "essential.player_spawn";
     private const string FinishID = "essential.finish";
+    private const string SlopeWideID = "terrain.slope.gentle";
 
     private readonly IMapPaletteLookup palette;
     private readonly MapValidationSettings settings;
@@ -141,8 +142,30 @@ public sealed class MapDataValidator
             counts.TryGetValue(data.prefabID, out int currentCount);
             counts[data.prefabID] = currentCount + 1;
             ValidatePosition(data, index, issues);
+            ValidateSlopeTransform(data, index, issues);
             ValidateMaximumCount(entry, counts[data.prefabID], issues);
         }
+    }
+
+    private static void ValidateSlopeTransform(
+        PlacedObjectData data,
+        int index,
+        List<MapValidationIssue> issues)
+    {
+        if (data == null || data.prefabID != SlopeWideID) return;
+        Vector3 position = data.position?.ToVector3() ?? Vector3.positiveInfinity;
+        Vector3 scale = data.scale?.ToVector3() ?? Vector3.zero;
+        float expectedScaleX = 1f;
+        float expectedX = Mathf.Round(position.x - 0.5f) + 0.5f;
+        bool valid = Mathf.Abs(data.rotation) < 0.001f &&
+                     Mathf.Abs(position.x - expectedX) < 0.001f &&
+                     Mathf.Abs(position.y - Mathf.Round(position.y)) < 0.001f &&
+                     Mathf.Abs(Mathf.Abs(scale.x) - expectedScaleX) < 0.001f &&
+                     Mathf.Abs(scale.y - 1f) < 0.001f &&
+                     Mathf.Abs(scale.z - 1f) < 0.001f;
+        if (valid) return;
+        const string detail = "완만한 경사는 중심 x=n+0.5, y=n, 회전 0, 크기 1×1만 지원합니다. 방향은 좌우 반전으로 바꾸세요.";
+        issues.Add(new MapValidationIssue(MapValidationSeverity.Error, $"오브젝트 #{index + 1}: {detail}", data.prefabID, index));
     }
 
     private bool TryGetEntry(

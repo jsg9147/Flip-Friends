@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using FlipFriends.Maps;
 using FlipFriends.Network;
@@ -129,6 +130,19 @@ public class MapEditorManager : MonoBehaviour
                 MapSaveFailureKind.MissingData,
                 "저장할 현재 맵 데이터가 없습니다.");
             return false;
+        }
+
+        if (CurrentMapData.objects.Any(item => item?.prefabID == QuantumMapConverter.SlopeWide))
+        {
+            try
+            {
+                QuantumMapConverter.Convert(CurrentMapData, palette);
+            }
+            catch (InvalidOperationException error)
+            {
+                result = MapSaveResult.Failure(MapSaveFailureKind.InvalidGeometry, error.Message);
+                return false;
+            }
         }
 
         bool saved = currentFileName == null

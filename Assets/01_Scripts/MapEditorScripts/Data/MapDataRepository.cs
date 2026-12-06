@@ -813,7 +813,8 @@ public enum MapSaveFailureKind
     MissingTarget,
     InvalidTarget,
     TargetMismatch,
-    FileSystem
+    FileSystem,
+    InvalidGeometry
 }
 
 public readonly struct MapSaveResult

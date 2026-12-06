@@ -1,27 +1,20 @@
-# 맵 에디터 현재 상태
-
+﻿# 맵 에디터 현재 상태
 - 상태: Active
 - 문서 정리: 2026-11-08 (실행 검증 날짜는 검증 절 참조)
 - 범위: 맵 데이터, 편집, 저장소, 팔레트, 플레이 가능성 검증
 
 ## 현재 상태
-
+- 2026-12-06 사용자 경사: `terrain.slope.gentle` 폭4·높이1·약14도만 Terrain 팔레트에서 배치할 수 있다. 중심 x=n+0.5/y=n, scale.x=±1, 회전0만 지원하며 배치 미리보기와 배치물은 TilemapSprite_7/8 및 Gemini 상부 스프라이트를 합성한다. 45도 조각은 플레이어 경사 한계(30도)보다 가팔라 팔레트·변환기에서 제거했고, 저장 데이터의 해당 ID는 미지원 팔레트로 거부한다.
+- 검증(2026-12-06): 4칸 경사 상부는 Center 피벗 기준 오른쪽 2칸(내리막은 왼쪽 2칸)에 합성한다. 상부 PNG 왼쪽의 원래 테두리 1픽셀은 source texture를 바꾸지 않고 에디터·인게임 표시 사본에서 잘라낸다. 45도 사용자 조각 제거 및 캡처 재검증 상태는 `Docs/QUANTUM_MIGRATION.md`를 따른다.
 - MapData 2.2는 최소 인원 1~4명을 보관한다. 로컬 2.0·2.1 맵은 최소 1명으로 변환하며 2.1의 MapId와 읽기 전용 파일을 보존한다. 기존 2.1 Quantum 사용례의 베이크 해시는 유지한다. [최소 인원·완료 기록](MAP_SELECTION_SYSTEM.md).
-
 - 제품15의 Quantum 변환기는 공식 스테이지와 MapData 맵에서 시작점 1~4개를 받는다. 최소 인원은 Quantum 맵 에셋에서 설정하며, 부족한 시작점은 실행 중 기존 시작점 옆에서 해결한다. 공식 시험 맵 8종과 기존 MapData 2.1 데이터는 보존했다. [규칙·검증](Notes/2026-11-09-quantum-multiplayer.md).
-
 - Quantum 공식2 작성은 `QuantumStageSwitch`에 같은 프리팹의 `QuantumStageTerrainToggle` 참조를 연결한다. OnOff는 고체 Box, 문 스위치는 감지용 Box 트리거를 쓴다. 전환 간격0은 수동 전용이며 양수는 자동 위상에 수동 반전을 합산한다. 문 그룹은 처음 활성인 Box 하나와 전용 스위치 하나를 요구한다. 중복 ID·참조 누락·지원하지 않는 조합은 변환을 거부한다. [최신 범위·검증](QUANTUM_MIGRATION.md).
 - Quantum 제품11 공식 프리팹은 `QuantumStageMotion`(Box 발판 또는 `QuantumStageTrap`과 함께 이동/회전 트랩), `QuantumStageMotionReset`(감지 발판 연결), `QuantumStageTerrainToggle`(자동 전환 그룹)을 쓴다. 변환기는 지원하지 않는 형상·회전/배율·잘못된 참조·초기 겹침을 거부한다. 경유점과 이동/회전 표시 범위는 추락 경계에 포함한다. 기존 MapData2.1·팔레트·친구 맵 전송은 그대로다. [작성 예](Notes/2026-11-09-quantum-motion.md).
 - Quantum 제품10 공식 작성기는 `QuantumStageLauncher`의 스프링/바운스 종류·정적 원/Box/볼록 Polygon 트리거를 변환한다. 공식 `official-launcher-test`를 등록했다. [작성·검증](Notes/2026-11-09-quantum-launchers.md).
-
-- Quantum 제품8의 지형 작성기는45도 이하 경사를 허용한다(플레이어 등반30도·상자45도). 초과 변은 윤곽ID·변번호·양 끝 위치·원인을 명시해 거부한다. 별도 공식 `official-slope-test`를 등록했으며 기존 MapData2.1 배치 범위/팔레트/전송 규칙은 바꾸지 않았다. [경사 검증](Notes/2026-11-08-quantum-slopes.md).
-
+- Quantum 공식 스테이지 작성기는 45도 이하 경사를 허용한다(플레이어 등반30도·상자45도). 사용자 맵 에디터 팔레트는 플레이어가 걸어 오를 수 있는 4칸 폭·1칸 상승 완만한 경사만 지원하며 `terrain.slope.45`는 미지원 ID로 거부한다. 공식 `official-slope-test`의 원본 Tilemap 표시는 유지한다. [경사 검증](Notes/2026-11-08-quantum-slopes.md).
 - 새 Tilemap 사용례는 MapData2.1+별도 윤곽/장치 콘텐츠6:6·제품6이다. 실제 생성 형상을 FP로 변환하고 안정 조각 ID·작성 Transform/마스크/목적지 참조·추락 경계를 해시로 검증한다. 기존2:2~5:5를 보존하며 일반 MapEditor의 Tilemap 작성/테스트/전송은 미연결이다. [지원·거부 범위](Notes/2026-11-08-quantum-tilemap.md).
-
 - 새 장치 맵은 MapData2.1+별도 QuantumMapDevices 콘텐츠·변환/팔레트5:5다. 안정 장치ID/상자 초기좌표 참조·판정·목적지·쿨다운·장치 Sprite를 합친 경계를 해시에 넣는다. 누락/중복/잘못된 참조·미지원 판정은 전체 거부한다. 기존2:2/3:3/4:4와 기존 편집/팔레트/전송은 보존했다. 일반 MapEditor 장치 작성은 아직 미연결이다. [장치 구현·검증](Notes/2026-11-08-quantum-devices.md)을 따른다.
-
 - 경계는 MapRenderBounds+여백10을 FP로 변환하며 제품 시작 때 초기 위치/경계를 재검증한다. 기존2:2 정적/로프·3:3 상호작용·4:4 복귀와 새5:5 장치의 원본/베이크/해시를 보존한다.
-
 - 팔레트는 `QuantumMapEditorPalette.asset` 하나다(`Assets/03_Prefabs/MapEditor/Quantum/Quantum*.prefab`, Transform·SpriteRenderer·BoxCollider2D만). MapEditor 씬·Quantum 매니페스트6종·저장 맵 검증·Quantum 검사가 모두 쓰며 경로는 `QuantumMapConverter.PaletteAssetPath`다. 기존 Mirror 팔레트(`MapEditorPalette.asset`과 원본 팔레트 프리팹)는 2026-11-15 Mirror와 함께 지웠다. Quantum 콘텐츠 해시는 콜라이더만 쓴다.
 - 맵 에디터 UI용 도트 이미지 9종을 `Assets/02_Sprites/Generated/Codex/`에 추가했다. 타이틀 화면의 청록·연두·종이색 팔레트와 4px 픽셀 그리드를 따르며, 패널·도구·동작·입력 프레임은 가장자리 중앙을 단순하게 유지한다. MapEditor 씬의 HUD·팔레트·불러오기 패널과 입력란·버튼, 팔레트 버튼 프리팹에 연결했다. 패널의 Sprite Border는 48px, 나머지 프레임은 16px이며 UI Image는 Sliced를 사용한다.
 - 초안 복원 대상이 없을 때만 새 맵에 기본 발판·시작점·도착점·로프·상자 예시를 미저장 상태로 채운다. `새 맵`은 빈 맵을 만들며, 저장된 맵과 복원 초안은 바꾸지 않는다.
@@ -30,8 +23,6 @@
 - Quantum 변환기는 Transform·SpriteRenderer·BoxCollider2D 외 컴포넌트를 거부한다. 상자는 Pickable 루트 0.9·배율 1/회전 0만 지원하며 중력 9.8은 Quantum 규칙에 고정한다.
 - 로프는 수직 루트 박스 트리거이며 오프셋/스케일/180도 회전을 FP로 변환한다. 가로/경사/다중/합성/동적 판정 등 미지원 구성은 위치·원인과 함께 전체 거부한다. [로프 변환 근거](Notes/2026-11-06-quantum-wall-rope.md).
 - 공용 Cannon/MapEditorCannon은 서버에서 탄환을 초기화한 뒤 Spawn하고, CannonProjectile이 거리별 수명을 관리한다. 원격 탄환은 서버 위치만 따르며 팔레트 저장 스키마와 발사 설정은 유지했다.
-
-
 - `MapData` 스키마는 2.1이며 정규 GUID `N` 형식의 `mapId`를 사용한다.
 - 2.0 로컬 데이터는 최초 로드 시 2.1로 안전하게 마이그레이션한다. 잘못된 2.1 ID는 자동 교체하지 않고 거부한다.
 - 저장 API는 생성, 수정, 가져오기를 구분하며 같은 MapId나 파일명의 무단 덮어쓰기를 차단한다.
@@ -46,11 +37,9 @@
 - `MapBoundsPreview`(MapEditor 씬)가 배치 가능 범위를 흰 사각형으로, 추락 경계를 위가 열린 빨간 ㄷ자로 그린다. 추락 경계는 런타임과 같은 `MapRenderBounds` 계산이며, 이동·회전·크기 변경도 데이터 서명 비교로 바로 반영한다. 에디터 화면은 썸네일을 그리므로 선이 썸네일 크기와 어긋나 보일 수 있다.
 - Main의 Quantum 준비 화면에서 저장한 맵을 선택할 수 있다. HUD 테스트 플레이에서 사용하는 Quantum 팔레트 지원 범위가 적용된다. 수신한 친구 맵은 세션 동안만 유지된다.
 - 로비 선택과 자동 공유는 `Docs/CUSTOM_MAP_NETWORK.md`가 담당한다.
-
 - 새 맵 에디터 레이아웃에 사용할 팔레트 썸네일 5종과 회전·반전·테스트 아이콘 3종을 같은 Codex 폴더에 추가했다. 썸네일은 Quantum 팔레트 버튼에 연결하고 맵 캔버스의 배치·미리보기에는 기존 스프라이트를 사용한다. 회전·반전·테스트 아이콘은 기존 HUD 버튼에 연결했다.
 
 ## 핵심 흐름
-
 ```text
 MapEditorManager
   → MapData / PlacedObjectData
@@ -58,29 +47,22 @@ MapEditorManager
   → MapDataRepository
   → Application.persistentDataPath/Maps
 ```
-
 주요 위치:
-
 - `Assets/01_Scripts/MapEditorScripts/Data`
 - `Assets/01_Scripts/MapEditorScripts/Validation`
 - `Assets/01_Scripts/MapEditorScripts/UI`
 - `Assets/07_ScriptableObject/QuantumMapEditorPalette.asset`
 
 ## 검증
-
 - 2026-11-28 HUD·불러오기 배치를 1600×900 포인터·가상 패드로 확인했다. HUD 탐색 요소 16개와 저장 맵 8개의 불러오기·삭제 버튼 16개에 방향 탐색으로 닿았다. 불러오기 목록은 맵이 하나일 때도 맨 위에 붙고, 맵 8개에서 가상 패드로 마지막 행까지 스크롤한 뒤 팝업을 다시 열면 맨 위로 돌아온다. uGUI 휠 이벤트도 확인했다. 캡처는 `Temp/UILayoutFinal/`에 뒀다. 실물 패드는 미실행이다.
-
 - 2026-11-24 HUD 슬림화·팝업 통일·프리팹 개명: 지정 SDK 빌드·Unity 재컴파일 오류 0, 새 Main Play `RunOffline` 통과. 5개 해상도(`1280×720`·`1600×900`·`1920×1080`·`1680×1050`·`2560×1080`) MapEditor HUD와 `LoadPopup`(`MapEditorLoadRow` 생성 확인), `TestPlayButton`→`QuantumPlay`(맵 에디터 테스트 HUD)→`Exit Play Button`→`MapEditor`→`ReturnButton` 왕복을 `Temp/UiPolishCaptures/` 캡처와 TMP overflow 0으로 확인했다.
 - 2026-11-15 HUD 씬 이전: 지정 SDK 빌드·Unity 재컴파일 오류 0건, 새 Play 첫 Main `RunOffline` 통과. 실행 중 배치하던 값 그대로 씬에 옮긴 뒤 1920×1080 캡처가 이전과 같고, 1280×720·1680×1050·2560×1080에서 잘림이 없음을 확인했다. `맵 관리`(x 184)·상태 문구(x 470)를 패널 장식에서 띄우고 테스트 안내를 오른쪽 아래 앵커로 바꿨다. 불러오기 팝업·테스트 플레이(QuantumPlay) 진입도 캡처로 확인했다.
 - 2026-11-15 HUD 키보드 탐색: 지정 SDK 빌드·Unity 재컴파일·Console 오류 0건, 새 Play 첫 Main `RunOffline` 통과. Main `맵 에디터` 진입 후 Input System 키 이벤트만으로 ↓(배치→지우개)·←(팔레트)·↓·Enter(도착 지점 선택)·↑↑(입력란, 편집 꺼짐)·→→(불러오기)·Enter(목록 첫 항목)·→(삭제)·Enter(확인 팝업, 취소 선택)·Esc(삭제 버튼 복귀)·Esc(팝업 닫힘, 불러오기 복귀)·입력란 Enter(편집 시작)를 확인하고 `Temp/FocusCaptures/M*.png`로 캡처했다. 실제 패드는 미실행이다.
 - 2026-11-15 HUD 공통 프리팹: 지정 SDK 빌드·Unity 재컴파일·Console 오류 0건. 새 Play 첫 Main `RunOffline` 통과 뒤 Main `맵 에디터` 버튼 → HUD `테스트 플레이`(QuantumPlay) → `메뉴로 종료` → MapEditor(러너 0) → `나가기` → Main을 버튼 콜백으로 확인했다. HUD·불러오기·삭제 확인 팝업을 1600×900으로 캡처했고 지우개/배치 선택 프레임 전환과 확인 팝업 취소를 확인했다. 직접 마우스 배치·실제 삭제·다른 해상도는 실행하지 않았다.
-
 - MapEditor HUD·PaletteUI·기본 예시 맵 변경을 포함해 `Assembly-CSharp.csproj` 빌드 오류 0건을 확인했다. 경고는 기존 프로젝트 경고 154건이다. 변경된 실행 중 UI의 Game View 캡처와 직접 조작은 아직 확인하지 않았다.
-
 - 2026-11-15 Mirror 제거 후 Main→MapEditor 진입, 7개 오브젝트 편집본의 HUD 테스트 플레이(QuantumPlay 러너1)→메뉴 종료→MapEditor 복귀(러너0·편집본 7개 복원)→Main 복귀를 Play 모드 API로 확인했다. 수동 조작은 미실행이다. Codex 커밋 `4355286`이 추가한 HUD의 `rotate_icon`·`flip_icon`·`test_icon`에 없는 스크립트 GUID 참조(Missing Script 3개)가 있다.
 - 2026-11-14 팔레트 분리: Unity 재컴파일 오류0. Quantum 매니페스트6종이 새 팔레트로 변환·`ValidateAndApply`를 통과하고 저장 해시와 일치했다. 기존 Mirror 팔레트는 변환기가 `NetworkIdentity`로 거부한다. 준비 화면 전환 중 클릭이 버려지므로 `QuantumProductChecks.Click`은 버튼이 실제로 누를 수 있을 때까지 기다린다. 이 수정 뒤 새 Play 첫 Main 검사 `RunOffline`이 전체 통과했다(장치·복귀·상호작용·이동·정적/로프 재생, Main 왕복, 잔존·Unity 오류0). MapEditor HUD 테스트 플레이 수동 확인은 미실행이다.
 - Quantum 준비 화면의 저장 맵 선택과 오프라인 시작, 미지원 및 잘못된 버전 거부, 준비 화면에서 2.0 파일 내용 보존, 수신 후 Maps에 파일을 쓰지 않는 동작을 확인했다. [개발 Photon과 미실행 조건](CUSTOM_MAP_NETWORK.md#검증).
-
 - 2026-11-10 Unity 6000.6.8f1 재컴파일 오류 0건. 새 Play 세션의 첫 Main 검사로 `QuantumProductChecks.RunOffline`을 실행해 통과했다.
 - 같은 Play 세션에서 Main 버튼과 MapEditor HUD 버튼 이벤트로 진입했다. 격리한 파일을 기준으로 미저장 배치·삭제·회전·이름 변경을 만든 뒤 지형 SpriteRenderer와 Quantum 확정 프레임의 착지를 각각 확인했다. 1인 도착 입력과 플레이 종료 버튼으로 복귀했을 때 편집 JSON과 현재 파일명이 일치했고 저장 파일 바이트가 유지됐다.
 - 미지원 대포의 위치·사유 표시, 입력 장치가 없는 시작 실패와 편집본 보존, 장치 복구 후 중복 클릭과 정상 재시도, 복귀 후 러너·입력 구독·콘텐츠·초안 정리를 확인했다. 맵 배치와 플레이 입력은 자동화했다. 수동 조작, 별도 빌드, 친구 맵 전송 및 Steam은 이번에 실행하지 않았다.
@@ -92,9 +74,7 @@ MapEditorManager
 - 2026-10-10 EditMode 전체102개 통과 기록이 있으며 MapEditorCore의 저장/마이그레이션·ID·경로·초안 복원·데이터 검증을 포함한다. 세부 테스트별 범위와 과거 UI 실조작/렌더러 경계 결과는 [과거 상세 검증](Notes/2026-11-08-documentation-reference-history.md)에 보존한다.
 
 ## 남은 작업
-
 - Undo/Redo, 복사·붙여넣기, 다중 선택은 후순위
 
 ## 다음 작업
-
 [최신 착수 순서](NEXT_SESSION.md#다음-작업)에 따라 다른 PC의 Steam 실계정에서 저장 맵 선택·친구 전송을 검증한다.

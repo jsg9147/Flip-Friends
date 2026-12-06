@@ -104,7 +104,9 @@ namespace FlipFriends.Network
             });
 
         private static string SavedMapAgreement(QuantumMapConversion conversion, string hash) =>
-            $"saved:1:{MapData.CurrentVersion}:{QuantumMapConverter.ConversionVersion}:{QuantumMapConverter.PaletteVersion}:{hash}:{conversion.ContentHash}";
+            conversion.HasSlopes
+                ? $"saved:1:{MapData.CurrentVersion}:{conversion.Version}:{conversion.Version}:{hash}:{conversion.ContentHash}"
+                : $"saved:1:{MapData.CurrentVersion}:{QuantumMapConverter.ConversionVersion}:{QuantumMapConverter.PaletteVersion}:{hash}:{conversion.ContentHash}";
 
         private async Task StartDynamicAsync(RuntimeConfig config, QuantumMapConversion conversion, string agreement, bool isOnline)
         {

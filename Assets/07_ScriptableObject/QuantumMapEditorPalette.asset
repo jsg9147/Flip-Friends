@@ -19,6 +19,9 @@ MonoBehaviour:
     prefab: {fileID: 1000000000000000002, guid: e0ee8ca611875854ca33afa3d578fd06, type: 3}
     thumbnail: {fileID: 21300000, guid: e8e34133732eb474db79f939cb15f950, type: 3}
     paletteIcon: {fileID: 21300000, guid: 838f087865d007e459c4340f8a500253, type: 3}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
     validationRule:
       minimumCount: 1
       maximumCount: 0
@@ -30,6 +33,9 @@ MonoBehaviour:
     prefab: {fileID: 1000000000000000003, guid: cd07afd8567b1804cbb25525380330cd, type: 3}
     thumbnail: {fileID: 21300000, guid: 40a17abce6d888446bb40f26eedd5d25, type: 3}
     paletteIcon: {fileID: 21300000, guid: 8bec98f29af05784c82131e51755b093, type: 3}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
     validationRule:
       minimumCount: 1
       maximumCount: 0
@@ -39,8 +45,11 @@ MonoBehaviour:
     displayName: "\uAE30\uBCF8 \uBC14\uB2E5"
     category: 1
     prefab: {fileID: 1000000000000000001, guid: feaa87b9d474de441b7d30b98d5b4c1d, type: 3}
-    thumbnail: {fileID: 1931142719, guid: 3e22bb20af2a89846ab4ef32208ace48, type: 3}
+    thumbnail: {fileID: 3644197827239678683, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
     paletteIcon: {fileID: 21300000, guid: 94f79bdf702a7f942ad30277184a191a, type: 3}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
     validationRule:
       minimumCount: 0
       maximumCount: 0
@@ -52,6 +61,9 @@ MonoBehaviour:
     prefab: {fileID: 7947001633615829510, guid: 9eb77da89fcd45e4db6fc1ec25b47974, type: 3}
     thumbnail: {fileID: 321559554, guid: dbda552731c496942b04e67a85b733e2, type: 3}
     paletteIcon: {fileID: 21300000, guid: b2a14516cc9afd8489503db78ab339e7, type: 3}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
     validationRule:
       minimumCount: 0
       maximumCount: 0
@@ -63,6 +75,9 @@ MonoBehaviour:
     prefab: {fileID: 959400136612832559, guid: e8d82d2aef768684e8f089b7f674f0d4, type: 3}
     thumbnail: {fileID: 21300000, guid: 6f420fdc6d6f0144d8a2b46a2fb00a6f, type: 3}
     paletteIcon: {fileID: 21300000, guid: 01bcb44e38877a0498214a7cf9d955e7, type: 3}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
     validationRule:
       minimumCount: 0
       maximumCount: 0
@@ -73,6 +88,30 @@ MonoBehaviour:
     category: 2
     prefab: {fileID: 3362680424088291413, guid: c735c18569ab7d44791f85230340d363, type: 3}
     thumbnail: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 1
+      overlapIsCritical: 0
+  - id: terrain.slope.gentle
+    displayName: "\uC644\uB9CC\uD55C \uACBD\uC0AC"
+    category: 1
+    prefab: {fileID: 3724472563938034678, guid: e6b3b14f1a79a734fb12ed16e456b5cf, type: 3}
+    thumbnail: {fileID: -7984473584617795351, guid: aa3fd50c7ab3159409a0348d909f4011, type: 3}
+    paletteIcon: {fileID: -7984473584617795351, guid: aa3fd50c7ab3159409a0348d909f4011, type: 3}
+    compositeDisplaySprites:
+    - {fileID: 2069430739580044344, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - {fileID: 2652367646726730285, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - {fileID: -7984473584617795351, guid: aa3fd50c7ab3159409a0348d909f4011, type: 3}
+    compositeDisplayOffsets:
+    - {x: -1.5, y: 0}
+    - {x: -0.5, y: 0}
+    - {x: 1, y: 0}
+    defaultScale: {x: 1, y: 1, z: 1}
     validationRule:
       minimumCount: 0
       maximumCount: 0

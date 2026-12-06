@@ -30,6 +30,10 @@ namespace FlipFriends.Network
         {
             new(1f, 0.5f), new(-1f, -0.5f), new(1f, -0.5f)
         };
+        private static readonly Vector2[] FourCellSlopeShape =
+        {
+            new(2f, 0.5f), new(-2f, -0.5f), new(2f, -0.5f)
+        };
 
         private enum Hint { None, Carry, EscapeWaiting, Escape, Goal, Spectate }
 
@@ -58,6 +62,8 @@ namespace FlipFriends.Network
         [SerializeField, Range(0, 22)] private int gentleSlopeSecondTile = 8;
         [SerializeField] private TileBase twoCellSlopeUpTile;
         [SerializeField] private TileBase twoCellSlopeDownTile;
+        [SerializeField] private Sprite fourCellSlopeUpperSprite;
+        private Sprite clippedSlopeUpperSprite;
         [SerializeField] private Sprite ropeSprite;
         [SerializeField] private Sprite goalSprite;
         [SerializeField] private Sprite resetButtonSprite;
@@ -110,7 +116,7 @@ namespace FlipFriends.Network
             motions = new QuantumMotionViews(transform, whiteSprite, flow.Content);
             cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
             cameraRig = new QuantumCameraRig(transform, cameraSettings);
-            bool hasTerrainArt = flow.SelectedContent is QuantumOfficialStageAsset official && TryAddOfficialTerrain(official) ||
+            bool hasTerrainArt = flow.RunningOfficialStage is { } official && TryAddOfficialTerrain(official) ||
                 terrainSprite != null && TryAddTerrainTilemap(flow.Content);
             if (!hasTerrainArt)
                 foreach (var box in flow.Content.Boxes) AddBox(box, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
@@ -126,7 +132,7 @@ namespace FlipFriends.Network
             }
             foreach (var launcher in flow.Content.LauncherVisuals)
                 AddSprite("스프링/바운스 표시 " + launcher.id, launcher.renderCenter, launcher.renderSize, launcher.sprite);
-            bool hasOriginalOneWay = flow.SelectedContent is QuantumOfficialStageAsset officialStage && officialStage.SourceStagePrefab != null;
+            bool hasOriginalOneWay = flow.RunningOfficialStage is { } officialStage && officialStage.SourceStagePrefab != null;
             if (!hasOriginalOneWay)
                 foreach (var platform in flow.Content.OneWayVisuals)
                     AddTiled("일방통행 표시 " + platform.id, platform.renderCenter, platform.renderSize, platform.sprite);
@@ -241,8 +247,8 @@ namespace FlipFriends.Network
                 float maxX = contours.SelectMany(c => c.Vertices).Max(v => v.X.AsFloat);
                 float minY = contours.SelectMany(c => c.Vertices).Min(v => v.Y.AsFloat);
                 float maxY = contours.SelectMany(c => c.Vertices).Max(v => v.Y.AsFloat);
-                for (int x = Mathf.FloorToInt(minX); x < Mathf.CeilToInt(maxX); x++)
-                for (int y = Mathf.FloorToInt(minY); y < Mathf.CeilToInt(maxY); y++)
+                for (int x = Mathf.CeilToInt(minX + 0.5f); x < Mathf.CeilToInt(maxX + 0.5f); x++)
+                for (int y = Mathf.CeilToInt(minY + 0.5f); y < Mathf.CeilToInt(maxY + 0.5f); y++)
                 {
                     var cell = new Vector3Int(x, y, 0);
                     var samples = SampleTerrainCell(contours, cell);
@@ -259,14 +265,14 @@ namespace FlipFriends.Network
                 {
                     var center = ToVector(box.Center);
                     var size = ToVector(box.Size);
-                    int minX = Mathf.FloorToInt(center.x - size.x * 0.5f);
-                    int maxX = Mathf.CeilToInt(center.x + size.x * 0.5f) - 1;
-                    int minY = Mathf.FloorToInt(center.y - size.y * 0.5f);
-                    int maxY = Mathf.CeilToInt(center.y + size.y * 0.5f) - 1;
+                    int minX = Mathf.CeilToInt(center.x - size.x * 0.5f + 0.5f);
+                    int maxX = Mathf.CeilToInt(center.x + size.x * 0.5f + 0.5f) - 1;
+                    int minY = Mathf.CeilToInt(center.y - size.y * 0.5f + 0.5f);
+                    int maxY = Mathf.CeilToInt(center.y + size.y * 0.5f + 0.5f) - 1;
                     for (int x = minX; x <= maxX; x++)
                     for (int y = minY; y <= maxY; y++)
-                        if (Mathf.Abs(x + 0.5f - center.x) < size.x * 0.5f + 0.001f &&
-                            Mathf.Abs(y + 0.5f - center.y) < size.y * 0.5f + 0.001f)
+                        if (Mathf.Abs(x - center.x) < size.x * 0.5f + 0.001f &&
+                            Mathf.Abs(y - center.y) < size.y * 0.5f + 0.001f)
                             occupied.Add(new Vector3Int(x, y, 0));
                 }
             }
@@ -274,6 +280,7 @@ namespace FlipFriends.Network
 
             var gridObject = new GameObject("Static Terrain Grid");
             gridObject.transform.SetParent(transform, false);
+            gridObject.transform.localPosition = new Vector3(-0.5f, -0.5f, 0f);
             var grid = gridObject.AddComponent<Grid>();
             grid.cellSize = Vector3.one;
             var mapObject = new GameObject("Static Terrain Tilemap");
@@ -283,6 +290,38 @@ namespace FlipFriends.Network
             renderer.sortingOrder = 0;
             var tiles = new Dictionary<int, TileBase>();
             var pairedCells = new HashSet<Vector3Int>();
+            if (useContours && fourCellSlopeUpperSprite != null && terrainTileAssets.Length > 8 &&
+                terrainTileAssets[7] != null && terrainTileAssets[8] != null)
+            {
+                foreach (var cell in occupied.OrderBy(c => c.y).ThenBy(c => c.x))
+                {
+                    var fourCells = Enumerable.Range(0, 4).Select(offset => new Vector3Int(cell.x + offset, cell.y, 0)).ToArray();
+                    if (fourCells.Any(pairedCells.Contains) || fourCells.Any(candidate => !cellShapes.ContainsKey(candidate))) continue;
+                    var samples = new bool[TerrainShapeSamples * 4 * TerrainShapeSamples];
+                    for (int x = 0; x < 4; x++)
+                    for (int y = 0; y < TerrainShapeSamples; y++)
+                    for (int column = 0; column < TerrainShapeSamples; column++)
+                        samples[y * TerrainShapeSamples * 4 + x * TerrainShapeSamples + column] =
+                            cellShapes[fourCells[x]][y * TerrainShapeSamples + column];
+                    if (!MatchesFourCellSlope(samples, out bool isDown)) continue;
+
+                    if (isDown)
+                    {
+                        tilemap.SetTile(fourCells[2], terrainTileAssets[8]);
+                        tilemap.SetTile(fourCells[3], terrainTileAssets[7]);
+                        tilemap.SetTransformMatrix(fourCells[2], Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)));
+                        tilemap.SetTransformMatrix(fourCells[3], Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)));
+                        AddFourCellUpperSprite(cell, true);
+                    }
+                    else
+                    {
+                        tilemap.SetTile(fourCells[0], terrainTileAssets[7]);
+                        tilemap.SetTile(fourCells[1], terrainTileAssets[8]);
+                        AddFourCellUpperSprite(cell, false);
+                    }
+                    foreach (var candidate in fourCells) pairedCells.Add(candidate);
+                }
+            }
             if (useContours && twoCellSlopeUpTile != null && twoCellSlopeDownTile != null)
             {
                 foreach (var cell in occupied.OrderBy(c => c.y).ThenBy(c => c.x))
@@ -318,6 +357,36 @@ namespace FlipFriends.Network
                 }
             }
             return true;
+        }
+
+        private void AddFourCellUpperSprite(Vector3Int firstCell, bool flipX)
+        {
+            var part = new GameObject("완만한 경사 상부 타일");
+            part.transform.SetParent(transform, false);
+            // Center 피벗에 맞춰 상부 조각을 경사 방향의 끝 두 칸에 놓는다.
+            part.transform.position = new Vector3(firstCell.x + (flipX ? 0.5f : 2.5f), firstCell.y, 0f);
+            var renderer = part.AddComponent<SpriteRenderer>();
+            renderer.sprite = GetSlopeUpperSpriteWithoutFootEdge();
+            renderer.flipX = flipX;
+            renderer.sortingOrder = 0;
+        }
+
+        private Sprite GetSlopeUpperSpriteWithoutFootEdge()
+        {
+            if (clippedSlopeUpperSprite != null || fourCellSlopeUpperSprite == null)
+                return clippedSlopeUpperSprite != null ? clippedSlopeUpperSprite : fourCellSlopeUpperSprite;
+            Rect rect = fourCellSlopeUpperSprite.rect;
+            if (rect.width <= 1f) return fourCellSlopeUpperSprite;
+            Vector2 pivot = new(
+                (fourCellSlopeUpperSprite.pivot.x - 1f) / (rect.width - 1f),
+                fourCellSlopeUpperSprite.pivot.y / rect.height);
+            clippedSlopeUpperSprite = Sprite.Create(
+                fourCellSlopeUpperSprite.texture,
+                new Rect(rect.x + 1f, rect.y, rect.width - 1f, rect.height),
+                pivot,
+                fourCellSlopeUpperSprite.pixelsPerUnit);
+            clippedSlopeUpperSprite.name = fourCellSlopeUpperSprite.name + "_발치선제거";
+            return clippedSlopeUpperSprite;
         }
 
         private bool TryAddOfficialTerrain(QuantumOfficialStageAsset stage)
@@ -377,7 +446,8 @@ namespace FlipFriends.Network
             for (int y = 0; y < TerrainShapeSamples; y++)
             for (int x = 0; x < TerrainShapeSamples; x++)
                 samples[y * TerrainShapeSamples + x] = Contains(contours,
-                    new Vector2(cell.x + (x + 0.5f) / TerrainShapeSamples, cell.y + (y + 0.5f) / TerrainShapeSamples));
+                    new Vector2(cell.x - 0.5f + (x + 0.5f) / TerrainShapeSamples,
+                        cell.y - 0.5f + (y + 0.5f) / TerrainShapeSamples));
             return samples;
         }
 
@@ -425,6 +495,30 @@ namespace FlipFriends.Network
                     (y + 0.5f) / TerrainShapeSamples - 0.5f);
                 bool direct = ContainsPolygon(TwoCellSlopeShape, point);
                 bool flipped = ContainsPolygon(TwoCellSlopeShape, new Vector2(-point.x, point.y));
+                bool filled = samples[y * width + x];
+                if (direct) directTarget++;
+                if (flipped) flippedTarget++;
+                if (filled) actual++;
+                if (direct && filled) directOverlap++;
+                if (flipped && filled) flippedOverlap++;
+            }
+            float directScore = directOverlap / (float)Mathf.Max(1, directTarget + actual - directOverlap);
+            float flippedScore = flippedOverlap / (float)Mathf.Max(1, flippedTarget + actual - flippedOverlap);
+            isDown = flippedScore > directScore;
+            return Mathf.Max(directScore, flippedScore) >= 0.88f;
+        }
+
+        private static bool MatchesFourCellSlope(bool[] samples, out bool isDown)
+        {
+            int directTarget = 0, flippedTarget = 0, directOverlap = 0, flippedOverlap = 0, actual = 0;
+            const int width = TerrainShapeSamples * 4;
+            for (int y = 0; y < TerrainShapeSamples; y++)
+            for (int x = 0; x < width; x++)
+            {
+                var point = new Vector2((x + 0.5f) / TerrainShapeSamples - 2f,
+                    (y + 0.5f) / TerrainShapeSamples - 0.5f);
+                bool direct = ContainsPolygon(FourCellSlopeShape, point);
+                bool flipped = ContainsPolygon(FourCellSlopeShape, new Vector2(-point.x, point.y));
                 bool filled = samples[y * width + x];
                 if (direct) directTarget++;
                 if (flipped) flippedTarget++;
@@ -675,6 +769,7 @@ namespace FlipFriends.Network
 
         private void OnDestroy()
         {
+            if (clippedSlopeUpperSprite != null) Destroy(clippedSlopeUpperSprite);
             GameLanguage.Changed -= RefreshLanguage;
             if (inputManager != null) inputManager.OnMenuEvent -= ReturnToMenu;
             if (returnButton != null) returnButton.onClick.RemoveListener(ReturnToMenu);
