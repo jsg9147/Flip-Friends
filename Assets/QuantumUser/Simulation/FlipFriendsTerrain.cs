@@ -16,7 +16,8 @@ namespace Quantum
 
         // 수평/수직과 Composite 양자화 오차는 종전 경로에 남긴다. 최대각 45도는 tan 비교로 정확히 포함한다.
         public static bool IsSlope(FPVector2 edge) => FPMath.Min(FPMath.Abs(edge.X), FPMath.Abs(edge.Y)) > MicroStep;
-        public static bool IsWalkable(FPVector2 edge) => edge.X != 0 && FPMath.Abs(edge.Y) <= FPMath.Abs(edge.X);
+        // Composite 모서리가 좌표 양자화로 최대 한 미세 단차만큼 45도를 넘을 수 있다.
+        public static bool IsWalkable(FPVector2 edge) => edge.X != 0 && FPMath.Abs(edge.Y) <= FPMath.Abs(edge.X) + MicroStep;
         public static bool IsPlayerWalkable(FPVector2 edge) => edge.X != 0 && FPMath.Abs(edge.Y / edge.X) <= PlayerSlopeTangent;
 
         public static bool Support(FlipFriendsTerrainContour[] contours, FPVector2 center, FPVector2 half,

@@ -24,11 +24,11 @@ namespace Quantum
             var delta = box.Velocity * frame.DeltaTime;
             var position = transform.Position;
             FlipFriendsMovementSystem.PrepareSlope(frame, ref position, ref delta, default, box.HalfSize, default, entity);
-            var dx = FlipFriendsMovementSystem.LimitHorizontalWithMicroStep(frame, ref position, default, delta.X, box.HalfSize);
+            var dx = FlipFriendsMovementSystem.LimitHorizontalWithMicroStep(frame, ref position, default, delta.X, box.HalfSize, isBox: true);
             dx = FlipFriendsInteractionSystem.LimitBoxes(frame, position, box.HalfSize, dx, true, entity);
             dx = FlipFriendsInteractionSystem.LimitPlayerBodies(frame, default, position, box.HalfSize, dx, true, isBox: true);
             position.X += dx;
-            var dy = FlipFriendsMovementSystem.LimitAxis(frame, position, delta.Y, false, box.HalfSize);
+            var dy = FlipFriendsMovementSystem.LimitAxis(frame, position, delta.Y, false, box.HalfSize, isBox: true);
             dy = FlipFriendsInteractionSystem.LimitBoxes(frame, position, box.HalfSize, dy, false, entity);
             dy = FlipFriendsInteractionSystem.LimitPlayerBodies(frame, default, position, box.HalfSize, dy, false, isBox: true);
             box.IsGrounded = delta.Y < 0 && dy != delta.Y;

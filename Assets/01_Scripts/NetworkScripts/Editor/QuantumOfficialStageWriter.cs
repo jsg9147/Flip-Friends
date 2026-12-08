@@ -5,6 +5,7 @@ using System.Linq;
 using FlipFriends.Maps;
 using Quantum;
 using Quantum.Editor;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -109,7 +110,7 @@ public static class QuantumOfficialStageWriter
         ValidateComponents(root, id);
 
         var colliders = root.GetComponentsInChildren<Collider2D>(true);
-        var grounds = colliders.OfType<TilemapCollider2D>().Where(c => c.CompareTag("Ground")).ToArray();
+        var grounds = colliders.OfType<TilemapCollider2D>().Where(c => c.CompareTag("Ground") && c.GetComponent<QuantumStageTerrainToggle>() == null).ToArray();
         if (grounds.Length != 1) throw new InvalidOperationException($"{id}: Ground 태그 Tilemap 지형이 정확히 하나 있어야 합니다(현재 {grounds.Length}).");
         var ground = grounds[0];
         var resets = Authoring<QuantumStageReset>(root, id);
@@ -117,6 +118,7 @@ public static class QuantumOfficialStageWriter
         {
             bool isGround = collider.transform == ground.transform;
             bool isReset = collider is TilemapCollider2D && collider.GetComponent<QuantumStageReset>() != null;
+            bool isBoxOnly = collider is TilemapCollider2D && collider.CompareTag("OnlyObj");
             bool isTrap = collider.GetComponent<QuantumStageTrap>() != null;
             bool isLauncher = collider.GetComponent<QuantumStageLauncher>() != null;
             bool isMotion = collider.GetComponent<QuantumStageMotion>() != null || collider.GetComponent<QuantumStageTerrainToggle>() != null || collider.GetComponent<QuantumStageConveyor>() != null;
@@ -128,13 +130,16 @@ public static class QuantumOfficialStageWriter
             if (isSwitch && (isGround || isReset || isTrap || isLauncher || isMotion || isMotionReset))
                 throw new InvalidOperationException($"{id}/{PathOf(collider.transform, root)} 위치={collider.transform.position}: 스위치에 다른 판정 역할을 혼합할 수 없습니다.");
             if (isTrap && isLauncher) throw new InvalidOperationException($"{id}/{PathOf(collider.transform, root)}: 트랩과 스프링/바운스는 같은 오브젝트에 둘 수 없습니다.");
-            if (isMotion && (isLauncher || isMotionReset) || isMotionReset && (isTrap || isLauncher)) throw new InvalidOperationException($"{id}/{PathOf(collider.transform, root)} 위치={collider.transform.position}: 이동/리셋/발사 장치를 혼합할 수 없습니다.");
-            if (!isGround && !isReset && !isTrap && !isLauncher && !isMotion && !isMotionReset && !isSwitch && !isOneWay)
+            if (isMotion && isMotionReset || isMotionReset && (isTrap || isLauncher) ||
+                isMotion && isLauncher && collider.GetComponent<QuantumStageMotion>() == null)
+                throw new InvalidOperationException($"{id}/{PathOf(collider.transform, root)} 위치={collider.transform.position}: 지원하지 않는 이동/리셋/발사 장치 조합입니다.");
+            if (!isGround && !isReset && !isTrap && !isLauncher && !isMotion && !isMotionReset && !isSwitch && !isOneWay && !isBoxOnly)
                 throw new InvalidOperationException($"{id}/{PathOf(collider.transform, root)}: 지원하지 않는 판정입니다. Ground/QuantumStageReset Tilemap, QuantumStageTrap의 Box/Polygon, QuantumStageLauncher의 원/Box/Polygon만 Collider를 둡니다.");
         }
         foreach (var body in root.GetComponentsInChildren<Rigidbody2D>(true))
-            if (body.transform != ground.transform && body.GetComponent<QuantumStageReset>() == null)
-                throw new InvalidOperationException($"{id}/{PathOf(body.transform, root)}: Rigidbody2D는 Ground·Reset Tilemap에만 둘 수 있습니다.");
+            if (body.transform != ground.transform && body.GetComponent<QuantumStageReset>() == null &&
+                (body.GetComponent<TilemapCollider2D>() == null || body.GetComponent<QuantumStageTerrainToggle>() == null))
+                throw new InvalidOperationException($"{id}/{PathOf(body.transform, root)}: Rigidbody2D는 Ground·Reset·전환 Tilemap에만 둘 수 있습니다.");
 
         var result = new ReadResult { DisplayName = stage.DisplayName, Devices = Array.Empty<QuantumDeviceSource>() };
         string groundId = id + "/" + PathOf(ground.transform, root);
@@ -151,10 +156,12 @@ public static class QuantumOfficialStageWriter
             boxes = boxes.Select(b => (Vector2)b.transform.position).ToArray(),
             goals = Authoring<QuantumStageGoal>(root, id).Select(g => new QuantumStageArea { center = g.transform.position, size = g.Size }).ToArray(),
             ropes = Authoring<QuantumStageRope>(root, id).Select(r => new QuantumStageArea { center = r.transform.position, size = r.Size }).ToArray(),
+            boxOnlyTerrain = colliders.OfType<TilemapCollider2D>().Where(c => c.CompareTag("OnlyObj"))
+                .SelectMany(c => ReadBoxOnly(c, id + "/" + PathOf(c.transform, root))).ToArray(),
             traps = Authoring<QuantumStageTrap>(root, id).Select(trap => ReadTrap(trap, root, id, trap.KnockbackDirection)).ToArray(),
             launchers = Authoring<QuantumStageLauncher>(root, id).Select(launcher => ReadLauncher(launcher, root, id)).ToArray(),
             motions = Authoring<QuantumStageMotion>(root, id).Select(motion => ReadMotion(motion, root, id))
-                .Concat(Authoring<QuantumStageTerrainToggle>(root, id).Select(toggle => ReadToggle(toggle, root, id)))
+                .Concat(Authoring<QuantumStageTerrainToggle>(root, id).SelectMany(toggle => ReadToggles(toggle, root, id)))
                 .Concat(Authoring<QuantumStageConveyor>(root, id).Where(belt => belt.GetComponent<QuantumStageMotion>() == null)
                     .Select(belt => ReadFixedConveyor(belt, root, id))).ToArray(),
             conveyors = Authoring<QuantumStageConveyor>(root, id).Select(belt => ReadConveyor(belt, root, id)).ToArray(),
@@ -179,7 +186,7 @@ public static class QuantumOfficialStageWriter
         var devices = new List<QuantumDeviceSource>();
         foreach (var checkpoint in Authoring<QuantumStageCheckpoint>(root, id))
         {
-            var source = SpriteDevice(checkpoint, root, id);
+            var source = SpriteDevice(checkpoint, root, id, allowHidden: true);
             source.kind = 0; source.checkpointId = checkpoint.CheckpointId; source.size = checkpoint.Size; source.destination = checkpoint.transform.position;
             devices.Add(source);
         }
@@ -190,6 +197,7 @@ public static class QuantumOfficialStageWriter
             if (spawner.Target == null || !boxes.Contains(spawner.Target) || spawner.Destination == null || !spawner.Destination.IsChildOf(root.transform))
                 throw new InvalidOperationException($"{deviceId}: 소환 대상 상자와 목적지는 이 스테이지 안의 QuantumStageBox·Transform이어야 합니다.");
             var source = SpriteDevice(spawner, root, id);
+            source.center = spawner.transform.TransformPoint(spawner.TriggerOffset);
             source.kind = 2; source.size = spawner.Size; source.destination = spawner.Destination.position; source.targetBoxHome = spawner.Target.transform.position;
             source.cooldownSeconds = spawner.CooldownSeconds; source.pressedSprite = spawner.PressedSprite;
             devices.Add(source);
@@ -198,19 +206,76 @@ public static class QuantumOfficialStageWriter
         return result;
     }
 
+    private static QuantumStageArea[] ReadBoxOnly(TilemapCollider2D tile, string id)
+    {
+        QuantumTilemapReader.ValidatePlane(tile.transform, id);
+        if (!tile.enabled || tile.isTrigger || tile.usedByEffector || tile.attachedRigidbody != null ||
+            tile.compositeOperation != Collider2D.CompositeOperation.None || !tile.gameObject.activeInHierarchy)
+            throw new InvalidOperationException($"{id}: 상자 전용 타일맵은 활성 정적 고체 Tilemap이어야 합니다.");
+        return QuantumTilemapReader.ReadRectangles(tile, id);
+    }
+
     private static QuantumMotionSource ReadMotion(QuantumStageMotion motion, GameObject root, string stageId)
     {
         string id = stageId + "/" + PathOf(motion.transform, root);
         var c = motion.GetComponent<BoxCollider2D>();
         var s = motion.Read(id, c != null ? c.size : Vector2.zero);
-        var trap = motion.GetComponent<QuantumStageTrap>();
-        if ((s.kind == 0) == (trap != null)) throw new InvalidOperationException($"{id} 위치={s.origin}: 발판에는 트랩 금지, 이동/회전 트랩에는 QuantumStageTrap 필요");
-        if (s.kind == 0 && (motion.GetComponents<Collider2D>().Length != 1 || c == null || !c.enabled || c.isTrigger || c.offset != Vector2.zero || c.edgeRadius != 0 || c.usedByEffector || c.compositeOperation != Collider2D.CompositeOperation.None))
-            throw new InvalidOperationException($"{id} 위치={s.origin}: 발판은 활성 단일 고체 Box·오프셋0·Effector/Composite 없음만 지원합니다.");
-        var renderer = motion.GetComponent<SpriteRenderer>();
+        bool triggerMotion = motion.GetComponent<QuantumStageTrap>() != null || motion.GetComponent<QuantumStageLauncher>() != null;
+        if ((s.kind == 0) == triggerMotion)
+            throw new InvalidOperationException($"{id} 위치={s.origin}: 트리거 이동 경로에는 트랩 또는 발사 장치가 필요합니다.");
+        if (s.kind == 0 && (motion.GetComponents<Collider2D>().Length != 1 || c == null || !c.enabled ||
+            c.isTrigger != s.isOneWay || c.edgeRadius != 0 || c.usedByEffector || c.compositeOperation != Collider2D.CompositeOperation.None))
+            throw new InvalidOperationException($"{id} 위치={s.origin}: 발판은 활성 단일 Box·Effector/Composite 없음이어야 하고, 트리거는 일방통행이어야 합니다.");
+        if (s.kind == 0) s.origin = motion.transform.TransformPoint(c.offset);
+        if (motion.TryGetComponent<QuantumStageConveyor>(out var belt) && ReadConveyorVisuals(belt, root, s)) return s;
+        var renderer = GetDeviceRenderer(motion);
         if (renderer == null || renderer.sprite == null || !renderer.enabled) throw new InvalidOperationException($"{id} 위치={s.origin}: 활성 SpriteRenderer 필요");
-        s.renderCenter = renderer.bounds.center; s.renderSize = renderer.bounds.size; s.sprite = renderer.sprite;
+        s.renderAngle = renderer.transform.eulerAngles.z;
+        s.renderCenter = renderer.bounds.center;
+        s.renderSize = s.renderAngle == 0 ? renderer.bounds.size : Vector2.Scale(renderer.localBounds.size, AbsScale(renderer.transform));
+        s.sprite = renderer.sprite;
+        if (motion.TryGetComponent<Animator>(out var animator)) ReadMotionAnimation(animator, s, id);
         return s;
+    }
+
+    private static void ReadMotionAnimation(Animator animator, QuantumMotionSource source, string id)
+    {
+        var controller = animator.runtimeAnimatorController;
+        if (controller == null) throw new InvalidOperationException($"{id}: 이동 장치 애니메이션 컨트롤러가 없습니다.");
+        if (controller.name == "Fall Platforms")
+        {
+            var clip = controller.animationClips.SingleOrDefault(candidate => candidate.name == "FallPlatform");
+            if (clip == null)
+                throw new InvalidOperationException($"{id}: 낙하 발판 경고 애니메이션이 필요합니다.");
+            source.warningShake = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve("Sprite", typeof(Transform), "m_LocalPosition.x"));
+            if (source.warningShake == null || clip.length <= 0)
+                throw new InvalidOperationException($"{id}: 낙하 발판의 좌우 흔들림 키가 없습니다.");
+            source.warningShakeDuration = clip.length;
+            return;
+        }
+        var loop = controller.animationClips.SingleOrDefault();
+        int ticks = loop != null ? Mathf.RoundToInt(loop.length * 60) : 0;
+        if (ticks <= 0 || ticks > 600) throw new InvalidOperationException($"{id}: 이동 장치 애니메이션의 주기가 지원 범위를 벗어납니다.");
+        if (controller.name == "RotateSprite")
+        {
+            var binding = AnimationUtility.GetCurveBindings(loop).SingleOrDefault(b => b.path == "" &&
+                b.type == typeof(Transform) && b.propertyName.EndsWith("AnglesRaw.z", StringComparison.Ordinal));
+            var curve = binding.propertyName != null ? AnimationUtility.GetEditorCurve(loop, binding) : null;
+            if (curve == null) throw new InvalidOperationException($"{id}: 경로 트랩의 회전 키가 없습니다.");
+            source.rotationProfile = Enumerable.Range(0, ticks).Select(tick => curve.Evaluate(tick / 60f)).ToArray();
+            return;
+        }
+        if (controller.name == "LagerBar_0")
+        {
+            var binding = EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite");
+            var keys = AnimationUtility.GetObjectReferenceCurve(loop, binding);
+            if (keys == null || keys.Length == 0 || keys.Any(key => key.value is not Sprite))
+                throw new InvalidOperationException($"{id}: 이동 레이저의 스프라이트 키가 없습니다.");
+            source.spriteFrames = Enumerable.Range(0, ticks)
+                .Select(tick => (Sprite)keys.Last(key => key.time <= tick / 60f + .00001f).value).ToArray();
+            return;
+        }
+        throw new InvalidOperationException($"{id}: 지원하지 않는 이동 장치 애니메이션입니다.");
     }
 
     // 원본 벨트는 오프셋(1.5,0)인 트리거 Box였지만 플레이어 레이에는 고체였다. 작성 경로는 오프셋0 고체 Box로 판정을 명시한다.
@@ -221,8 +286,8 @@ public static class QuantumOfficialStageWriter
         var c = belt.GetComponent<BoxCollider2D>();
         if (belt.GetComponent<QuantumStageTerrainToggle>() != null || belt.GetComponent<QuantumStageTrap>() != null)
             throw new InvalidOperationException($"{at}: 벨트에는 전환 지형·트랩을 함께 둘 수 없습니다.");
-        if (c == null || belt.GetComponents<Collider2D>().Length != 1 || !c.enabled || c.isTrigger || c.offset != Vector2.zero || c.edgeRadius != 0 || c.usedByEffector || c.compositeOperation != Collider2D.CompositeOperation.None)
-            throw new InvalidOperationException($"{at}: 벨트는 오프셋0인 활성 단일 고체 Box·Effector/Composite 없음만 지원합니다.");
+        if (c == null || belt.GetComponents<Collider2D>().Length != 1 || !c.enabled || c.isTrigger || c.edgeRadius != 0 || c.usedByEffector || c.compositeOperation != Collider2D.CompositeOperation.None)
+            throw new InvalidOperationException($"{at}: 벨트는 활성 단일 고체 Box·Effector/Composite 없음만 지원합니다.");
         var motion = belt.GetComponent<QuantumStageMotion>();
         if (motion != null && motion.Read(id, c.size).kind != 0) throw new InvalidOperationException($"{at}: 이동 벨트의 QuantumStageMotion은 Platform 종류여야 합니다.");
         return belt.Read(id);
@@ -232,12 +297,100 @@ public static class QuantumOfficialStageWriter
     {
         string id = stageId + "/" + PathOf(belt.transform, root);
         var c = belt.GetComponent<BoxCollider2D>();
+        if (c == null) throw new InvalidOperationException($"{id}: 벨트에 BoxCollider2D가 필요합니다.");
+        var source = new QuantumMotionSource { id = id, kind = 0, origin = belt.transform.TransformPoint(c.offset), size = c.size,
+            waypoints = new[] { Vector2.zero, Vector2.zero }, cyclic = true };
+        if (ReadConveyorVisuals(belt, root, source)) return source;
         var r = belt.GetComponent<SpriteRenderer>();
         if (r == null || r.sprite == null || !r.enabled) throw new InvalidOperationException($"{id} 위치={belt.transform.position}: 활성 SpriteRenderer 필요");
-        // 고정 벨트는 원본 Stage20 속도0 이동 벨트와 같은 정지 발판으로 변환한다.
-        return new QuantumMotionSource { id = id, kind = 0, origin = belt.transform.position, size = c != null ? c.size : Vector2.zero,
-            waypoints = new[] { Vector2.zero, Vector2.zero }, cyclic = true,
-            renderCenter = r.bounds.center, renderSize = r.bounds.size, sprite = r.sprite };
+        source.renderCenter = r.bounds.center; source.renderSize = r.bounds.size; source.sprite = r.sprite;
+        return source;
+    }
+
+    private static bool ReadConveyorVisuals(QuantumStageConveyor belt, GameObject root, QuantumMotionSource source)
+    {
+        var segments = belt.GetComponentsInChildren<Animator>().Where(animator => animator.transform.parent == belt.transform).ToArray();
+        if (segments.Length == 0) return false;
+        var bounds = new Bounds(); bool first = true;
+        foreach (var segment in segments)
+        {
+            var renderer = segment.GetComponent<SpriteRenderer>();
+            if (segment.runtimeAnimatorController == null || renderer == null || renderer.sprite == null || !renderer.enabled)
+                throw new InvalidOperationException($"{source.id}/{segment.name}: 벨트 조각의 애니메이터와 스프라이트가 필요합니다.");
+            if (first) { bounds = renderer.bounds; first = false; }
+            else bounds.Encapsulate(renderer.bounds);
+        }
+        source.renderCenter = bounds.center;
+        source.renderSize = bounds.size;
+        source.conveyorVisualPath = PathOf(belt.transform, root);
+        return true;
+    }
+
+    private static IEnumerable<QuantumMotionSource> ReadToggles(QuantumStageTerrainToggle toggle, GameObject root, string stageId)
+    {
+        if (toggle.TryGetComponent<TilemapCollider2D>(out var tilemapCollider))
+            return ReadToggleTiles(toggle, tilemapCollider, root, stageId);
+        return new[] { ReadToggle(toggle, root, stageId) };
+    }
+
+    private static IEnumerable<QuantumMotionSource> ReadToggleTiles(QuantumStageTerrainToggle toggle, TilemapCollider2D collider, GameObject root, string stageId)
+    {
+        string path = PathOf(toggle.transform, root);
+        string id = stageId + "/" + path;
+        var map = toggle.GetComponent<Tilemap>();
+        var grid = map != null ? map.layoutGrid : null;
+        var renderer = toggle.GetComponent<TilemapRenderer>();
+        if (grid == null || grid.cellLayout != GridLayout.CellLayout.Rectangle || grid.cellSwizzle != GridLayout.CellSwizzle.XYZ ||
+            (Vector2)grid.cellSize != Vector2.one || grid.cellGap != Vector3.zero || toggle.transform.eulerAngles.z != 0 ||
+            (Vector2)toggle.transform.lossyScale != Vector2.one || map.tileAnchor != new Vector3(.5f, .5f, 0) ||
+            renderer == null || !renderer.enabled || !collider.enabled || collider.isTrigger || collider.usedByEffector ||
+            collider.offset != Vector2.zero || toggle.GetComponent<QuantumStageMotion>() != null || toggle.GetComponent<QuantumStageTrap>() != null)
+            throw new InvalidOperationException($"{id}: 전환 타일맵에는 단위 사각 Grid와 활성 고체 TilemapCollider가 필요합니다.");
+        if (collider.compositeOperation != Collider2D.CompositeOperation.None &&
+            (collider.compositeOperation != Collider2D.CompositeOperation.Merge || collider.composite == null ||
+             collider.composite.edgeRadius != 0 || collider.composite.isTrigger || collider.composite.offset != Vector2.zero))
+            throw new InvalidOperationException($"{id}: 전환 타일맵은 반경·오프셋 0인 Merge만 지원합니다.");
+
+        var cells = new List<Vector3Int>();
+        var vertices = new List<Vector2>();
+        map.CompressBounds();
+        foreach (var cell in map.cellBounds.allPositionsWithin)
+        {
+            if (!map.HasTile(cell)) continue;
+            var sprite = map.GetSprite(cell);
+            if (cell.z != 0 || !map.GetTransformMatrix(cell).isIdentity || sprite == null)
+                throw new InvalidOperationException($"{id}/{cell}: 회전·이동 없는 z=0 스프라이트 칸이 필요합니다.");
+            var shape = map.GetColliderType(cell);
+            if (shape == Tile.ColliderType.None) continue;
+            if (shape == Tile.ColliderType.Sprite)
+            {
+                vertices.Clear();
+                if (sprite.GetPhysicsShapeCount() != 1 || sprite.GetPhysicsShape(0, vertices) != 4 ||
+                    vertices.Distinct().Count() != 4 || vertices.Any(p => Mathf.Abs(p.x) != .5f || Mathf.Abs(p.y) != .5f))
+                    throw new InvalidOperationException($"{id}/{cell}: 전환 타일은 칸 전체를 채우는 판정이 필요합니다.");
+            }
+            cells.Add(cell);
+        }
+        if (cells.Count == 0) throw new InvalidOperationException($"{id}: 전환 타일맵에 판정 칸이 없습니다.");
+
+        foreach (var row in cells.GroupBy(cell => cell.y).OrderBy(row => row.Key))
+        {
+            var sorted = row.OrderBy(cell => cell.x).ToArray();
+            for (int start = 0; start < sorted.Length;)
+            {
+                int end = start;
+                while (end + 1 < sorted.Length && sorted[end + 1].x == sorted[end].x + 1) end++;
+                var cell = sorted[start];
+                var size = new Vector2(end - start + 1, 1);
+                var part = toggle.Read(FormattableString.Invariant($"{id}/{cell.x},{cell.y}"), size);
+                part.origin = (Vector2)map.CellToWorld(cell) + size / 2;
+                part.renderCenter = part.origin;
+                part.renderSize = size;
+                part.toggleTilemapPath = path;
+                yield return part;
+                start = end + 1;
+            }
+        }
     }
 
     private static QuantumMotionSource ReadToggle(QuantumStageTerrainToggle toggle, GameObject root, string stageId)
@@ -245,7 +398,7 @@ public static class QuantumOfficialStageWriter
         string id = stageId + "/" + PathOf(toggle.transform, root); var c = toggle.GetComponent<BoxCollider2D>();
         if (toggle.GetComponent<QuantumStageMotion>() != null || toggle.GetComponent<QuantumStageTrap>() != null || c == null || toggle.GetComponents<Collider2D>().Length != 1 || !c.enabled || c.isTrigger || c.offset != Vector2.zero || c.edgeRadius != 0 || c.usedByEffector || c.compositeOperation != Collider2D.CompositeOperation.None)
             throw new InvalidOperationException($"{id} 위치={toggle.transform.position}: 전환 지형은 단일 고체 Box·오프셋0·다른 장치 없음 필요");
-        var r = toggle.GetComponent<SpriteRenderer>();
+        var r = GetDeviceRenderer(toggle);
         if (r == null || r.sprite == null || !r.enabled) throw new InvalidOperationException($"{id} 위치={toggle.transform.position}: 활성 SpriteRenderer 필요");
         var s = toggle.Read(id, c.size); s.renderCenter = r.bounds.center; s.renderSize = r.bounds.size; s.sprite = r.sprite; return s;
     }
@@ -304,7 +457,19 @@ public static class QuantumOfficialStageWriter
                 while (end + 1 < row.Count && row[end + 1].x == row[end].x + 1 && tilemap.GetSprite(row[end + 1]) == sprite) end++;
                 var min = (Vector2)tilemap.CellToWorld(row[start]);
                 float width = (end - start + 1) * cellSize.x;
-                yield return new QuantumOneWaySource { id = FormattableString.Invariant($"{id}/{row[start].x},{row[start].y}"), left = min.x, right = min.x + width, top = min.y + cellSize.y,
+                float top = min.y + cellSize.y;
+                if (platform.UseSpriteCollisionTop)
+                {
+                    var vertices = new List<Vector2>();
+                    if (sprite.GetPhysicsShapeCount() != 1 || sprite.GetPhysicsShape(0, vertices) != 4 ||
+                        Enumerable.Range(start, end - start + 1).Any(i =>
+                            tilemap.GetColliderType(row[i]) != Tile.ColliderType.Sprite || !tilemap.GetTransformMatrix(row[i]).isIdentity) ||
+                        vertices.Distinct().Count() != 4 || vertices.Any(p => Mathf.Abs(p.x) != cellSize.x / 2) ||
+                        vertices.Select(p => p.y).Distinct().Count() != 2)
+                        throw new InvalidOperationException($"{at}/{row[start]}: 양 끝이 셀 경계에 맞는 사각 타일 판정이 필요합니다.");
+                    top = tilemap.GetCellCenterWorld(row[start]).y + vertices.Max(p => p.y);
+                }
+                yield return new QuantumOneWaySource { id = FormattableString.Invariant($"{id}/{row[start].x},{row[start].y}"), left = min.x, right = min.x + width, top = top,
                     renderCenter = min + new Vector2(width, cellSize.y) / 2, renderSize = new Vector2(width, cellSize.y), sprite = sprite };
                 start = end + 1;
             }
@@ -315,9 +480,19 @@ public static class QuantumOfficialStageWriter
     {
         string id = stageId + "/" + PathOf(button.transform, root);
         var c = button.GetComponent<BoxCollider2D>();
-        if (button.Target == null || !button.Target.transform.IsChildOf(root.transform) || c == null || !c.enabled || button.GetComponents<Collider2D>().Length != 1 || c.offset != Vector2.zero || c.edgeRadius != 0 || c.usedByEffector || c.compositeOperation != Collider2D.CompositeOperation.None)
-            throw new InvalidOperationException($"{id} 위치={button.transform.position}: 이 스테이지의 발판 참조·단일 활성 Box·오프셋0 필요");
-        return new QuantumMotionResetSource { id = id, target = stageId + "/" + PathOf(button.Target.transform, root), center = button.transform.position, size = c.size, isTrigger = c.isTrigger };
+        if (button.Target == null || !button.Target.transform.IsChildOf(root.transform) || c == null || !c.enabled || button.GetComponents<Collider2D>().Length != 1 || c.edgeRadius != 0 || c.usedByEffector || c.compositeOperation != Collider2D.CompositeOperation.None)
+            throw new InvalidOperationException($"{id} 위치={button.transform.position}: 이 스테이지의 발판 참조·단일 활성 Box가 필요합니다.");
+        var source = new QuantumMotionResetSource { id = id, target = stageId + "/" + PathOf(button.Target.transform, root),
+            center = button.transform.TransformPoint(c.offset), size = c.size, isTrigger = c.isTrigger };
+        if (button.PressedSprite == null) return source;
+        var renderer = GetDeviceRenderer(button);
+        if (renderer == null || renderer.sprite == null || !renderer.enabled)
+            throw new InvalidOperationException($"{id}: 눌림 이미지와 함께 기본 스프라이트가 필요합니다.");
+        source.renderCenter = renderer.bounds.center;
+        source.renderSize = renderer.bounds.size;
+        source.idleSprite = renderer.sprite;
+        source.pressedSprite = button.PressedSprite;
+        return source;
     }
 
     private static QuantumStageSwitchSource ReadSwitch(QuantumStageSwitch button, GameObject root, string stageId)
@@ -331,10 +506,25 @@ public static class QuantumOfficialStageWriter
         if (button.Conveyor != null && string.IsNullOrEmpty(button.Conveyor.Group))
             throw new InvalidOperationException($"{at}: 참조한 벨트에 그룹이 없습니다.");
         if (collider == null || !collider.enabled || button.GetComponents<Collider2D>().Length != 1 ||
-            collider.offset != Vector2.zero || collider.edgeRadius != 0 || collider.usedByEffector ||
+            collider.edgeRadius != 0 || collider.usedByEffector ||
             collider.compositeOperation != Collider2D.CompositeOperation.None)
-            throw new InvalidOperationException($"{at}: 스위치는 오프셋0인 단일 활성 Box가 필요합니다.");
+            throw new InvalidOperationException($"{at}: 스위치는 단일 활성 Box가 필요합니다.");
         var source = button.Read(id, collider.size);
+        if (button.MovingPlatform != null)
+        {
+            if (!button.transform.IsChildOf(button.MovingPlatform.transform))
+                throw new InvalidOperationException($"{at}: 이동 스위치는 해당 발판의 자식이어야 합니다.");
+            source.carrierMotion = stageId + "/" + PathOf(button.MovingPlatform.transform, root);
+        }
+        source.center = button.transform.TransformPoint(collider.offset);
+        var renderer = GetDeviceRenderer(button);
+        if (renderer != null && renderer.enabled && renderer.sprite != null && button.ActiveSprite != null)
+        {
+            source.renderCenter = renderer.bounds.center;
+            source.renderSize = renderer.bounds.size;
+            source.idleSprite = renderer.sprite;
+            source.activeSprite = button.ActiveSprite;
+        }
         if (source.isDoor != collider.isTrigger)
             throw new InvalidOperationException($"{at}: 문은 트리거, OnOff는 고체 Box가 필요합니다.");
         return source;
@@ -385,14 +575,27 @@ public static class QuantumOfficialStageWriter
             radius = circle.radius; center = circle.transform.TransformPoint(circle.offset); local = Array.Empty<Vector2>();
         }
         else throw new InvalidOperationException($"{at}: 미지원 트랩 판정 {collider.GetType().Name}입니다. Box·볼록 Polygon·이동 원형만 지원합니다.");
-        var renderer = trap.GetComponent<SpriteRenderer>();
+        var renderer = GetDeviceRenderer(trap);
         if (renderer == null || renderer.sprite == null || !renderer.enabled)
             throw new InvalidOperationException($"{at}: 트랩 표시와 추락 경계에 쓸 활성 SpriteRenderer가 필요합니다.");
+        float renderAngle = renderer.transform.eulerAngles.z;
         return new QuantumTrapSource { id = id, origin = trap.transform.position, direction = direction,
             radius = radius, center = center,
             vertices = local.Select(p => (Vector2)trap.transform.TransformPoint(p + collider.offset)).ToArray(),
-            renderCenter = renderer.bounds.center, renderSize = renderer.bounds.size, sprite = renderer.sprite, flipX = renderer.flipX };
+            renderCenter = renderer.bounds.center, renderSize = renderAngle == 0 ? renderer.bounds.size :
+                Vector2.Scale(renderer.localBounds.size, AbsScale(renderer.transform)),
+            renderAngle = renderAngle, sprite = renderer.sprite, flipX = renderer.flipX };
     }
+
+    private static SpriteRenderer GetDeviceRenderer(Component device)
+    {
+        var ownRenderer = device.GetComponent<SpriteRenderer>();
+        var child = (device.transform.Find("Visual") ?? device.transform.Find("Sprite"))?.GetComponent<SpriteRenderer>();
+        return ownRenderer != null && ownRenderer.enabled && ownRenderer.sprite != null ? ownRenderer : child != null ? child : ownRenderer;
+    }
+
+    private static Vector2 AbsScale(Transform transform) =>
+        new(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
 
     private static QuantumLauncherSource ReadLauncher(QuantumStageLauncher launcher, GameObject root, string stageId)
     {
@@ -414,12 +617,15 @@ public static class QuantumOfficialStageWriter
             renderCenter = renderer.bounds.center, renderSize = renderer.bounds.size, sprite = renderer.sprite };
     }
 
-    private static QuantumDeviceSource SpriteDevice(Component device, GameObject root, string stageId)
+    private static QuantumDeviceSource SpriteDevice(Component device, GameObject root, string stageId, bool allowHidden = false)
     {
         string id = stageId + "/" + PathOf(device.transform, root);
-        var renderer = device.GetComponent<SpriteRenderer>();
-        if (renderer == null || renderer.sprite == null || !renderer.enabled)
+        var renderer = GetDeviceRenderer(device);
+        if (renderer == null || renderer.sprite == null || !renderer.enabled && !allowHidden)
             throw new InvalidOperationException($"{id}: 장치 표시와 추락 경계에 쓸 활성 SpriteRenderer가 필요합니다.");
+        if (!renderer.enabled)
+            return new QuantumDeviceSource { id = id, center = device.transform.position, renderCenter = device.transform.position,
+                renderSize = renderer.sprite.bounds.size, detectPlayers = true, hideVisual = true };
         return new QuantumDeviceSource { id = id, center = device.transform.position, renderCenter = renderer.bounds.center, renderSize = renderer.bounds.size,
             defaultSprite = renderer.sprite, detectPlayers = true };
     }
@@ -433,7 +639,10 @@ public static class QuantumOfficialStageWriter
             if (!item.gameObject.activeInHierarchy) throw new InvalidOperationException($"{id}: 비활성 오브젝트의 {typeof(T).Name}는 지원하지 않습니다.");
             QuantumTilemapReader.ValidatePlane(item.transform, id);
             // Tilemap 판정은 Grid 셀 형상을 그대로 쓰므로 배율 검사는 크기를 직접 두는 작성 컴포넌트에만 적용한다.
-            if (item.GetComponent<TilemapCollider2D>() == null && (item.transform.eulerAngles.z != 0 || (Vector2)item.transform.lossyScale != Vector2.one))
+            bool allowsRotation = item is QuantumStageTrap or QuantumStageCannon ||
+                item is QuantumStageMotion && item.GetComponent<QuantumStageTrap>() != null;
+            if (item.GetComponent<TilemapCollider2D>() == null &&
+                (!allowsRotation && item.transform.eulerAngles.z != 0 || (Vector2)item.transform.lossyScale != Vector2.one))
                 throw new InvalidOperationException($"{id}: {typeof(T).Name}는 회전0·배율1만 지원합니다. 크기는 컴포넌트 값으로 정합니다.");
         }
         return items;
@@ -445,7 +654,12 @@ public static class QuantumOfficialStageWriter
         {
             if (component == null)
                 throw new InvalidOperationException($"{stageId}: 누락된 스크립트가 있습니다.");
-            if (!AllowedComponents.Contains(component.GetType()))
+            bool isWorldLabel = component is TextMeshPro ||
+                component is RectTransform or MeshFilter or MeshRenderer && component.GetComponent<TextMeshPro>() != null;
+            bool isPlatformAnimator = component is Animator &&
+                (component.GetComponent<QuantumStageMotion>() != null ||
+                 component.transform.parent != null && component.transform.parent.GetComponent<QuantumStageConveyor>() != null);
+            if (!isWorldLabel && !isPlatformAnimator && !AllowedComponents.Contains(component.GetType()))
                 throw new InvalidOperationException($"{stageId}/{PathOf(component.transform, root)}: 미지원 컴포넌트 {component.GetType().Name}입니다. 원본 장치 대신 Quantum 작성 컴포넌트를 쓰세요.");
         }
     }

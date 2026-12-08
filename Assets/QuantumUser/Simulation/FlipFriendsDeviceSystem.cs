@@ -83,7 +83,7 @@ namespace Quantum
                 if (box->ContentIndex != config.TargetBoxIndex) continue;
                 if (box->RespawnPending || box->RespawnFrame == frame.Number ||
                     box->Carrier.IsValid && frame.Get<FlipFriendsPlayer>(box->Carrier).SectionPending ||
-                    !CanPlace(frame, config.Destination, box->HalfSize, entity, default))
+                    !CanPlace(frame, config.Destination, box->HalfSize, entity, default, isBox: true))
                 { device->FailureCount++; return false; }
                 if (box->Carrier.IsValid) FlipFriendsRespawnSystem.Detach(frame, box->Carrier);
                 FlipFriendsRespawnSystem.ClearBox(frame, entity, config.Destination, false);
@@ -96,10 +96,11 @@ namespace Quantum
             return false;
         }
 
-        public static bool CanPlace(Frame frame, FPVector2 center, FPVector2 half, EntityRef ignored, EntityRef held)
+        public static bool CanPlace(Frame frame, FPVector2 center, FPVector2 half, EntityRef ignored, EntityRef held, bool isBox = false)
         {
             if (FlipFriendsMotionSystem.Overlaps(frame, center, half)) return false;
             if (FlipFriendsTerrain.Overlaps(frame.RuntimeConfig.TerrainContours, center, half)) return false;
+            if (isBox && FlipFriendsTerrain.Overlaps(frame.RuntimeConfig.BoxOnlyTerrain, center, half)) return false;
             foreach (var box in frame.Map.StaticColliders2D)
                 if (Overlaps(center, half, box.Position, box.BoxExtents)) return false;
             var boxes = frame.Filter<Transform2D, FlipFriendsBox>();

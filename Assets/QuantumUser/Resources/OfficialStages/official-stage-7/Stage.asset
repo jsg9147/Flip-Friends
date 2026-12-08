@@ -1,0 +1,283 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20383465417881e4faa925e49e8018fc, type: 3}
+  m_Name: Stage
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumOfficialStageAsset
+  displayName: "2\uC778 \uC2A4\uD14C\uC774\uC9C0 2"
+  data:
+    stageId: official-stage-7
+    spawns:
+    - {x: 0, y: 0}
+    - {x: 1, y: 0}
+    - {x: 2, y: 0}
+    - {x: 3, y: 0}
+    boxes:
+    - {x: 5, y: 0}
+    goals:
+    - center: {x: 81.66, y: 12.5}
+      size: {x: 0.625, y: 1}
+    ropes:
+    - center: {x: 11.5, y: 6.5}
+      size: {x: 0.375, y: 19}
+    - center: {x: 15.5, y: 8}
+      size: {x: 0.375, y: 16}
+    - center: {x: 17.5, y: 2}
+      size: {x: 0.375, y: 10}
+    - center: {x: 20.5, y: 1}
+      size: {x: 0.375, y: 4}
+    - center: {x: 21.5, y: 2}
+      size: {x: 0.375, y: 4}
+    - center: {x: 22.5, y: 3}
+      size: {x: 0.375, y: 4}
+    - center: {x: 23.5, y: 4}
+      size: {x: 0.375, y: 4}
+    - center: {x: 24.5, y: 5}
+      size: {x: 0.375, y: 4}
+    - center: {x: 25.5, y: 6}
+      size: {x: 0.375, y: 4}
+    - center: {x: 26.5, y: 6}
+      size: {x: 0.375, y: 4}
+    - center: {x: 27.5, y: 6}
+      size: {x: 0.375, y: 4}
+    - center: {x: 28.5, y: 6}
+      size: {x: 0.375, y: 4}
+    - center: {x: 29.5, y: 7}
+      size: {x: 0.375, y: 4}
+    - center: {x: 30.5, y: 8}
+      size: {x: 0.375, y: 4}
+    - center: {x: 31.5, y: 9}
+      size: {x: 0.375, y: 4}
+    - center: {x: 32.5, y: 10}
+      size: {x: 0.375, y: 4}
+    - center: {x: 33.5, y: 10}
+      size: {x: 0.375, y: 4}
+    - center: {x: 34.5, y: 10}
+      size: {x: 0.375, y: 4}
+    - center: {x: 46.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 47.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 48.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 49.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 50.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 51.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 52.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 53.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 54.5, y: 11.5}
+      size: {x: 0.375, y: 7}
+    - center: {x: 59.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 60.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 61.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 62.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 63.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 64.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 65.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 66.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 67.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 68.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 69.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 70.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 71.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 72.5, y: 10}
+      size: {x: 0.375, y: 10}
+    - center: {x: 73.5, y: 10}
+      size: {x: 0.375, y: 10}
+    traps:
+    - id: official-stage-7/MoveTraps/Move Trap
+      origin: {x: 60.5, y: 9.5}
+      direction: {x: 0, y: 0}
+      center: {x: 60.5, y: 9.5}
+      radius: 1.4
+      vertices: []
+      renderCenter: {x: 60.5, y: 9.5}
+      renderSize: {x: 4, y: 4}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-7/MoveTraps/Move Trap (1)
+      origin: {x: 66.5, y: 13.5}
+      direction: {x: 0, y: 0}
+      center: {x: 66.5, y: 13.5}
+      radius: 1.4
+      vertices: []
+      renderCenter: {x: 66.5, y: 13.5}
+      renderSize: {x: 4, y: 4}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-7/MoveTraps/Move Trap (2)
+      origin: {x: 72.5, y: 9.5}
+      direction: {x: 0, y: 0}
+      center: {x: 72.5, y: 9.5}
+      radius: 1.4
+      vertices: []
+      renderCenter: {x: 72.5, y: 9.5}
+      renderSize: {x: 4, y: 4}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    launchers: []
+    motions:
+    - id: official-stage-7/MoveTraps/Move Trap
+      kind: 1
+      origin: {x: 60.5, y: 9.5}
+      size: {x: 0, y: 0}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: 60.5, y: 9.5}
+      renderSize: {x: 4, y: 4}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-7/MoveTraps/Move Trap (1)
+      kind: 1
+      origin: {x: 66.5, y: 13.5}
+      size: {x: 0, y: 0}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: 66.5, y: 13.5}
+      renderSize: {x: 4, y: 4}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-7/MoveTraps/Move Trap (2)
+      kind: 1
+      origin: {x: 72.5, y: 9.5}
+      size: {x: 0, y: 0}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: 72.5, y: 9.5}
+      renderSize: {x: 4, y: 4}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-7/Door
+      kind: 4
+      origin: {x: 79.5, y: 13.5}
+      size: {x: 1, y: 5}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: 79.5, y: 13.5}
+      renderSize: {x: 1, y: 5}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ae474cbe2498532429ee703fe5ae9b23, type: 3}
+      toggleGroup: door-1
+      toggleInterval: 0
+      initialActive: 1
+    motionResets: []
+    switches:
+    - id: official-stage-7/DoorSwitch
+      targetGroup: door-1
+      center: {x: 79.5, y: 16.1}
+      size: {x: 0.6, y: 0.2}
+      cooldown: 0
+      isDoor: 1
+      detectPlayers: 0
+      detectBoxes: 1
+      renderCenter: {x: 79.5, y: 16.5}
+      renderSize: {x: 1, y: 1}
+      idleSprite: {fileID: -1494352897237206093, guid: c9c2cefb0ccf38f459dfe3a29caf5551, type: 3}
+      activeSprite: {fileID: -1061929297, guid: c9c2cefb0ccf38f459dfe3a29caf5551, type: 3}
+    conveyors: []
+    cannons: []
+    oneWays: []
+    renderBounds:
+      m_Center: {x: 29.5, y: 28.5, z: 0}
+      m_Extent: {x: 60.5, y: 32.5, z: 0.4}
+  bakedMap: {fileID: 11400000, guid: 59cdcbf66a4d9d94ab4b5eccf85996f3, type: 2}
+  terrain: {fileID: 11400000, guid: b1fcadacb0725a94f9471c0029b6f432, type: 2}
+  devices: {fileID: 11400000, guid: ec1b88325ba4d894c8eb3223f2b083df, type: 2}
+  sourceStagePrefab: {fileID: 5733990777199363759, guid: d8c6b3419bb4e7e419edca16909b6d1d, type: 3}
+  contentHash: 1ef359297e0bb0cc30f9bb3f3798861e4940b74194ee2710d3d525b0a46dc9c6
+  minimumPlayers: 2
+  completionRevision: 1

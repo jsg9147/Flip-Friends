@@ -20,6 +20,17 @@ namespace Quantum
             // 변환기의 ID 순서대로 모두 적용한다. 원본과 같이 같은 틱 여러 진입은 마지막 속도 덮어쓰기가 남는다.
             for (int index = 0; index < configs.Length; index++)
             {
+                var config = configs[index];
+                if (config.FollowsMotion)
+                {
+                    var shape = FlipFriendsMotionSystem.TrapAt(frame, new FlipFriendsTrapConfig
+                    {
+                        Id = config.Id, Origin = config.Origin, Center = config.Center, Radius = config.Radius, Vertices = config.Vertices,
+                    });
+                    config.Origin = shape.Origin;
+                    config.Center = shape.Center;
+                    config.Vertices = shape.Vertices;
+                }
                 var devices = frame.Filter<FlipFriendsLauncher>();
                 while (devices.NextUnsafe(out _, out var device))
                 {
@@ -29,10 +40,10 @@ namespace Quantum
                     while (players.NextUnsafe(out _, out var transform, out var player))
                     {
                         if (player->IsFinished || FlipFriendsRespawnSystem.IsBlocked(frame, *player)) continue;
-                        if (!Overlaps(configs[index], transform->Position + FlipFriendsInteractionSystem.Offset(*player), FlipFriendsInteractionSystem.HalfSize(*player))) continue;
+                        if (!Overlaps(config, transform->Position + FlipFriendsInteractionSystem.Offset(*player), FlipFriendsInteractionSystem.HalfSize(*player))) continue;
                         int bit = 1 << (int)player->Player;
                         contacts |= bit;
-                        if ((device->PlayerContacts & bit) == 0) Apply(frame, transform->Position, player, configs[index]);
+                        if ((device->PlayerContacts & bit) == 0) Apply(frame, transform->Position, player, config);
                     }
                     device->PlayerContacts = contacts;
                 }

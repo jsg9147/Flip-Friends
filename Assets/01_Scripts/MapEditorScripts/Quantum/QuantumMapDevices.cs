@@ -20,6 +20,7 @@ namespace FlipFriends.Maps
         public float cooldownSeconds;
         public Vector2 renderCenter, renderSize;
         public Sprite defaultSprite, pressedSprite;
+        public bool hideVisual;
     }
 
     public sealed class QuantumMapDevices : ScriptableObject

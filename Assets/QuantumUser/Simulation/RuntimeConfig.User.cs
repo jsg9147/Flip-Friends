@@ -20,6 +20,7 @@
         public Photon.Deterministic.FPVector2[] BoxSizes;
         public FlipFriendsDeviceConfig[] Devices;
         public FlipFriendsTerrainContour[] TerrainContours;
+        public FlipFriendsTerrainContour[] BoxOnlyTerrain;
         public FlipFriendsTrapConfig[] Traps;
         public FlipFriendsLauncherConfig[] Launchers;
         public FlipFriendsMotionConfig[] Motions;
@@ -48,7 +49,9 @@
         public Photon.Deterministic.FP[] Ease;
         public Photon.Deterministic.FP Speed, RotationSpeed, RandomRange;
         public int SegmentTicks, WaitTicks, ReturnTicks, InitialTicks;
-        public bool Cyclic, Repeat, DetectPlayer, Disappear, DisableOnComplete, RandomRotation;
+        public bool Cyclic, Repeat, DetectPlayer, Disappear, DisableOnComplete, RandomRotation, IsOneWay;
+        public bool OverlaysTerrain;
+        public Photon.Deterministic.FP[] RotationProfile;
         public string ToggleGroup;
         public int ToggleTicks;
         public bool InitialActive;
@@ -61,6 +64,8 @@
         public int Target, CooldownTicks;
         // Target이 -1이면 벨트만 있는 그룹이며, 그 그룹 첫 벨트(Conveyors 색인)가 수동 반전 홀짝을 저장한다.
         public int ConveyorAnchor;
+        // 0은 정적 스위치. 움직이는 발판은 Motion 색인 + 1로 저장한다.
+        public int CarrierMotion;
         public bool IsDoor, DetectPlayers, DetectBoxes;
         public Photon.Deterministic.FPVector2 Center, HalfSize;
     }
@@ -98,6 +103,7 @@
     [System.Serializable]
     public struct FlipFriendsLauncherConfig
     {
+        public bool FollowsMotion;
         public string Id;
         public int Kind;
         public Photon.Deterministic.FPVector2 Origin, Center;

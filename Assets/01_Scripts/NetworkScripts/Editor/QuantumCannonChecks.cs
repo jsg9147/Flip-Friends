@@ -64,7 +64,7 @@ public static class QuantumCannonChecks
             QuantumMapConversion Convert(QuantumOfficialStageData data) => QuantumOfficialStageConverter.Convert(data, terrain, null);
             var converted = Convert(read.Data);
             Require(converted.ContentHash == Asset.ContentHash && Asset.Agreement.StartsWith("공식4:") && converted.Cannons.Count == 4, "재변환 해시/공식4/대포4");
-            Require(Config().CustomMapAgreement.StartsWith(Asset.Agreement + ":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-18", "제품16 합의");
+            Require(Config().CustomMapAgreement.StartsWith(Asset.Agreement + ":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-19", "제품16 합의");
             var fast = converted.Cannons.Single(c => c.Id.EndsWith("/빠른 대포"));
             Require(fast.IntervalTicks == FP.FromString("7.5") && fast.Velocity == new FPVector2(-30, 0) && fast.Muzzle == new FPVector2(19, 3), "빠른 대포 7.5틱·속도·포구");
             var down = converted.Cannons.Single(c => c.Id.EndsWith("/하강 대포"));

@@ -126,12 +126,14 @@ namespace FlipFriends.Network
                 if (!flow.Content.MotionVisuals.Exists(m => m.id == trap.id)) AddTrap(trap);
             foreach (var button in flow.Content.MotionResets)
             {
+                if (flow.Content.MotionResetVisuals.Exists(visual => visual.id == button.Id && visual.idleSprite != null)) continue;
                 var box = new QuantumMapBox { Center = button.Center, Size = button.HalfSize * 2 };
                 if (resetButtonSprite != null) AddSprite("발판 리셋 버튼", ToVector(box.Center), ToVector(box.Size), resetButtonSprite);
                 else AddBox(box, new Color(0.9f, 0.6f, 0.2f), "발판 리셋 버튼");
             }
             foreach (var launcher in flow.Content.LauncherVisuals)
-                AddSprite("스프링/바운스 표시 " + launcher.id, launcher.renderCenter, launcher.renderSize, launcher.sprite);
+                if (!flow.Content.MotionVisuals.Exists(m => m.id == launcher.id))
+                    AddSprite("스프링/바운스 표시 " + launcher.id, launcher.renderCenter, launcher.renderSize, launcher.sprite);
             bool hasOriginalOneWay = flow.RunningOfficialStage is { } officialStage && officialStage.SourceStagePrefab != null;
             if (!hasOriginalOneWay)
                 foreach (var platform in flow.Content.OneWayVisuals)
@@ -201,6 +203,7 @@ namespace FlipFriends.Network
         private void AddTrap(QuantumTrapSource trap)
         {
             var view = AddSprite("트랩 표시 " + trap.id, trap.renderCenter, trap.renderSize, trap.sprite);
+            view.transform.rotation = Quaternion.Euler(0, 0, trap.renderAngle);
             view.flipX = trap.flipX;
         }
 
@@ -415,14 +418,20 @@ namespace FlipFriends.Network
             {
                 var tilemap = tilemapRenderer.GetComponent<Tilemap>();
                 var groundCollider = tilemapRenderer.GetComponent<TilemapCollider2D>();
-                bool terrain = groundCollider != null && (groundCollider.CompareTag("Ground") || groundCollider.CompareTag("Through"));
+                bool terrain = tilemapRenderer.enabled && tilemapRenderer.GetComponent<QuantumStageTerrainToggle>() == null &&
+                    (groundCollider != null &&
+                        (groundCollider.CompareTag("Ground") || groundCollider.CompareTag("Through") || groundCollider.CompareTag("OnlyObj")) ||
+                     groundCollider == null && (tilemapRenderer.name == "Background" || tilemapRenderer.CompareTag("Reset")));
                 tilemapRenderer.enabled = terrain;
                 if (terrain && tilemap == null) tilemapRenderer.enabled = false;
             }
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
-                if (renderer is not TilemapRenderer) renderer.enabled = false;
+                if (renderer is not TilemapRenderer && renderer.GetComponent<TextMeshPro>() == null) renderer.enabled = false;
             foreach (var collider in instance.GetComponentsInChildren<Collider2D>(true)) collider.enabled = false;
-            foreach (var behaviour in instance.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled = false;
+            foreach (var behaviour in instance.GetComponentsInChildren<MonoBehaviour>(true))
+                if (behaviour is not TextMeshPro) behaviour.enabled = false;
+            foreach (var animator in instance.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+            motions?.BindStageVisuals(instance.transform);
             return instance.GetComponentsInChildren<TilemapRenderer>(true).Any(renderer => renderer.enabled);
         }
 

@@ -1,0 +1,546 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20383465417881e4faa925e49e8018fc, type: 3}
+  m_Name: Stage
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumOfficialStageAsset
+  displayName: "1\uC778 \uC2A4\uD14C\uC774\uC9C0 3"
+  data:
+    stageId: official-stage-4
+    spawns:
+    - {x: 0, y: 0}
+    - {x: 1, y: 0}
+    - {x: 2, y: 0}
+    - {x: 3, y: 0}
+    boxes: []
+    goals:
+    - center: {x: -18.36, y: 45.5}
+      size: {x: 0.625, y: 1}
+    ropes:
+    - center: {x: 0, y: 0.5}
+      size: {x: 0.35, y: 5}
+    - center: {x: 0, y: 5.5}
+      size: {x: 0.35, y: 5}
+    - center: {x: 0, y: 10.5}
+      size: {x: 0.35, y: 5}
+    - center: {x: 0, y: 15.5}
+      size: {x: 0.35, y: 5}
+    - center: {x: -17.5, y: 42.5}
+      size: {x: 0.34999847, y: 5}
+    traps:
+    - id: official-stage-4/Monster/Canon
+      origin: {x: -6.5, y: 6.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: -7, y: 6}
+      - {x: -6, y: 6}
+      - {x: -6, y: 6.8104095}
+      - {x: -7, y: 6.8104095}
+      renderCenter: {x: -6.5, y: 6.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 0
+    - id: official-stage-4/Monster/Canon (5)
+      origin: {x: -6.5, y: 10.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: -7, y: 10}
+      - {x: -6, y: 10}
+      - {x: -6, y: 10.81041}
+      - {x: -7, y: 10.81041}
+      renderCenter: {x: -6.5, y: 10.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 0
+    - id: official-stage-4/Monster/Canon (6)
+      origin: {x: -6.5, y: 14.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: -7, y: 14}
+      - {x: -6, y: 14}
+      - {x: -6, y: 14.81041}
+      - {x: -7, y: 14.81041}
+      renderCenter: {x: -6.5, y: 14.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 0
+    - id: official-stage-4/Monster/Canon (1)
+      origin: {x: 6.52, y: 4.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 6.02, y: 4}
+      - {x: 7.02, y: 4}
+      - {x: 7.02, y: 4.8104095}
+      - {x: 6.02, y: 4.8104095}
+      renderCenter: {x: 6.52, y: 4.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 1
+    - id: official-stage-4/Monster/Canon (2)
+      origin: {x: 6.52, y: 8.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 6.02, y: 8}
+      - {x: 7.02, y: 8}
+      - {x: 7.02, y: 8.81041}
+      - {x: 6.02, y: 8.81041}
+      renderCenter: {x: 6.52, y: 8.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 1
+    - id: official-stage-4/Monster/Canon (3)
+      origin: {x: 6.52, y: 12.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 6.02, y: 12}
+      - {x: 7.02, y: 12}
+      - {x: 7.02, y: 12.81041}
+      - {x: 6.02, y: 12.81041}
+      renderCenter: {x: 6.52, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 1
+    - id: official-stage-4/Monster/Canon (4)
+      origin: {x: 6.52, y: 16.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 6.02, y: 16}
+      - {x: 7.02, y: 16}
+      - {x: 7.02, y: 16.81041}
+      - {x: 6.02, y: 16.81041}
+      renderCenter: {x: 6.52, y: 16.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 1
+    - id: official-stage-4/Monster/Canon (7)
+      origin: {x: -19.5, y: 27.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: -20, y: 27}
+      - {x: -19, y: 27}
+      - {x: -19, y: 27.81041}
+      - {x: -20, y: 27.81041}
+      renderCenter: {x: -19.5, y: 27.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 0
+    - id: official-stage-4/Monster/Canon (8)
+      origin: {x: 14.5, y: 37.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 14, y: 37}
+      - {x: 15, y: 37}
+      - {x: 15, y: 37.81041}
+      - {x: 14, y: 37.81041}
+      renderCenter: {x: 14.5, y: 37.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 1
+    - id: official-stage-4/Monster/Canon (9)
+      origin: {x: 14.5, y: 42.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 14, y: 42}
+      - {x: 15, y: 42}
+      - {x: 15, y: 42.81041}
+      - {x: 14, y: 42.81041}
+      renderCenter: {x: 14.5, y: 42.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 1
+    - id: official-stage-4/Monster/Canon (10)
+      origin: {x: 2.5, y: 33.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 2, y: 33}
+      - {x: 3, y: 33}
+      - {x: 3, y: 33.81041}
+      - {x: 2, y: 33.81041}
+      renderCenter: {x: 2.5, y: 33.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: 73d84cbed98011845993eae6ebbbb6ef, type: 3}
+      flipX: 1
+    launchers: []
+    motions: []
+    motionResets: []
+    switches: []
+    conveyors: []
+    cannons:
+    - id: official-stage-4/Monster/Canon
+      origin: {x: -6.5, y: 6.5}
+      direction: {x: 1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (5)
+      origin: {x: -6.5, y: 10.5}
+      direction: {x: 1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (6)
+      origin: {x: -6.5, y: 14.5}
+      direction: {x: 1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (1)
+      origin: {x: 6.52, y: 4.5}
+      direction: {x: -1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (2)
+      origin: {x: 6.52, y: 8.5}
+      direction: {x: -1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (3)
+      origin: {x: 6.52, y: 12.5}
+      direction: {x: -1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (4)
+      origin: {x: 6.52, y: 16.5}
+      direction: {x: -1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (7)
+      origin: {x: -19.5, y: 27.5}
+      direction: {x: 1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (8)
+      origin: {x: 14.5, y: 37.5}
+      direction: {x: -1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (9)
+      origin: {x: 14.5, y: 42.5}
+      direction: {x: -1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    - id: official-stage-4/Monster/Canon (10)
+      origin: {x: 2.5, y: 33.5}
+      direction: {x: -1, y: 0}
+      delay: 0
+      interval: 2
+      speed: 10
+      distance: 20
+      radius: 0.25
+      projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
+    oneWays:
+    - id: official-stage-4/OneWay/6,3
+      left: 6
+      right: 7
+      top: 4
+      renderCenter: {x: 6.5, y: 3.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-7,5
+      left: -7
+      right: -6
+      top: 6
+      renderCenter: {x: -6.5, y: 5.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/6,7
+      left: 6
+      right: 7
+      top: 8
+      renderCenter: {x: 6.5, y: 7.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-7,9
+      left: -7
+      right: -6
+      top: 10
+      renderCenter: {x: -6.5, y: 9.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/6,11
+      left: 6
+      right: 7
+      top: 12
+      renderCenter: {x: 6.5, y: 11.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-7,13
+      left: -7
+      right: -6
+      top: 14
+      renderCenter: {x: -6.5, y: 13.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/6,15
+      left: 6
+      right: 7
+      top: 16
+      renderCenter: {x: 6.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-4,17
+      left: -4
+      right: 4
+      top: 18
+      renderCenter: {x: 0, y: 17.5}
+      renderSize: {x: 8, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-8,25
+      left: -8
+      right: -6
+      top: 26
+      renderCenter: {x: -7, y: 25.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/4,25
+      left: 4
+      right: 6
+      top: 26
+      renderCenter: {x: 5, y: 25.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-11,26
+      left: -11
+      right: -9
+      top: 27
+      renderCenter: {x: -10, y: 26.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-5,26
+      left: -5
+      right: -3
+      top: 27
+      renderCenter: {x: -4, y: 26.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/1,26
+      left: 1
+      right: 3
+      top: 27
+      renderCenter: {x: 2, y: 26.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-14,27
+      left: -14
+      right: -12
+      top: 28
+      renderCenter: {x: -13, y: 27.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-2,27
+      left: -2
+      right: 0
+      top: 28
+      renderCenter: {x: -1, y: 27.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-17,28
+      left: -17
+      right: -15
+      top: 29
+      renderCenter: {x: -16, y: 28.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-20,29
+      left: -20
+      right: -18
+      top: 30
+      renderCenter: {x: -19, y: 29.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-17,30
+      left: -17
+      right: -15
+      top: 31
+      renderCenter: {x: -16, y: 30.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-14,31
+      left: -14
+      right: -12
+      top: 32
+      renderCenter: {x: -13, y: 31.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-11,32
+      left: -11
+      right: -9
+      top: 33
+      renderCenter: {x: -10, y: 32.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-8,32
+      left: -8
+      right: -6
+      top: 33
+      renderCenter: {x: -7, y: 32.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-5,33
+      left: -5
+      right: -2
+      top: 34
+      renderCenter: {x: -3.5, y: 33.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/0,35
+      left: 0
+      right: 3
+      top: 36
+      renderCenter: {x: 1.5, y: 35.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/5,37
+      left: 5
+      right: 8
+      top: 38
+      renderCenter: {x: 6.5, y: 37.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-14,39
+      left: -14
+      right: -13
+      top: 40
+      renderCenter: {x: -13.5, y: 39.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/2,39
+      left: 2
+      right: 3
+      top: 40
+      renderCenter: {x: 2.5, y: 39.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-12,40
+      left: -12
+      right: -11
+      top: 41
+      renderCenter: {x: -11.5, y: 40.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/0,40
+      left: 0
+      right: 1
+      top: 41
+      renderCenter: {x: 0.5, y: 40.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-10,41
+      left: -10
+      right: -9
+      top: 42
+      renderCenter: {x: -9.5, y: 41.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-2,41
+      left: -2
+      right: -1
+      top: 42
+      renderCenter: {x: -1.5, y: 41.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-8,42
+      left: -8
+      right: -7
+      top: 43
+      renderCenter: {x: -7.5, y: 42.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-4,42
+      left: -4
+      right: -3
+      top: 43
+      renderCenter: {x: -3.5, y: 42.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-6,43
+      left: -6
+      right: -5
+      top: 44
+      renderCenter: {x: -5.5, y: 43.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-4/OneWay/-19,44
+      left: -19
+      right: -16
+      top: 45
+      renderCenter: {x: -17.5, y: 44.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    renderBounds:
+      m_Center: {x: -1, y: 28, z: 0}
+      m_Extent: {x: 30, y: 33, z: 0.1}
+  bakedMap: {fileID: 11400000, guid: 2985959845cf5264e928f67996b59c54, type: 2}
+  terrain: {fileID: 11400000, guid: a3e908c87ebf9e14a892c746f3b1b2c0, type: 2}
+  devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 5909408966509870161, guid: 8f7a77ee626a23a4b8e35a18349184cd, type: 3}
+  contentHash: 0d425d404b8296a43bc50eb23f6b452711193af7d2bfc3da325de31706f46669
+  minimumPlayers: 1
+  completionRevision: 1

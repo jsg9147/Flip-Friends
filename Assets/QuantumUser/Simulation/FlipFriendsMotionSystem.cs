@@ -56,7 +56,9 @@ namespace Quantum
                 state->Collidable = collidable; state->Cycle = cycle; state->ElapsedTicks = tick;
                 state->HasReturned = returned;
                 state->Phase = tick < 0 ? 1 : completed ? 3 : 2;
-                state->Angle = (state->Angle + state->RotationSpeed * frame.DeltaTime) % (FP.Pi * 2);
+                state->Angle = c.RotationProfile?.Length > 0
+                    ? c.RotationProfile[(frame.Number - frame.FlipFriendsMotionStartedFrame) % c.RotationProfile.Length]
+                    : (state->Angle + state->RotationSpeed * frame.DeltaTime) % (FP.Pi * 2);
                 if (returned && c.DetectPlayer) Reset(frame, c, state);
             }
         }
@@ -97,6 +99,12 @@ namespace Quantum
             while (switches.NextUnsafe(out _, out var state))
             {
                 var config = configs[state->ContentIndex];
+                if (!TryGetSwitchPosition(frame, config, out var buttonCenter))
+                {
+                    state->Contacts = 0;
+                    if (config.IsDoor) state->Active = false;
+                    continue;
+                }
                 int contacts = 0;
                 if (config.DetectPlayers)
                 {
@@ -106,10 +114,10 @@ namespace Quantum
                         if (player.IsFinished || FlipFriendsRespawnSystem.IsBlocked(frame, player)) continue;
                         var center = transform.Position + FlipFriendsInteractionSystem.Offset(player);
                         var half = FlipFriendsInteractionSystem.HalfSize(player);
-                        bool touching = config.IsDoor ? Overlap(center, half, config.Center, config.HalfSize) :
+                        bool touching = config.IsDoor ? Overlap(center, half, buttonCenter, config.HalfSize) :
                             !player.Carrier.IsValid && player.IsTouchingCeiling &&
-                            FPMath.Abs(center.X - config.Center.X) < half.X + config.HalfSize.X - Tolerance &&
-                            FPMath.Abs(center.Y + half.Y - config.Center.Y + config.HalfSize.Y) <= Tolerance;
+                            FPMath.Abs(center.X - buttonCenter.X) < half.X + config.HalfSize.X - Tolerance &&
+                            FPMath.Abs(center.Y + half.Y - buttonCenter.Y + config.HalfSize.Y) <= Tolerance;
                         if (touching) contacts++;
                     }
                 }
@@ -118,7 +126,7 @@ namespace Quantum
                     var boxes = frame.Filter<Transform2D, FlipFriendsBox>();
                     while (boxes.Next(out _, out var transform, out var box))
                         if (!box.RespawnPending && box.RespawnFrame != frame.Number &&
-                            Overlap(transform.Position, box.HalfSize, config.Center, config.HalfSize)) contacts++;
+                            Overlap(transform.Position, box.HalfSize, buttonCenter, config.HalfSize)) contacts++;
                 }
                 state->Contacts = contacts;
                 if (config.IsDoor)
@@ -135,6 +143,22 @@ namespace Quantum
             }
         }
 
+        public static bool TryGetSwitchPosition(Frame frame, FlipFriendsStageSwitchConfig config, out FPVector2 center)
+        {
+            center = config.Center;
+            if (config.CarrierMotion == 0) return true;
+            int index = config.CarrierMotion - 1;
+            var motions = frame.Filter<FlipFriendsMotion>();
+            while (motions.Next(out _, out var state))
+            {
+                if (state.ContentIndex != index) continue;
+                if (!state.Collidable) return false;
+                center += state.Position - frame.RuntimeConfig.Motions[index].Origin;
+                return true;
+            }
+            return false;
+        }
+
         private static void ToggleTerrain(Frame f)
         {
             var configs = f.RuntimeConfig.Motions;
@@ -148,10 +172,15 @@ namespace Quantum
                 // 같은 버튼의 접촉은 한 요청이다. 서로 다른 버튼의 반전과 자동 위상을 합산한 뒤 한 번만 적용한다.
                 bool odd = c.ToggleTicks > 0 && ((f.Number - f.FlipFriendsMotionStartedFrame) / c.ToggleTicks & 1) != 0;
                 bool canChange = true;
+                bool isDoor = false;
                 var switches = f.Filter<FlipFriendsStageSwitch>();
                 while (switches.Next(out _, out var button))
                     if (f.RuntimeConfig.StageSwitches[button.ContentIndex].Target == i &&
-                        f.RuntimeConfig.StageSwitches[button.ContentIndex].IsDoor) odd = button.Active;
+                        f.RuntimeConfig.StageSwitches[button.ContentIndex].IsDoor)
+                    {
+                        isDoor = true;
+                        odd |= button.Active;
+                    }
                 var query = f.Filter<FlipFriendsMotion>();
                 while (query.Next(out _, out var target))
                     if (target.ContentIndex == i) { odd ^= target.Cycle != 0; break; }
@@ -160,7 +189,7 @@ namespace Quantum
                 {
                     var part = configs[s.ContentIndex];
                     if (part.Kind != 4 || part.ToggleGroup != c.ToggleGroup || part.InitialActive == odd || s.Collidable) continue;
-                    if (FlipFriendsTerrain.Overlaps(f.RuntimeConfig.TerrainContours, s.Position, part.HalfSize)) canChange = false;
+                    if (!isDoor && !part.OverlaysTerrain && FlipFriendsTerrain.Overlaps(f.RuntimeConfig.TerrainContours, s.Position, part.HalfSize)) canChange = false;
                     var players = f.Filter<Transform2D, FlipFriendsPlayer>();
                     while (players.Next(out _, out var t, out var p)) if (!p.IsFinished && !p.RespawnPending && Overlap(s.Position, part.HalfSize, t.Position + FlipFriendsInteractionSystem.Offset(p), FlipFriendsInteractionSystem.HalfSize(p))) canChange = false;
                     var boxes = f.Filter<Transform2D, FlipFriendsBox>();
@@ -169,7 +198,7 @@ namespace Quantum
                     while (others.Next(out _, out var other))
                     {
                         var oc = configs[other.ContentIndex];
-                        if (oc.Kind == 4 && oc.ToggleGroup == c.ToggleGroup || !other.Collidable) continue;
+                        if (oc.Kind == 4 && oc.ToggleGroup == c.ToggleGroup || oc.IsOneWay || !other.Collidable) continue;
                         if (Overlap(s.Position, part.HalfSize, other.Position, oc.HalfSize)) canChange = false;
                     }
                 }
@@ -261,25 +290,27 @@ namespace Quantum
             var input = f.FlipFriendsInput(p.Player);
             bool jumping = input.Jump.IsDown && !p.WasJumpHeld || p.Velocity.Y > 0 || p.IsClimbed;
             if (!jumping && Passenger(c, s, t, p)) return delta;
+            if (c.IsOneWay) return default;
             return Push(c, s, t.Position + FlipFriendsInteractionSystem.Offset(p), FlipFriendsInteractionSystem.HalfSize(p), delta);
         }
 
-        private static bool FitsSweep(Frame f, FPVector2 center, FPVector2 half, FPVector2 d, int ignored)
+        private static bool FitsSweep(Frame f, FPVector2 center, FPVector2 half, FPVector2 d, int ignored, bool isBox = false)
         {
-            if (FlipFriendsMovementSystem.LimitAxis(f, center, d.X, true, half, ignored) != d.X) return false;
+            if (FlipFriendsMovementSystem.LimitAxis(f, center, d.X, true, half, ignored, isBox) != d.X) return false;
             center.X += d.X;
-            return FlipFriendsMovementSystem.LimitAxis(f, center, d.Y, false, half, ignored) == d.Y;
+            return FlipFriendsMovementSystem.LimitAxis(f, center, d.Y, false, half, ignored, isBox) == d.Y;
         }
 
         private static bool CanAdvance(Frame f, FlipFriendsMotionConfig c, FlipFriendsMotion s, FPVector2 d, bool collidable)
         {
             if (!collidable || !s.Collidable || d == default) return true;
-            if (!FitsSweep(f, s.Position, c.HalfSize, d, s.ContentIndex)) return false;
+            if (!c.IsOneWay && !FitsSweep(f, s.Position, c.HalfSize, d, s.ContentIndex)) return false;
             var q = f.Filter<Transform2D, FlipFriendsPlayer>();
             while (q.Next(out var e, out var t, out var p))
             {
                 if (p.Carrier.IsValid || p.IsFinished || p.RespawnPending) continue;
                 var move = PlayerDelta(f, c, s, t, p, d);
+                if (c.IsOneWay && move == default) continue;
                 var center = t.Position + FlipFriendsInteractionSystem.Offset(p); var half = FlipFriendsInteractionSystem.HalfSize(p);
                 if (!FitsSweep(f, center, half, move, s.ContentIndex)) return false;
                 if (p.Held.IsValid)
@@ -287,9 +318,9 @@ namespace Quantum
                     bool isPlayer = f.TryGet<FlipFriendsPlayer>(p.Held, out var held);
                     var h = isPlayer ? FlipFriendsInteractionSystem.HalfSize(held) : f.Get<FlipFriendsBox>(p.Held).HalfSize;
                     var at = t.Position + FlipFriendsInteractionSystem.HeldOffset + (isPlayer ? FlipFriendsInteractionSystem.Offset(held) : default);
-                    if (!FitsSweep(f, at, h, move, s.ContentIndex) || Overlap(at + move, h, s.Position + d, c.HalfSize)) return false;
+                    if (!FitsSweep(f, at, h, move, s.ContentIndex, isBox: !isPlayer) || !c.IsOneWay && Overlap(at + move, h, s.Position + d, c.HalfSize)) return false;
                 }
-                if (Overlap(center + move, half, s.Position + d, c.HalfSize)) return false;
+                if (!c.IsOneWay && Overlap(center + move, half, s.Position + d, c.HalfSize)) return false;
                 // 다른 승객도 같은 이동량을 적용할 수 있을 때만 몸체끼리 함께 전진한다.
                 var others = f.Filter<Transform2D, FlipFriendsPlayer>();
                 while (others.Next(out var other, out var ot, out var op))
@@ -301,6 +332,7 @@ namespace Quantum
                 var boxes = f.Filter<Transform2D, FlipFriendsBox>();
                 while (boxes.Next(out _, out var bt, out var b)) if (!b.Carrier.IsValid && !b.RespawnPending && Overlap(center + move, half, bt.Position, b.HalfSize)) return false;
             }
+            if (c.IsOneWay) return true;
             // 원본 느슨한 상자에는 탑승 운반을 추가하지 않는다. 밀어 겹칠 때는 발판을 대기시킨다.
             var loose = f.Filter<Transform2D, FlipFriendsBox>();
             while (loose.Next(out _, out var bt, out var b)) if (!b.Carrier.IsValid && !b.RespawnPending &&
@@ -323,6 +355,7 @@ namespace Quantum
 
         private static bool CanReset(Frame f, FlipFriendsMotionConfig c, int ignored)
         {
+            if (c.IsOneWay) return true;
             if (Overlaps(f, c.Origin, c.HalfSize, ignored) || FlipFriendsTerrain.Overlaps(f.RuntimeConfig.TerrainContours, c.Origin, c.HalfSize)) return false;
             var q = f.Filter<Transform2D, FlipFriendsPlayer>();
             while (q.Next(out _, out var t, out var p)) if (!p.IsFinished && !p.RespawnPending && Overlap(c.Origin, c.HalfSize, t.Position + FlipFriendsInteractionSystem.Offset(p), FlipFriendsInteractionSystem.HalfSize(p))) return false;
@@ -372,12 +405,16 @@ namespace Quantum
             if (configs != null)
             {
                 var q = f.Filter<FlipFriendsMotion>();
-                while (q.Next(out _, out var s)) if (s.ContentIndex != ignored && s.Collidable && Overlap(center, half, s.Position, configs[s.ContentIndex].HalfSize)) return true;
+                while (q.Next(out _, out var s))
+                    if (s.ContentIndex != ignored && s.Collidable && !configs[s.ContentIndex].IsOneWay &&
+                        Overlap(center, half, s.Position, configs[s.ContentIndex].HalfSize)) return true;
             }
             var resets = f.RuntimeConfig.MotionResets;
             if (resets != null) foreach (var r in resets) if (!r.IsTrigger && Overlap(center, half, r.Center, r.HalfSize)) return true;
             var switches = f.RuntimeConfig.StageSwitches;
-            if (switches != null) foreach (var s in switches) if (!s.IsDoor && Overlap(center, half, s.Center, s.HalfSize)) return true;
+            if (switches != null) foreach (var s in switches)
+                if (!s.IsDoor && (s.CarrierMotion == 0 || s.CarrierMotion != ignored + 1) &&
+                    TryGetSwitchPosition(f, s, out var at) && Overlap(center, half, at, s.HalfSize)) return true;
             return false;
         }
 
@@ -396,12 +433,25 @@ namespace Quantum
             if (configs != null)
             {
                 var q = f.Filter<FlipFriendsMotion>();
-                while (q.Next(out _, out var s)) if (s.ContentIndex != ignored && s.Collidable) Test(s.Position, configs[s.ContentIndex].HalfSize);
+                while (q.Next(out _, out var s))
+                {
+                    if (s.ContentIndex == ignored || !s.Collidable) continue;
+                    var c = configs[s.ContentIndex];
+                    if (!c.IsOneWay) Test(s.Position, c.HalfSize);
+                    else if (ignored < 0 && !horizontal && amount < 0 &&
+                        FPMath.Abs(center.X - s.Position.X) < half.X + c.HalfSize.X)
+                    {
+                        FP gap = center.Y - half.Y - s.Position.Y - c.HalfSize.Y;
+                        if (gap >= 0) allowed = FPMath.Min(allowed, gap);
+                    }
+                }
             }
             var resets = f.RuntimeConfig.MotionResets;
             if (resets != null) foreach (var r in resets) if (!r.IsTrigger) Test(r.Center, r.HalfSize);
             var switches = f.RuntimeConfig.StageSwitches;
-            if (switches != null) foreach (var s in switches) if (!s.IsDoor) Test(s.Center, s.HalfSize);
+            if (switches != null) foreach (var s in switches)
+                if (!s.IsDoor && (s.CarrierMotion == 0 || s.CarrierMotion != ignored + 1) &&
+                    TryGetSwitchPosition(f, s, out var at)) Test(at, s.HalfSize);
             return allowed * sign;
         }
 

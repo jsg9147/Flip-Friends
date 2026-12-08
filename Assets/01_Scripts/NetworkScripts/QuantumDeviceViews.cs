@@ -18,6 +18,12 @@ namespace FlipFriends.Network
             this.content = content;
             foreach (var source in content.DeviceVisuals)
             {
+                if (source.hideVisual)
+                {
+                    sprites.Add(null);
+                    labels.Add(null);
+                    continue;
+                }
                 var root = new GameObject("Quantum 장치 표시 " + source.id);
                 root.transform.SetParent(parent, false);
                 root.transform.position = source.renderCenter;
@@ -53,6 +59,7 @@ namespace FlipFriends.Network
             while (query.Next(out _, out var state))
             {
                 int i = state.ContentIndex; var config = content.Devices[i]; var source = content.DeviceVisuals[i];
+                if (source.hideVisual) continue;
                 int ticks = Math.Max(0, state.CooldownUntil - frame.Number);
                 if (source.defaultSprite != null) sprites[i].sprite = ticks > 0 && source.pressedSprite != null ? source.pressedSprite : source.defaultSprite;
                 labels[i].text = config.Kind switch

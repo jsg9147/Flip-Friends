@@ -183,7 +183,8 @@ namespace Quantum
                 bool isPlayer = frame.Unsafe.TryGetPointer<FlipFriendsPlayer>(held, out var player);
                 var half = isPlayer ? FlipFriendsInteractionSystem.HalfSize(*player) : frame.Get<FlipFriendsBox>(held).HalfSize;
                 var above = state->RespawnPosition + FlipFriendsInteractionSystem.HeldOffset;
-                if (IsOutside(frame.RuntimeConfig, above) || !FlipFriendsDeviceSystem.CanPlace(frame, above, half, entity, held)) return;
+                if (IsOutside(frame.RuntimeConfig, above) ||
+                    !FlipFriendsDeviceSystem.CanPlace(frame, above, half, entity, held, isBox: frame.Has<FlipFriendsBox>(held))) return;
                 if (isPlayer)
                 {
                     player->RespawnPending = false; player->RespawnFrame = frame.Number;

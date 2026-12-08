@@ -139,7 +139,9 @@ namespace Quantum
                     { selected = entity; bestRay = ray; bestDistance = distance; }
                 }
             }
-            if (!selected.IsValid) return false;
+            if (!selected.IsValid ||
+                frame.TryGet<FlipFriendsBox>(selected, out var selectedBox) &&
+                FlipFriendsTerrain.Overlaps(frame.RuntimeConfig.BoxOnlyTerrain, position + HeldOffset, selectedBox.HalfSize)) return false;
             state->Held = selected;
             state->ReleaseFrame = frame.Number + 9;
             state->PickupCount++;
@@ -232,6 +234,8 @@ namespace Quantum
         {
             if (FlipFriendsMotionSystem.Overlaps(frame, center, half)) return false;
             if (FlipFriendsTerrain.Overlaps(frame.RuntimeConfig.TerrainContours, center, half)) return false;
+            if (target.IsValid && frame.Has<FlipFriendsBox>(target) &&
+                FlipFriendsTerrain.Overlaps(frame.RuntimeConfig.BoxOnlyTerrain, center, half)) return false;
             var map = frame.Map.StaticColliders2D;
             for (int i = 0; i < map.Length; i++)
                 if (Overlaps(center, half - new FPVector2(Skin * 2, Skin * 2), map[i].Position, map[i].BoxExtents)) return false;

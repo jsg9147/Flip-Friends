@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Photon.Deterministic;
+using Quantum;
 
 namespace FlipFriends.Maps
 {
@@ -53,15 +54,32 @@ namespace FlipFriends.Maps
             }
             foreach (var goal in Areas(data.goals, "도착점", data.stageId)) { result.Goals.Add(goal); lines.Add("도착=" + Key(goal.Center) + "/" + Key(goal.Size)); }
             foreach (var rope in Areas(data.ropes, "로프", data.stageId)) { result.Ropes.Add(rope); lines.Add("로프=" + Key(rope.Center) + "/" + Key(rope.Size)); }
+            if (data.boxOnlyTerrain?.Length > 0)
+            {
+                result.BoxOnlyTerrain = Areas(data.boxOnlyTerrain, "상자 전용 지형", data.stageId).Select((part, index) =>
+                {
+                    var half = part.Size / 2;
+                    var min = part.Center - half;
+                    var max = part.Center + half;
+                    lines.Add("상자전용지형1=" + Key(part.Center) + "/" + Key(part.Size));
+                    return new FlipFriendsTerrainContour
+                    {
+                        Id = $"{data.stageId}/only-box/{index}",
+                        Vertices = new[] { min, new FPVector2(max.X, min.Y), max, new FPVector2(min.X, max.Y) }
+                    };
+                }).ToArray();
+            }
             var boxSize = QuantumMapConverter.Q(QuantumStageBox.Size);
             foreach (var center in (data.boxes ?? Array.Empty<UnityEngine.Vector2>()).Select(Q).OrderBy(p => p.X.RawValue).ThenBy(p => p.Y.RawValue))
             {
                 var box = new QuantumMapBox { Center = center, Size = new FPVector2(boxSize, boxSize) };
+                if (FlipFriendsTerrain.Overlaps(result.BoxOnlyTerrain, center, box.Size / 2))
+                    throw new InvalidOperationException($"{data.stageId}: 상자 시작점이 상자 전용 지형에 겹칩니다.");
                 result.MovableBoxes.Add(box);
                 lines.Add($"상자={Key(box.Center)}/{Key(box.Size)};중력9.8;감속1.5;낙하12");
             }
             AddTraps(result, lines, data.traps, data.stageId, data.motions);
-            AddLaunchers(result, lines, data.launchers, data.stageId);
+            AddLaunchers(result, lines, data.launchers, data.stageId, data.motions);
             QuantumMotionConverter.Add(result, lines, data);
             QuantumCannonConverter.Add(result, lines, data);
             AddOneWays(result, lines, data.oneWays, data.stageId);
@@ -126,7 +144,7 @@ namespace FlipFriends.Maps
             return vertices;
         }
 
-        private static void AddLaunchers(QuantumMapConversion result, List<string> lines, QuantumLauncherSource[] sources, string stageId)
+        private static void AddLaunchers(QuantumMapConversion result, List<string> lines, QuantumLauncherSource[] sources, string stageId, QuantumMotionSource[] motions)
         {
             if ((sources?.Length ?? 0) > MaxLaunchers) throw new InvalidOperationException($"공식 스테이지 {stageId}: 스프링/바운스 {MaxLaunchers}개 상한을 초과했습니다.");
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -152,7 +170,9 @@ namespace FlipFriends.Maps
                     vertices = ConvexVertices(source.vertices, at);
                 }
                 var config = new Quantum.FlipFriendsLauncherConfig { Id = source.id, Kind = source.kind, Origin = Q(source.origin), Center = Q(source.center), Radius = radius, Vertices = vertices };
+                config.FollowsMotion = motions?.Any(motion => motion != null && motion.id == source.id) == true;
                 result.Launchers.Add(config); result.LauncherVisuals.Add(source);
+                if (config.FollowsMotion) lines.Add($"이동발사1={source.id}");
                 lines.Add($"발사={source.id.Length}:{source.id};종류={source.kind};기준={Key(config.Origin)};원={Key(config.Center)}/{Raw(radius)};꼭짓점={string.Join("/", vertices.Select(Key))};표시={Key(Q(source.renderCenter))}/{Key(Q(source.renderSize))}");
             }
         }

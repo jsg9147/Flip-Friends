@@ -52,9 +52,21 @@ public static class QuantumTilemapReader
             tile.attachedRigidbody != null && tile.attachedRigidbody.bodyType != RigidbodyType2D.Kinematic)
             throw new InvalidOperationException($"Reset {id} 위치={root.position}: 원본 정적 Tilemap 트리거/목적지를 확인하세요.");
         validateTargets?.Invoke();
+        var rectangles = ReadRectangles(tile, id);
+        var renderer = tile.GetComponent<TilemapRenderer>();
+        if (renderer == null || !renderer.enabled) throw new InvalidOperationException($"Reset {id}: 렌더러 누락입니다.");
+        return new QuantumDeviceSource { id = id, kind = 1, center = rectangles[0].center, size = rectangles[0].size,
+            contactCenters = rectangles.Select(part => part.center).ToArray(), contactSizes = rectangles.Select(part => part.size).ToArray(),
+            destination = destination.position, detectPlayers = detectPlayers, detectBoxes = detectBoxes,
+            onlyBoxReset = onlyBoxReset, renderCenter = renderer.bounds.center, renderSize = renderer.bounds.size,
+            authoringSignature = signaturePrefix + AnimationUtility.CalculateTransformPath(destination, tile.transform.root) + ";" + Signature(tile.GetComponent<Tilemap>()) };
+    }
+
+    public static QuantumStageArea[] ReadRectangles(TilemapCollider2D tile, string id)
+    {
         tile.ProcessTilemapChanges(); var group = new PhysicsShapeGroup2D(); tile.GetShapes(group);
-        if (group.shapeCount == 0 || group.shapeCount > 256) throw new InvalidOperationException($"Reset {id}: 조각 수 제한입니다.");
-        var centers = new List<Vector2>(); var sizes = new List<Vector2>();
+        if (group.shapeCount == 0 || group.shapeCount > 256) throw new InvalidOperationException($"{id}: 조각 수 제한입니다.");
+        var rectangles = new QuantumStageArea[group.shapeCount];
         for (int i = 0; i < group.shapeCount; i++)
         {
             var shape = group.GetShape(i); var v = new List<Vector2>(); group.GetShapeVertices(i, v);
@@ -62,15 +74,10 @@ public static class QuantumTilemapReader
             var min = new Vector2(points.Min(p => p.x), points.Min(p => p.y)); var max = new Vector2(points.Max(p => p.x), points.Max(p => p.y));
             if (shape.shapeType != PhysicsShapeType2D.Polygon || shape.radius != 0 || points.Length != 4 || points.Distinct().Count() != 4 ||
                 points.Any(p => (p.x != min.x && p.x != max.x) || (p.y != min.y && p.y != max.y)))
-                throw new InvalidOperationException($"Reset {id} 조각{i} 위치={min}: 축 정렬 사각 Polygon만 지원합니다.");
-            centers.Add((min + max) / 2); sizes.Add(max - min);
+                throw new InvalidOperationException($"{id} 조각{i} 위치={min}: 축 정렬 사각 Polygon만 지원합니다.");
+            rectangles[i] = new QuantumStageArea { center = (min + max) / 2, size = max - min };
         }
-        var renderer = tile.GetComponent<TilemapRenderer>();
-        if (renderer == null || !renderer.enabled) throw new InvalidOperationException($"Reset {id}: 렌더러 누락입니다.");
-        return new QuantumDeviceSource { id = id, kind = 1, center = centers[0], size = sizes[0], contactCenters = centers.ToArray(), contactSizes = sizes.ToArray(),
-            destination = destination.position, detectPlayers = detectPlayers, detectBoxes = detectBoxes,
-            onlyBoxReset = onlyBoxReset, renderCenter = renderer.bounds.center, renderSize = renderer.bounds.size,
-            authoringSignature = signaturePrefix + AnimationUtility.CalculateTransformPath(destination, tile.transform.root) + ";" + Signature(tile.GetComponent<Tilemap>()) };
+        return rectangles;
     }
 
     public static string Key(Vector2[] points) => string.Join(";", points.Select(p => FormattableString.Invariant($"{QuantumMapConverter.Q(p.x).RawValue},{QuantumMapConverter.Q(p.y).RawValue}")));

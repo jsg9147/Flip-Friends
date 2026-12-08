@@ -1,0 +1,220 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e064d949a3f6b543bb50c6be840d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumMapTerrain
+  contours:
+  - id: official-stage-19/Grid/Ground/d06f4499f28da0a43cde0806ded6bb3ee7a0bb724e636aae9fee921189818e35
+    vertices:
+    - {x: -16.000029, y: 26}
+    - {x: -16.000029, y: 27}
+    - {x: -19, y: 26.999971}
+    - {x: -18.999971, y: 26}
+  - id: official-stage-19/Grid/Ground/183d3412ff69209f4bea30d4367d68edefe7c45137b0c1ce5d4fcdbeb36b884a
+    vertices:
+    - {x: -19.999971, y: 51}
+    - {x: -20, y: -2.9999707}
+    - {x: 20, y: -2.9999707}
+    - {x: 20, y: 59.99997}
+    - {x: -19.999971, y: 60}
+    - {x: -20, y: 52.00003}
+    - {x: -14.000029, y: 52}
+    - {x: -14, y: 51.00003}
+  - id: official-stage-19/Grid/Ground/3aa06b5021a2720d52e018ba3723838401940ec94cfca2f0928d6020bdc3ff7a
+    vertices:
+    - {x: -2.0000293, y: 25.625}
+    - {x: -2.0000293, y: 26}
+    - {x: -2.375, y: 25.999971}
+    - {x: -2.374971, y: 25.625}
+  - id: official-stage-19/Grid/Ground/43390ee7408daa099547c887b21bf0d55e911da1e3be8201faba4aac6e03a609
+    vertices:
+    - {x: -20.999971, y: -4}
+    - {x: -21, y: 60.99997}
+    - {x: 20.999971, y: 61}
+    - {x: 20.999971, y: -4}
+  - id: official-stage-19/Grid/Ground/036a28b72800101e7156ac833daa11dcf45c50824878400dee695f64297914aa
+    vertices:
+    - {x: -4.625029, y: 16.625}
+    - {x: -4.625029, y: 17}
+    - {x: -5, y: 16.999971}
+    - {x: -4.999971, y: 16.625}
+  - id: official-stage-19/Grid/Ground/f80e6fbf90e8ec744e9657ddbae58b8798e4a3d70f54b0e768a172c9238c551f
+    vertices:
+    - {x: -4.625029, y: 26.3125}
+    - {x: -4.625029, y: 26.687502}
+    - {x: -5, y: 26.687471}
+    - {x: -4.999971, y: 26.3125}
+  - id: official-stage-19/Grid/Ground/0fe9e9b18486f4a45c92ee2b1acecdad891069e98109d3eabfd767bba0a270c4
+    vertices:
+    - {x: -5.000029, y: 30.624998}
+    - {x: -5.000029, y: 31}
+    - {x: -5.375, y: 30.999971}
+    - {x: -5.374971, y: 30.624998}
+  - id: official-stage-19/Grid/Ground/b778350fb2b1b7a2633e2a92bd2a7daa5343f37ec955aae9dfbfaf407e002de3
+    vertices:
+    - {x: -0.6250293, y: 29}
+    - {x: -0.6250293, y: 29.375002}
+    - {x: -1, y: 29.374973}
+    - {x: -0.99997073, y: 29}
+  - id: official-stage-19/Grid/Ground/3687e9316f926620ff9f34bb6c6a5208b0d53f7c77c5a623ca7df543a36779c8
+    vertices:
+    - {x: -7.0000296, y: 24}
+    - {x: -7.0000296, y: 24.375}
+    - {x: -7.375, y: 24.374971}
+    - {x: -7.3749704, y: 24}
+  - id: official-stage-19/Grid/Ground/852540a6246002210c1c86cf15ae12ae064c99f027e9d055f02003ac2f73564c
+    vertices:
+    - {x: -8.00003, y: 15.375}
+    - {x: -8.00003, y: 15}
+    - {x: -8.37497, y: 15}
+    - {x: -8.375, y: 15.374971}
+  - id: official-stage-19/Grid/Ground/4c67c602ad861a5cc2e6ec21e4ed0a0f1602dd798dff467793b65a12da362a7e
+    vertices:
+    - {x: -8.31253, y: 31.624998}
+    - {x: -8.31253, y: 32}
+    - {x: -8.6875, y: 31.999971}
+    - {x: -8.68747, y: 31.624998}
+  - id: official-stage-19/Grid/Ground/c53bc5fbac9c97a786ccf4e85f972db5a7b41f58e8c55d65686a0823620783b4
+    vertices:
+    - {x: -1.0000293, y: 15.375}
+    - {x: -1.0000293, y: 15}
+    - {x: -1.3749707, y: 15}
+    - {x: -1.375, y: 15.374971}
+  - id: official-stage-19/Grid/Ground/eb384343cfffbbad3584aa433283cc693776b49c88f08ed15b8560dbfdd79c06
+    vertices:
+    - {x: -10.62503, y: 24}
+    - {x: -10.62503, y: 24.375}
+    - {x: -11, y: 24.374971}
+    - {x: -10.99997, y: 24}
+  - id: official-stage-19/Grid/Ground/71ef7c5e8a1ee32ac3cbc514804288a3fba3d22aec4c677fdf4679764c3c6560
+    vertices:
+    - {x: -11.00003, y: 15.312499}
+    - {x: -11.00003, y: 15.687501}
+    - {x: -11.375, y: 15.687472}
+    - {x: -11.37497, y: 15.312499}
+  - id: official-stage-19/Grid/Ground/ac68c386cd666b28714eb198a6eb1e378565c86bccbe2be011868ba471d9b2b9
+    vertices:
+    - {x: -11.00003, y: 30.624998}
+    - {x: -11.00003, y: 31}
+    - {x: -11.375, y: 30.999971}
+    - {x: -11.37497, y: 30.624998}
+  - id: official-stage-19/Grid/Ground/380e840ea9fa72538e39671fee97f848bfbad64e73025fd2981f0c36cc3f0a23
+    vertices:
+    - {x: -13.625029, y: 25.625}
+    - {x: -13.625029, y: 26}
+    - {x: -14, y: 25.999971}
+    - {x: -13.999971, y: 25.625}
+  - id: official-stage-19/Grid/Ground/6087cad27ed61cadd3af8b07af6f031fb16fe31dc742b541fb83e814dabbf76a
+    vertices:
+    - {x: -13.625029, y: 29.624998}
+    - {x: -13.625029, y: 30}
+    - {x: -14, y: 29.999971}
+    - {x: -13.999971, y: 29.624998}
+  - id: official-stage-19/Grid/Ground/c1a0a532ab7c6fd71a4c91dbe481b8953a519199ebf5ec3310edac946c8314be
+    vertices:
+    - {x: -13.625029, y: 14.625}
+    - {x: -13.625029, y: 15}
+    - {x: -14, y: 14.999971}
+    - {x: -13.999971, y: 14.625}
+  - id: official-stage-19/Grid/Ground/789a8b2e712ba018d2a6603a7f192038994003d923ea367d18ea9546bc065d74
+    vertices:
+    - {x: 0, y: 24.999971}
+    - {x: 0.000029300001, y: 24.625}
+    - {x: 0.3749707, y: 24.625}
+    - {x: 0.3749707, y: 25}
+  - id: official-stage-19/Grid/Ground/bc29a4ae93220c17071fc55823c28ba4dfce900b834351755f8bc5ab1f36ee2d
+    vertices:
+    - {x: 1.625, y: 29.374973}
+    - {x: 1.6250293, y: 29}
+    - {x: 1.9999708, y: 29}
+    - {x: 1.9999708, y: 29.375002}
+  - id: official-stage-19/Grid/Ground/f0100b04f2139e2589ac9a7ea9605bb4e8ad9f75237af274c6c1cfa75bf9f6f9
+    vertices:
+    - {x: 18.999971, y: 34}
+    - {x: 18.999971, y: 35}
+    - {x: 14, y: 34.999973}
+    - {x: 14.000029, y: 34}
+  - id: official-stage-19/Grid/Ground/3f766ae01d5afc468978e88a97b5071aac3da1707710d78557603bdde8a0b47c
+    vertices:
+    - {x: 3, y: 24.687471}
+    - {x: 3.0000293, y: 24.3125}
+    - {x: 3.374971, y: 24.3125}
+    - {x: 3.374971, y: 24.687502}
+  - id: official-stage-19/Grid/Ground/5e67d84b67441dac7f83940d05e3be9a75b8795ddf035b91f6a468d4bd3e9b1f
+    vertices:
+    - {x: 3.3125, y: 30.999971}
+    - {x: 3.3125293, y: 30.624998}
+    - {x: 3.687471, y: 30.624998}
+    - {x: 3.687471, y: 31}
+  - id: official-stage-19/Grid/Ground/0982ddf719422a74ea846f881fa53b0401851f1ca84f68a3d9c6c8e7afb47649
+    vertices:
+    - {x: 3.625, y: 17.999971}
+    - {x: 3.6250293, y: 17.625}
+    - {x: 3.999971, y: 17.625}
+    - {x: 3.999971, y: 18}
+  - id: official-stage-19/Grid/Ground/d35890fa5149f7a955e34c186a7b71525cf2f22f23c5659792aceaaed3ecc8df
+    vertices:
+    - {x: 5.625, y: 31.999971}
+    - {x: 5.625029, y: 31.624998}
+    - {x: 5.999971, y: 31.624998}
+    - {x: 5.999971, y: 32}
+  - id: official-stage-19/Grid/Ground/474c802364579d5579f5be520cf8b51f77abce707d29438b2ca6d6a5dc4f669e
+    vertices:
+    - {x: 6, y: 19.999971}
+    - {x: 6.000029, y: 19.625}
+    - {x: 6.374971, y: 19.625}
+    - {x: 6.374971, y: 20}
+  - id: official-stage-19/Grid/Ground/a9664dd16020089fa70067788993e56b42a8ce7d054283fb77a6e5f5b33aa720
+    vertices:
+    - {x: 6.625, y: 24.374971}
+    - {x: 6.625029, y: 24}
+    - {x: 6.9999704, y: 24}
+    - {x: 6.9999704, y: 24.375}
+  - id: official-stage-19/Grid/Ground/b788e38bc01d48eb5bfdcb54a63e2cfcce219ddb64175796b3461cf50a5af392
+    vertices:
+    - {x: 8.625, y: 31.687473}
+    - {x: 8.62503, y: 31.3125}
+    - {x: 8.99997, y: 31.3125}
+    - {x: 8.99997, y: 31.687502}
+  - id: official-stage-19/Grid/Ground/d98155c4b3c870b4243dd61fd437625c7945db5826936ef4ea4c83a62c447acd
+    vertices:
+    - {x: 9.625, y: 20.374971}
+    - {x: 9.62503, y: 20}
+    - {x: 9.99997, y: 20}
+    - {x: 9.99997, y: 20.375}
+  - id: official-stage-19/Grid/Ground/c34cace6541e05edadc77ba826961f86c1a722e520eb06057d2bd00d1d11c94e
+    vertices:
+    - {x: 9.625, y: 23.999971}
+    - {x: 9.62503, y: 23.625}
+    - {x: 9.99997, y: 23.625}
+    - {x: 9.99997, y: 24}
+  - id: official-stage-19/Grid/Ground/44cb3fdb3cd9b152bd8681b4a16fa4501115533833becc1b720f71a1a626cf04
+    vertices:
+    - {x: 1, y: 16.374971}
+    - {x: 1.0000293, y: 16}
+    - {x: 1.3749707, y: 16}
+    - {x: 1.3749707, y: 16.375}
+  - id: official-stage-19/Grid/Ground/9d05a28aa984d86065e330fc8501d591614bd4d4bd8398cfb7019c11aa3bcb7b
+    vertices:
+    - {x: 10, y: 32.999973}
+    - {x: 10.00003, y: 32.625}
+    - {x: 10.37497, y: 32.625}
+    - {x: 10.37497, y: 33}
+  - id: official-stage-19/Grid/Ground/534aad55a6944d1bc707f37c79e06ce8cee4f1436f18d9727b092274dd9d5761
+    vertices:
+    - {x: 12.625, y: 33.687473}
+    - {x: 12.62503, y: 33.3125}
+    - {x: 12.99997, y: 33.3125}
+    - {x: 12.99997, y: 33.6875}
+  renderCenter: {x: -1, y: 31}
+  renderSize: {x: 60, y: 70}
+  authoringSignature: "official-stage-19/Grid/Ground;Merge;Outlines;Kinematic;Ground;\uBC18\uACBD0;573a705060efe22557f1426fb2213743ad82b1273b6b0e6e4858ace32ff96520"

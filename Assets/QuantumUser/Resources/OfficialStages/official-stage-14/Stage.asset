@@ -1,0 +1,3427 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20383465417881e4faa925e49e8018fc, type: 3}
+  m_Name: Stage
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumOfficialStageAsset
+  displayName: "1\uC778 \uC2A4\uD14C\uC774\uC9C0 8"
+  data:
+    stageId: official-stage-14
+    spawns:
+    - {x: 0, y: 0}
+    - {x: 1, y: 0}
+    - {x: 2, y: 0}
+    - {x: 3, y: 0}
+    boxes: []
+    goals:
+    - center: {x: -17.34, y: 38.5}
+      size: {x: 0.625, y: 1}
+    ropes:
+    - center: {x: -19.5, y: 35}
+      size: {x: 0.375, y: 6}
+    - center: {x: 19.5, y: 20.5}
+      size: {x: 0.375, y: 5}
+    boxOnlyTerrain: []
+    traps:
+    - id: official-stage-14/MoveTraps/Move Trap
+      origin: {x: 0.5, y: 13.3}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 0.15, y: 12.95}
+      - {x: 0.85, y: 12.95}
+      - {x: 0.85, y: 13.650001}
+      - {x: 0.15, y: 13.650001}
+      renderCenter: {x: 0.5, y: 13.3}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-14/MoveTraps/Move Trap (1)
+      origin: {x: 2.5, y: 17.39}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 2.15, y: 17.039999}
+      - {x: 2.85, y: 17.039999}
+      - {x: 2.85, y: 17.74}
+      - {x: 2.15, y: 17.74}
+      renderCenter: {x: 2.5, y: 17.39}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-14/MoveTraps/Move Trap (2)
+      origin: {x: 2.5, y: 17.39}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 2.15, y: 17.039999}
+      - {x: 2.85, y: 17.039999}
+      - {x: 2.85, y: 17.74}
+      - {x: 2.15, y: 17.74}
+      renderCenter: {x: 2.5, y: 17.39}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-14/MoveTraps/Move Trap (3)
+      origin: {x: 11.5, y: 22.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 11.15, y: 22.15}
+      - {x: 11.85, y: 22.15}
+      - {x: 11.85, y: 22.85}
+      - {x: 11.15, y: 22.85}
+      renderCenter: {x: 11.5, y: 22.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-14/MoveTraps/Move Trap (4)
+      origin: {x: 6.5, y: 24}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 6.15, y: 23.65}
+      - {x: 6.85, y: 23.65}
+      - {x: 6.85, y: 24.35}
+      - {x: 6.15, y: 24.35}
+      renderCenter: {x: 6.5, y: 24}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-14/MoveTraps/Move Trap (5)
+      origin: {x: 6, y: 24}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 5.65, y: 23.65}
+      - {x: 6.35, y: 23.65}
+      - {x: 6.35, y: 24.35}
+      - {x: 5.65, y: 24.35}
+      renderCenter: {x: 6, y: 24}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    launchers: []
+    motions:
+    - id: official-stage-14/MoveTraps/Move Trap
+      kind: 1
+      origin: {x: 0.5, y: 13.3}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: -18, y: 0}
+      speed: 7
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 0.5, y: 13.3}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/MoveTraps/Move Trap (1)
+      kind: 1
+      origin: {x: 2.5, y: 17.39}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: -19.5, y: 0}
+      speed: 7
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 2.5, y: 17.39}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/MoveTraps/Move Trap (2)
+      kind: 1
+      origin: {x: 2.5, y: 17.39}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 14.5, y: 0}
+      speed: 7
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 2.5, y: 17.39}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/MoveTraps/Move Trap (3)
+      kind: 1
+      origin: {x: 11.5, y: 22.5}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 5, y: 0}
+      speed: 3
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 11.5, y: 22.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/MoveTraps/Move Trap (4)
+      kind: 1
+      origin: {x: 6.5, y: 24}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 5, y: 0}
+      speed: 3
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 6.5, y: 24}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/MoveTraps/Move Trap (5)
+      kind: 1
+      origin: {x: 6, y: 24}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: -30, y: 9.5}
+      speed: 5
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 6, y: 24}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms
+      kind: 0
+      origin: {x: 0, y: -1.9}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 0, y: -2}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (1)
+      kind: 0
+      origin: {x: -5, y: -0.4}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -5, y: -0.5}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (2)
+      kind: 0
+      origin: {x: 5, y: -0.4}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 5, y: -0.5}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (3)
+      kind: 0
+      origin: {x: -10, y: 1.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -10, y: 1}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (4)
+      kind: 0
+      origin: {x: 10, y: 1.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 10, y: 1}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (5)
+      kind: 0
+      origin: {x: 15, y: 2.6}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 15, y: 2.5}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (6)
+      kind: 0
+      origin: {x: 15, y: 5.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 15, y: 5}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (7)
+      kind: 0
+      origin: {x: 10, y: 7.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 10, y: 7}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (8)
+      kind: 0
+      origin: {x: -15, y: 17.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -15, y: 17}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (9)
+      kind: 0
+      origin: {x: -10, y: 17.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -10, y: 17}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (10)
+      kind: 0
+      origin: {x: -5, y: 17.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -5, y: 17}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (11)
+      kind: 0
+      origin: {x: 0, y: 17.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 0, y: 17}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (12)
+      kind: 0
+      origin: {x: 5, y: 17.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 5, y: 17}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (13)
+      kind: 0
+      origin: {x: 10, y: 17.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 10, y: 17}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (14)
+      kind: 0
+      origin: {x: 15, y: 17.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 15, y: 17}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (15)
+      kind: 0
+      origin: {x: 14, y: 22.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 14, y: 22}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (16)
+      kind: 0
+      origin: {x: 9, y: 23.6}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 9, y: 23.5}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (17)
+      kind: 0
+      origin: {x: 4, y: 25.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: 4, y: 25}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (18)
+      kind: 0
+      origin: {x: -1, y: 26.6}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -1, y: 26.5}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (19)
+      kind: 0
+      origin: {x: -6, y: 28.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -6, y: 28}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (20)
+      kind: 0
+      origin: {x: -11, y: 29.6}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -11, y: 29.5}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Fall Playtforms/Fall Platforms (21)
+      kind: 0
+      origin: {x: -16, y: 31.1}
+      size: {x: 4, y: 0.2}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: -5}
+      speed: 1
+      waitTime: 0.3
+      returnDelay: 0.5
+      easeAmount: 0.2
+      initialWaitTime: 0.5
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 1
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 1
+      randomRotation: 0
+      isOneWay: 1
+      renderCenter: {x: -16, y: 31}
+      renderSize: {x: 4, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 21300000, guid: 1c026fb487f65d34a8db026e36306b2a, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.016666668
+          value: -0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.033333335
+          value: 0
+          inSlope: 3.0000002
+          outSlope: 3.0000002
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.05
+          value: 0.05
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        - serializedVersion: 3
+          time: 0.06666667
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 136
+          weightedMode: 0
+          inWeight: 0.33333334
+          outWeight: 0.33333334
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0.06666667
+      toggleTilemapPath: 
+      toggleGroup: 
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,-3
+      kind: 4
+      origin: {x: 7.5, y: -2.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: -2.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,-2
+      kind: 4
+      origin: {x: 7.5, y: -1.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: -1.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,-1
+      kind: 4
+      origin: {x: 7.5, y: -0.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: -0.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,0
+      kind: 4
+      origin: {x: 7.5, y: 0.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: 0.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,1
+      kind: 4
+      origin: {x: 7.5, y: 1.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: 1.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,2
+      kind: 4
+      origin: {x: 7.5, y: 2.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: 2.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,3
+      kind: 4
+      origin: {x: 7.5, y: 3.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: 3.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/7,4
+      kind: 4
+      origin: {x: 7.5, y: 4.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 7.5, y: 4.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/-15,12
+      kind: 4
+      origin: {x: -14.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: -14.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/-9,12
+      kind: 4
+      origin: {x: -8.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: -8.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OnSwitchGround/-3,12
+      kind: 4
+      origin: {x: -2.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: -2.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OnSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-14/Grid/OffSwitchGround/12,-3
+      kind: 4
+      origin: {x: 12.5, y: -2.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: -2.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,-2
+      kind: 4
+      origin: {x: 12.5, y: -1.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: -1.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,-1
+      kind: 4
+      origin: {x: 12.5, y: -0.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: -0.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,0
+      kind: 4
+      origin: {x: 12.5, y: 0.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 0.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,1
+      kind: 4
+      origin: {x: 12.5, y: 1.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 1.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,2
+      kind: 4
+      origin: {x: 12.5, y: 2.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 2.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,3
+      kind: 4
+      origin: {x: 12.5, y: 3.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 3.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,4
+      kind: 4
+      origin: {x: 12.5, y: 4.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 4.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,5
+      kind: 4
+      origin: {x: 12.5, y: 5.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 5.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,6
+      kind: 4
+      origin: {x: 12.5, y: 6.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 6.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,7
+      kind: 4
+      origin: {x: 12.5, y: 7.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 7.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,8
+      kind: 4
+      origin: {x: 12.5, y: 8.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 8.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/3,9
+      kind: 4
+      origin: {x: 4, y: 9.5}
+      size: {x: 2, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 4, y: 9.5}
+      renderSize: {x: 2, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,9
+      kind: 4
+      origin: {x: 12.5, y: 9.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 9.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/3,10
+      kind: 4
+      origin: {x: 3.5, y: 10.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 3.5, y: 10.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,10
+      kind: 4
+      origin: {x: 12.5, y: 10.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 10.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,11
+      kind: 4
+      origin: {x: 12.5, y: 11.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 11.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/-18,12
+      kind: 4
+      origin: {x: -17.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: -17.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/-12,12
+      kind: 4
+      origin: {x: -11.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: -11.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/-6,12
+      kind: 4
+      origin: {x: -5.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: -5.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/0,12
+      kind: 4
+      origin: {x: 0.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 0.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    - id: official-stage-14/Grid/OffSwitchGround/12,12
+      kind: 4
+      origin: {x: 12.5, y: 12.5}
+      size: {x: 1, y: 1}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 0}
+      speed: 0
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 0
+      randomRange: 0
+      cyclic: 0
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      isOneWay: 0
+      renderCenter: {x: 12.5, y: 12.5}
+      renderSize: {x: 1, y: 1}
+      renderAngle: 0
+      sprite: {fileID: 0}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      toggleTilemapPath: Grid/OffSwitchGround
+      toggleGroup: OnOffManager
+      toggleInterval: 0
+      initialActive: 1
+    motionResets: []
+    switches:
+    - id: official-stage-14/OnOffManager/OnOff Switch
+      targetGroup: OnOffManager
+      carrierMotion: 
+      center: {x: -10, y: 3}
+      size: {x: 1, y: 1}
+      cooldown: 0.5
+      isDoor: 0
+      detectPlayers: 1
+      detectBoxes: 0
+      renderCenter: {x: -10, y: 3}
+      renderSize: {x: 1, y: 1}
+      idleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
+      activeSprite: {fileID: -6119970287910564725, guid: f93fb462736f11740981080742fb12a1, type: 3}
+    - id: official-stage-14/OnOffManager/OnOff Switch (1)
+      targetGroup: OnOffManager
+      carrierMotion: 
+      center: {x: 19.5, y: 6.5}
+      size: {x: 1, y: 1}
+      cooldown: 0.5
+      isDoor: 0
+      detectPlayers: 1
+      detectBoxes: 0
+      renderCenter: {x: 19.5, y: 6.5}
+      renderSize: {x: 1, y: 1}
+      idleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
+      activeSprite: {fileID: -6119970287910564725, guid: f93fb462736f11740981080742fb12a1, type: 3}
+    - id: official-stage-14/OnOffManager/OnOff Switch (2)
+      targetGroup: OnOffManager
+      carrierMotion: 
+      center: {x: 2.5, y: 14.5}
+      size: {x: 1, y: 1}
+      cooldown: 0.5
+      isDoor: 0
+      detectPlayers: 1
+      detectBoxes: 0
+      renderCenter: {x: 2.5, y: 14.5}
+      renderSize: {x: 1, y: 1}
+      idleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
+      activeSprite: {fileID: -6119970287910564725, guid: f93fb462736f11740981080742fb12a1, type: 3}
+    - id: official-stage-14/OnOffManager/OnOff Switch (3)
+      targetGroup: OnOffManager
+      carrierMotion: 
+      center: {x: -19.5, y: 18}
+      size: {x: 1, y: 1}
+      cooldown: 0.5
+      isDoor: 0
+      detectPlayers: 1
+      detectBoxes: 0
+      renderCenter: {x: -19.5, y: 18}
+      renderSize: {x: 1, y: 1}
+      idleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
+      activeSprite: {fileID: -6119970287910564725, guid: f93fb462736f11740981080742fb12a1, type: 3}
+    conveyors: []
+    cannons: []
+    oneWays:
+    - id: official-stage-14/Grid/OneWay/5,8
+      left: 5
+      right: 6
+      top: 9
+      renderCenter: {x: 5.5, y: 8.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-14/Grid/OneWay/2,11
+      left: 2
+      right: 3
+      top: 12
+      renderCenter: {x: 2.5, y: 11.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-14/Grid/OneWay/-20,13
+      left: -20
+      right: -18
+      top: 14
+      renderCenter: {x: -19, y: 13.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-14/Grid/OneWay/-20,14
+      left: -20
+      right: -18
+      top: 15
+      renderCenter: {x: -19, y: 14.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-14/Grid/OneWay/-20,15
+      left: -20
+      right: -18
+      top: 16
+      renderCenter: {x: -19, y: 15.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-14/Grid/OneWay/17,20
+      left: 17
+      right: 19
+      top: 21
+      renderCenter: {x: 18, y: 20.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-14/Grid/OneWay/-20,37
+      left: -20
+      right: -17
+      top: 38
+      renderCenter: {x: -18.5, y: 37.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    renderBounds:
+      m_Center: {x: 28.5, y: -28, z: 0}
+      m_Extent: {x: 59.5, y: 94, z: 0.1}
+  bakedMap: {fileID: 11400000, guid: 4635a5becbc351a4f9c3c3cc8c322f24, type: 2}
+  terrain: {fileID: 11400000, guid: e5dd08506cbab974aaadbfec15b4f98f, type: 2}
+  devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 4156279743665803872, guid: 25b746e2efe2acf44a66703398d4f9e0, type: 3}
+  contentHash: 5dd945b2c6f4b79c5b597d3b6bb8e50e53dc883967fccd639db5fe48e2a15c4d
+  minimumPlayers: 1
+  completionRevision: 1

@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e064d949a3f6b543bb50c6be840d476, type: 3}
+  m_Name: Terrain
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumMapTerrain
+  contours:
+  - id: official-stage-20/Grid/Ground/a8b4f6b5640607ecd2ab2306742ad14a008f13edae165c0bfcc1a75a767b74b6
+    vertices:
+    - {x: -9.99997, y: 13}
+    - {x: -10, y: -2.9999707}
+    - {x: 1.9999707, y: -3}
+    - {x: 2, y: -2.0000293}
+    - {x: 2.9999707, y: -2}
+    - {x: 3, y: -1.0000293}
+    - {x: 8.99997, y: -1}
+    - {x: 9, y: -2.9999707}
+    - {x: 112.99998, y: -3}
+    - {x: 113, y: 0.99997073}
+    - {x: 118.99998, y: 1}
+    - {x: 119, y: -0.99997073}
+    - {x: 118.00003, y: -1}
+    - {x: 118, y: -7.9999704}
+    - {x: 113.00003, y: -8}
+    - {x: 113, y: -14.999971}
+    - {x: 138, y: -14.999971}
+    - {x: 138, y: -14.000029}
+    - {x: 137.00003, y: -14}
+    - {x: 137, y: -13.00003}
+    - {x: 137.99997, y: -13}
+    - {x: 138, y: -12.00003}
+    - {x: 137.00003, y: -12}
+    - {x: 137, y: -11.00003}
+    - {x: 137.99997, y: -11}
+    - {x: 138, y: -10.00003}
+    - {x: 137.00003, y: -10}
+    - {x: 137, y: -9.00003}
+    - {x: 137.99997, y: -9}
+    - {x: 138, y: -8.00003}
+    - {x: 137.00003, y: -8}
+    - {x: 137, y: -7.0000296}
+    - {x: 137.99997, y: -7}
+    - {x: 138, y: -6.0000296}
+    - {x: 137.00003, y: -6}
+    - {x: 137, y: -5.000029}
+    - {x: 142.99997, y: -5}
+    - {x: 143, y: -11.99997}
+    - {x: 189.99997, y: -12}
+    - {x: 190, y: -1.0000293}
+    - {x: 196.99997, y: -1}
+    - {x: 197, y: 12.99997}
+    - {x: 143.00003, y: 13}
+    - {x: 143, y: 0.000029300001}
+    - {x: 132.00003, y: 0}
+    - {x: 132, y: -11.99997}
+    - {x: 116.00003, y: -12}
+    - {x: 116, y: -11.00003}
+    - {x: 130.99997, y: -11}
+    - {x: 131, y: 12.99997}
+  - id: official-stage-20/Grid/Ground/fe8520f942c591d1f378ced5511caf24e5aa91cd7c98a9c517b4af2827ea6e3e
+    vertices:
+    - {x: -10.99997, y: -4}
+    - {x: -11, y: 13.999971}
+    - {x: 131.99997, y: 14}
+    - {x: 132, y: 1.0000294}
+    - {x: 141.99997, y: 1}
+    - {x: 142, y: 13.999971}
+    - {x: 197.99997, y: 14}
+    - {x: 198, y: -1.9999708}
+    - {x: 191.00003, y: -2}
+    - {x: 191, y: -12.99997}
+    - {x: 142.00003, y: -13}
+    - {x: 142, y: -6.0000296}
+    - {x: 139.00003, y: -6}
+    - {x: 138.99997, y: -16}
+    - {x: 112.00003, y: -16}
+    - {x: 112, y: -7.0000296}
+    - {x: 116.99998, y: -7}
+    - {x: 117, y: -0.0000294}
+    - {x: 114.00003, y: 0}
+    - {x: 114, y: -3.999971}
+  - id: official-stage-20/Grid/Ground/d0518aecdd8a19e9bc0993792e3c666506deff779b8b4f5a46f09a36c6dcfcd0
+    vertices:
+    - {x: 161, y: -2.0000293}
+    - {x: 161.00003, y: -3}
+    - {x: 161.99997, y: -3}
+    - {x: 161.99997, y: -2}
+  - id: official-stage-20/Grid/Ground/3b53b765e4561303a9c37ac2bd7a050d22bd8aaffb4aa227f132868496543e44
+    vertices:
+    - {x: 161, y: -4.000029}
+    - {x: 161.00003, y: -5}
+    - {x: 161.99997, y: -5}
+    - {x: 161.99997, y: -4}
+  - id: official-stage-20/Grid/Ground/f30ff90aac77b67f1134e900a872cbefdd30ad9e6d800bd660f5229d46922baf
+    vertices:
+    - {x: 76, y: 1.9999708}
+    - {x: 76.00003, y: 1}
+    - {x: 76.99997, y: 1}
+    - {x: 76.99997, y: 2}
+  - id: official-stage-20/Grid/Ground/8f91eac7943421c20a07d3257008ff9c3d36c6f62b1333862225edc17cc9d205
+    vertices:
+    - {x: 122, y: -3.0000293}
+    - {x: 122.00003, y: -8}
+    - {x: 126.99998, y: -8}
+    - {x: 126.99998, y: -3}
+  - id: official-stage-20/Grid/Ground/fd55b56a8955e0a4e4e81803a153830e11da49a1e057c6321f7c5a98ca3803ad
+    vertices:
+    - {x: 123, y: -6.9999704}
+    - {x: 123.00003, y: -4}
+    - {x: 126, y: -4.0000296}
+    - {x: 126, y: -6.9999704}
+  renderCenter: {x: 118.5, y: 22.5}
+  renderSize: {x: 299, y: 87}
+  authoringSignature: "official-stage-20/Grid/Ground;Merge;Outlines;Kinematic;Ground;\uBC18\uACBD0;69dd4ba55a8570ede70b95c92be4e32fc10d8ac37d763e2b6431ee071a060f81"

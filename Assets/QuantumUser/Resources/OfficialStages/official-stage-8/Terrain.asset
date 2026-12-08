@@ -1,0 +1,114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e064d949a3f6b543bb50c6be840d476, type: 3}
+  m_Name: Terrain
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumMapTerrain
+  contours:
+  - id: official-stage-8/Grid/Ground/d78e5c816d5b02449b2b1e41aeb709de51f0ca488bf1c98cd95ad4f2aa9ffc3b
+    vertices:
+    - {x: -1.9999709, y: 37}
+    - {x: -2, y: 37.999973}
+    - {x: -6.9999704, y: 38}
+    - {x: -7, y: 36.00003}
+    - {x: -1, y: 36.00003}
+    - {x: -1, y: 36.999973}
+  - id: official-stage-8/Grid/Ground/17befe28ad0282cfa952e0b173498470351a2703b02473557b3e6bfeeb13e3fc
+    vertices:
+    - {x: -0.000029325485, y: 38}
+    - {x: -1, y: 38.00003}
+    - {x: -1.0000291, y: 39}
+    - {x: -7, y: 39.00003}
+    - {x: -6.9999704, y: 50}
+    - {x: 10, y: 50.00003}
+    - {x: 10.00003, y: 51}
+    - {x: 11, y: 51.00003}
+    - {x: 10.99997, y: 52}
+    - {x: -7, y: 52.00003}
+    - {x: -6.9999704, y: 73}
+    - {x: -4, y: 73.00003}
+    - {x: -4.0000296, y: 74}
+    - {x: -7, y: 74.00003}
+    - {x: -6.9999704, y: 80}
+    - {x: 13, y: 79.99997}
+    - {x: 12.99997, y: 77}
+    - {x: -4, y: 76.99997}
+    - {x: -3.9999704, y: 76}
+    - {x: 13, y: 75.99997}
+    - {x: 12.99997, y: 50}
+    - {x: 12, y: 49.999973}
+    - {x: 12.00003, y: 49}
+    - {x: 13, y: 48.999973}
+    - {x: 12.99997, y: 47}
+    - {x: 12, y: 47.00003}
+    - {x: 11.99997, y: 49}
+    - {x: 11, y: 48.999973}
+    - {x: 10.99997, y: 47}
+    - {x: -6, y: 46.999973}
+    - {x: -5.9999704, y: 46}
+    - {x: 13, y: 45.999973}
+    - {x: 12.99997, y: 23}
+    - {x: 9, y: 22.999971}
+    - {x: 8.99997, y: 19}
+    - {x: 5, y: 18.999971}
+    - {x: 5.0000296, y: 18}
+    - {x: 13, y: 17.999971}
+    - {x: 13, y: -1.9999707}
+    - {x: -7, y: -1.9999707}
+    - {x: -6.9999704, y: 35}
+    - {x: 2, y: 35.00003}
+    - {x: 1.9999707, y: 36}
+    - {x: 1, y: 36.00003}
+    - {x: 0.9999707, y: 37}
+    - {x: 0, y: 37.00003}
+  - id: official-stage-8/Grid/Ground/9845104a139b6faaaac9d00dbc4646b109ce8ef2156bc268d60b727cc78b2983
+    vertices:
+    - {x: -7.9999704, y: -3}
+    - {x: -8, y: 80.99997}
+    - {x: 13.99997, y: 81}
+    - {x: 13.99997, y: -3}
+  - id: official-stage-8/Grid/Ground/4f7103d2102d266c85cbd86ac9460e3e6fbfe481fb8c3af0495f8a502a5865b7
+    vertices:
+    - {x: 3.9999707, y: 69}
+    - {x: 3.9999707, y: 70}
+    - {x: 1, y: 69.99997}
+    - {x: 1.0000292, y: 69}
+  - id: official-stage-8/Grid/Ground/35ff311b814df7469a1693b419f9cf819bf69c67b17a7af42808651348b6cd1c
+    vertices:
+    - {x: 4, y: 43.999973}
+    - {x: 4.0000296, y: 35}
+    - {x: 11.99997, y: 35}
+    - {x: 11.99997, y: 39}
+    - {x: 8, y: 39.00003}
+    - {x: 8.00003, y: 40}
+    - {x: 12, y: 40.00003}
+    - {x: 11.99997, y: 41}
+    - {x: 8, y: 41.00003}
+    - {x: 8.00003, y: 42}
+    - {x: 12, y: 42.00003}
+    - {x: 11.99997, y: 44}
+  - id: official-stage-8/Grid/Ground/3a68035a83475081c5df132665b97061076efb12a6e7af88752b988935134ba1
+    vertices:
+    - {x: 5, y: 36.00003}
+    - {x: 5.0000296, y: 43}
+    - {x: 7, y: 42.999973}
+    - {x: 7.000029, y: 38}
+    - {x: 11, y: 37.999973}
+    - {x: 11, y: 36.00003}
+  - id: official-stage-8/Grid/Ground/a49e986db3378a3e49a6d5fe2dcf238ca14d42ba640902d0b2d539b2c5341fdc
+    vertices:
+    - {x: 10, y: 19.000029}
+    - {x: 10.00003, y: 22}
+    - {x: 13, y: 21.999971}
+    - {x: 13, y: 19.000029}
+  renderCenter: {x: 32, y: 38.5}
+  renderSize: {x: 120, y: 85}
+  authoringSignature: "official-stage-8/Grid/Ground;Merge;Outlines;Kinematic;Ground;\uBC18\uACBD0;5c78b9c2f81712b3cedaeb0841abf67a65cb9a8a7e87bad227f968de16020d2c"

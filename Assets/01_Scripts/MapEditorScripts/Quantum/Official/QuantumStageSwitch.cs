@@ -11,9 +11,13 @@ namespace FlipFriends.Maps
         [SerializeField] private bool detectPlayers = true;
         [SerializeField] private bool detectBoxes;
         [SerializeField] private float cooldown = .5f;
+        [SerializeField] private Sprite activeSprite;
+        [SerializeField] private QuantumStageMotion movingPlatform;
 
         public QuantumStageTerrainToggle Target => target;
         public QuantumStageConveyor Conveyor => conveyor;
+        public Sprite ActiveSprite => activeSprite;
+        public QuantumStageMotion MovingPlatform => movingPlatform;
 
         public QuantumStageSwitchSource Read(string id, Vector2 size) => new()
         {

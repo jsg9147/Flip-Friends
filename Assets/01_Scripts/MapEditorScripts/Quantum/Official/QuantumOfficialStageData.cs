@@ -21,6 +21,7 @@ namespace FlipFriends.Maps
         public float radius;
         public Vector2[] vertices;
         public Vector2 renderCenter, renderSize;
+        public float renderAngle;
         public Sprite sprite;
         // 표시 전용. 원본 대포는 좌우 반전 배율로 방향을 보였고 작성 경로는 SpriteRenderer.flipX로 대신한다(해시 제외).
         public bool flipX;
@@ -66,6 +67,7 @@ namespace FlipFriends.Maps
         public Vector2[] boxes;
         public QuantumStageArea[] goals;
         public QuantumStageArea[] ropes;
+        public QuantumStageArea[] boxOnlyTerrain;
         public QuantumTrapSource[] traps;
         public QuantumLauncherSource[] launchers;
         public QuantumMotionSource[] motions;

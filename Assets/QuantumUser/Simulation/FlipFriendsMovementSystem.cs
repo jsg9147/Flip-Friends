@@ -345,7 +345,8 @@ namespace Quantum
             return count;
         }
 
-        public static FP LimitAxis(Frame frame, FPVector2 center, FP distance, bool isHorizontal, FPVector2 half, int ignoredMotion = -1)
+        public static FP LimitAxis(Frame frame, FPVector2 center, FP distance, bool isHorizontal, FPVector2 half,
+            int ignoredMotion = -1, bool isBox = false)
         {
             if (distance == 0) return 0;
             FP sign = distance > 0 ? FP._1 : -FP._1;
@@ -365,6 +366,7 @@ namespace Quantum
                     allowed = FPMath.Min(allowed, FPMath.Max(0, (hit.Value.Point - origin).Magnitude - Skin));
             }
             var terrain = FlipFriendsTerrain.Limit(frame.RuntimeConfig.TerrainContours, center, half, allowed * sign, isHorizontal);
+            if (isBox) terrain = FlipFriendsTerrain.Limit(frame.RuntimeConfig.BoxOnlyTerrain, center, half, terrain, isHorizontal);
             // 이동 발판 자신의 경로 검사(ignoredMotion>=0)는 원본처럼 Through에 막히지 않는다. 플레이어·상자만 올라선다.
             if (!isHorizontal && ignoredMotion < 0) terrain = FlipFriendsTerrain.LimitOneWay(frame.RuntimeConfig.OneWays, center, half, terrain);
             return FlipFriendsMotionSystem.Limit(frame, center, half, terrain, isHorizontal, ignoredMotion);
@@ -372,15 +374,16 @@ namespace Quantum
 
         // Composite가 만든 미세 기울기(작성기 허용 8raw 이하)가 수평 이동의 벽이 되지 않게, 막혔을 때만 그 높이까지 올라서 다시 잰다.
         // 실제 벽은 8raw 위로 올라도 그대로 막히므로 결과가 같고 위치도 바뀌지 않는다.
-        public static FP LimitHorizontalWithMicroStep(Frame frame, ref FPVector2 position, FPVector2 offset, FP distance, FPVector2 half)
+        public static FP LimitHorizontalWithMicroStep(Frame frame, ref FPVector2 position, FPVector2 offset, FP distance,
+            FPVector2 half, bool isBox = false)
         {
-            var limited = LimitAxis(frame, position + offset, distance, true, half);
+            var limited = LimitAxis(frame, position + offset, distance, true, half, isBox: isBox);
             // 직렬화 뒤 null 배열이 빈 배열로 돌아오므로 둘 다 윤곽 지형 없음으로 본다. 기존 박스 맵 동작은 바꾸지 않는다.
             if (limited == distance || frame.RuntimeConfig.TerrainContours == null || frame.RuntimeConfig.TerrainContours.Length == 0) return limited;
-            var lift = LimitAxis(frame, position + offset, MicroStep, false, half);
+            var lift = LimitAxis(frame, position + offset, MicroStep, false, half, isBox: isBox);
             if (lift <= 0) return limited;
             var lifted = position + new FPVector2(0, lift);
-            var stepped = LimitAxis(frame, lifted + offset, distance, true, half);
+            var stepped = LimitAxis(frame, lifted + offset, distance, true, half, isBox: isBox);
             if (FPMath.Abs(stepped) <= FPMath.Abs(limited)) return limited;
             position = lifted;
             return stepped;
@@ -389,7 +392,7 @@ namespace Quantum
         public static FP LimitHeldTerrain(Frame frame, EntityRef held, FPVector2 position, FP distance, bool horizontal)
         {
             var center = position + FlipFriendsInteractionSystem.HeldOffset;
-            if (frame.TryGet<FlipFriendsBox>(held, out var box)) return LimitAxis(frame, center, distance, horizontal, box.HalfSize);
+            if (frame.TryGet<FlipFriendsBox>(held, out var box)) return LimitAxis(frame, center, distance, horizontal, box.HalfSize, isBox: true);
             if (frame.TryGet<FlipFriendsPlayer>(held, out var player))
                 return LimitAxis(frame, center + FlipFriendsInteractionSystem.Offset(player), distance, horizontal, FlipFriendsInteractionSystem.HalfSize(player));
             return distance;

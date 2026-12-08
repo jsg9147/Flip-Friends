@@ -8,13 +8,13 @@ namespace FlipFriends.Network
 {
     public static class QuantumGameContent
     {
-        public const string NetworkVersion = "ff-product-18";
-        public const string MotionRules = "이동장치1;FP60Hz;원본50Hz지속시간;이징표256;Player승객원자이동;점프분리;느슨한상자운반없음;장애시위상대기;감지12틱;복귀운반없음;리셋세대;접촉엣지;FP랜덤1회;이동뒤피격;스위치1;머리접촉쿨다운;버튼별한번;자동수동홀짝;문마지막접촉;활성화원자점유대기";
-        public const string LauncherRules = "발사1;진입엣지;원/Box/볼록Poly;위치방향정규화;바운스20;스프링50;속도덮어쓰기;운반로프스무딩타이머유지;ID순마지막;피격뒤;복귀초기화;상자제외";
+        public const string NetworkVersion = "ff-product-19";
+        public const string MotionRules = "이동장치2;속도상한30;FP60Hz;원본50Hz지속시간;이징표256;Player승객원자이동;점프분리;느슨한상자운반없음;장애시위상대기;감지12틱;복귀운반없음;리셋세대;접촉엣지;FP랜덤1회;경로회전표;이동뒤피격;이동스위치;머리접촉쿨다운;버튼별한번;자동수동홀짝;다중문접촉OR;전환타일맵;활성화원자점유대기";
+        public const string LauncherRules = "발사2;진입엣지;원/Box/볼록Poly;이동회전추종;위치방향정규화;바운스20;스프링50;속도덮어쓰기;운반로프스무딩타이머유지;ID순마지막;피격뒤;복귀초기화;상자제외";
         public const string MovementRules = "이동2;60Hz;걷기4;달리기5.5;SmoothDamp0.4;반전0.7;중력44;점프13.2;최소sqrt105.6;달리기추가2;해제컷;로프18틱;Unity씬수동";
         public const string ConveyorRules = "벨트1;고체발판판정;고정=속도0발판;외부속도±1/초가속;지면감쇠5;공중감쇠1;50Hz틱가산;위아래접촉;오른쪽벨트우선;플레이어전용;상자고체외부속도없음;운반·던지기·복귀초기화;피격·발사유지;발판운반뒤속도;지형그룹적용상태추종;벨트전용그룹홀짝";
         public const string CannonRules = "대포1;FP틱발사지연+k간격;누적오차없음;틱당최대1발;초당속도×DeltaTime;중력없음;지형플레이어상자통과;맞혀도유지;발사점거리초과;6틱검사;이전틱위치제거;생성틱판정제외;탄→플레이어정규화;정적트랩뒤발사틱·대포ID순첫탄;몸체정적트랩;동시128상한;도착뒤정지;복귀무관";
-        public const string OneWayRules = "일방1;윗변선분;아래방향만차단;이동전발≥윗변;위·옆통과;플레이어·상자·운반물;이동발판경로제외;내려가기없음";
+        public const string OneWayRules = "일방2;윗변선분;아래방향만차단;이동전발≥윗변;위·옆통과;플레이어·상자·운반물;이동발판윗변추종;내려가기없음";
         public const string HazardRules = "피격1;정적트랩Box/볼록Poly;이동뒤판정;넉백20x20;지정방향비정규화;위치방향정규화;무적60;조작60;로프차단60;들림제외틱시작;운반자넉백방향내려놓기;ID순첫트랩;복귀초기화;상자피격없음";
         public const int MaxPlayers = RuntimeConfig.FlipFriendsMaxPlayers;
 

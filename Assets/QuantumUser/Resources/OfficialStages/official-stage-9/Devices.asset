@@ -1,0 +1,254 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 224cf55341c3f7a42af0c07473955f20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumMapDevices
+  devices:
+  - id: 'official-stage-9/RespawnPoints/RespawnPoint '
+    authoringSignature: 
+    kind: 0
+    checkpointId: 0
+    center: {x: 3.5, y: -1.27}
+    size: {x: 0.625, y: 1}
+    destination: {x: 3.5, y: -1.27}
+    targetBoxHome: {x: 0, y: 0}
+    contactCenters: []
+    contactSizes: []
+    onlyBoxReset: 0
+    detectPlayers: 1
+    detectBoxes: 0
+    cooldownSeconds: 0
+    renderCenter: {x: 3.5, y: -1.27}
+    renderSize: {x: 1, y: 1}
+    defaultSprite: {fileID: 0}
+    pressedSprite: {fileID: 0}
+    hideVisual: 1
+  - id: 'official-stage-9/RespawnPoints/SecondRespawnPoint '
+    authoringSignature: 
+    kind: 0
+    checkpointId: 0
+    center: {x: 53.5, y: 5.55}
+    size: {x: 0.625, y: 1}
+    destination: {x: 53.5, y: 5.55}
+    targetBoxHome: {x: 0, y: 0}
+    contactCenters: []
+    contactSizes: []
+    onlyBoxReset: 0
+    detectPlayers: 1
+    detectBoxes: 0
+    cooldownSeconds: 0
+    renderCenter: {x: 53.5, y: 5.55}
+    renderSize: {x: 1, y: 1}
+    defaultSprite: {fileID: 21300000, guid: e8e34133732eb474db79f939cb15f950, type: 3}
+    pressedSprite: {fileID: 0}
+    hideVisual: 0
+  - id: official-stage-9/Grid/First ResetTile
+    authoringSignature: "\uACF5\uC2DDReset;\uB300\uC0C1=True/True;\uC0C1\uC790\uB9CC=False;\uBAA9\uC801\uC9C0\uCC38\uC870=RespawnPoints/RespawnPoint ;d469ef9d1b0f834eb6e30c4d8084f3b6107dc94cfbf515f091f6e8e5a1139440"
+    kind: 1
+    checkpointId: 0
+    center: {x: 18.5, y: -1.5}
+    size: {x: 1, y: 1}
+    destination: {x: 3.5, y: -1.27}
+    targetBoxHome: {x: 0, y: 0}
+    contactCenters:
+    - {x: 18.5, y: -1.5}
+    - {x: 19.5, y: -1.5}
+    - {x: 20.5, y: -1.5}
+    - {x: 21.5, y: -1.5}
+    - {x: 22.5, y: -1.5}
+    - {x: 23.5, y: -1.5}
+    - {x: 24.5, y: -1.5}
+    - {x: 25.5, y: -1.5}
+    - {x: 26.5, y: -1.5}
+    - {x: 27.5, y: -1.5}
+    - {x: 28.5, y: -1.5}
+    - {x: 29.5, y: -1.5}
+    - {x: 30.5, y: -1.5}
+    - {x: 31.5, y: -1.5}
+    - {x: 32.5, y: -1.5}
+    - {x: 33.5, y: -1.5}
+    - {x: 34.5, y: -1.5}
+    - {x: 35.5, y: -1.5}
+    - {x: 36.5, y: -1.5}
+    - {x: 37.5, y: -1.5}
+    - {x: 41.5, y: -1.5}
+    - {x: 42.5, y: -1.5}
+    - {x: 43.5, y: -1.5}
+    - {x: 44.5, y: -1.5}
+    - {x: 45.5, y: -1.5}
+    - {x: 46.5, y: -1.5}
+    contactSizes:
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    onlyBoxReset: 0
+    detectPlayers: 1
+    detectBoxes: 1
+    cooldownSeconds: 0
+    renderCenter: {x: 52, y: 6}
+    renderSize: {x: 98, y: 18}
+    defaultSprite: {fileID: 0}
+    pressedSprite: {fileID: 0}
+    hideVisual: 0
+  - id: official-stage-9/Grid/ResetTile
+    authoringSignature: "\uACF5\uC2DDReset;\uB300\uC0C1=True/True;\uC0C1\uC790\uB9CC=False;\uBAA9\uC801\uC9C0\uCC38\uC870=RespawnPoints/SecondRespawnPoint ;1d5212b7bdbbe2144503b0d8601912d385375c60a8e761b7c09121d39fa2432a"
+    kind: 1
+    checkpointId: 0
+    center: {x: 58.5, y: -1.5}
+    size: {x: 1, y: 1}
+    destination: {x: 53.5, y: 5.55}
+    targetBoxHome: {x: 0, y: 0}
+    contactCenters:
+    - {x: 58.5, y: -1.5}
+    - {x: 59.5, y: -1.5}
+    - {x: 60.5, y: -1.5}
+    - {x: 61.5, y: -1.5}
+    - {x: 62.5, y: -1.5}
+    - {x: 63.5, y: -1.5}
+    - {x: 64.5, y: -1.5}
+    - {x: 65.5, y: -1.5}
+    - {x: 66.5, y: -1.5}
+    - {x: 67.5, y: -1.5}
+    - {x: 68.5, y: -1.5}
+    - {x: 69.5, y: -1.5}
+    - {x: 70.5, y: -1.5}
+    - {x: 71.5, y: -1.5}
+    - {x: 72.5, y: -1.5}
+    - {x: 73.5, y: -1.5}
+    - {x: 74.5, y: -1.5}
+    - {x: 75.5, y: -1.5}
+    - {x: 76.5, y: -1.5}
+    - {x: 77.5, y: -1.5}
+    - {x: 78.5, y: -1.5}
+    - {x: 79.5, y: -1.5}
+    - {x: 80.5, y: -1.5}
+    - {x: 81.5, y: -1.5}
+    - {x: 62.5, y: 6.5}
+    - {x: 63.5, y: 6.5}
+    - {x: 64.5, y: 6.5}
+    - {x: 65.5, y: 6.5}
+    - {x: 66.5, y: 6.5}
+    - {x: 67.5, y: 6.5}
+    - {x: 68.5, y: 6.5}
+    - {x: 69.5, y: 6.5}
+    - {x: 70.5, y: 6.5}
+    - {x: 71.5, y: 6.5}
+    - {x: 72.5, y: 6.5}
+    - {x: 73.5, y: 6.5}
+    - {x: 74.5, y: 6.5}
+    - {x: 75.5, y: 6.5}
+    - {x: 76.5, y: 6.5}
+    - {x: 77.5, y: 6.5}
+    - {x: 78.5, y: 6.5}
+    - {x: 79.5, y: 6.5}
+    - {x: 80.5, y: 6.5}
+    - {x: 81.5, y: 6.5}
+    - {x: 82.5, y: 6.5}
+    - {x: 83.5, y: 6.5}
+    contactSizes:
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    - {x: 1, y: 1}
+    onlyBoxReset: 0
+    detectPlayers: 1
+    detectBoxes: 1
+    cooldownSeconds: 0
+    renderCenter: {x: 52, y: 6}
+    renderSize: {x: 98, y: 18}
+    defaultSprite: {fileID: 0}
+    pressedSprite: {fileID: 0}
+    hideVisual: 0
+  - id: official-stage-9/Boxes/Box Switch Prefab/Box Switch Set
+    authoringSignature: 
+    kind: 2
+    checkpointId: 0
+    center: {x: 2, y: -1.8899999}
+    size: {x: 0.79, y: 0.2}
+    destination: {x: 9, y: 0}
+    targetBoxHome: {x: 9, y: 0}
+    contactCenters: []
+    contactSizes: []
+    onlyBoxReset: 0
+    detectPlayers: 1
+    detectBoxes: 0
+    cooldownSeconds: 5
+    renderCenter: {x: 2, y: -1.5}
+    renderSize: {x: 1, y: 1}
+    defaultSprite: {fileID: -1494352897237206093, guid: c9c2cefb0ccf38f459dfe3a29caf5551, type: 3}
+    pressedSprite: {fileID: -1061929297, guid: c9c2cefb0ccf38f459dfe3a29caf5551, type: 3}
+    hideVisual: 0

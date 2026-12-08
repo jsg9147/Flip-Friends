@@ -11,11 +11,13 @@ namespace FlipFriends.Maps
         [SerializeField] private Transform destination;
         [SerializeField] private float cooldownSeconds = 5;
         [SerializeField] private Vector2 size = Vector2.one;
+        [SerializeField] private Vector2 triggerOffset;
         [SerializeField] private Sprite pressedSprite;
         public QuantumStageBox Target => target;
         public Transform Destination => destination;
         public float CooldownSeconds => cooldownSeconds;
         public Vector2 Size => size;
+        public Vector2 TriggerOffset => triggerOffset;
         public Sprite PressedSprite => pressedSprite;
     }
 }

@@ -16,6 +16,7 @@ namespace FlipFriends.Maps
         [SerializeField] private float returnDelay;
         [SerializeField, Range(0, 2)] private float easeAmount;
         [SerializeField] private bool detectPlayer;
+        [SerializeField] private bool isOneWay;
         [SerializeField] private float initialWaitTime;
         [SerializeField] private bool disappearAfterComplete;
         [SerializeField] private bool disableColliderWhenFalling;
@@ -27,7 +28,7 @@ namespace FlipFriends.Maps
         {
             id = id, origin = transform.position, size = size, kind = (int)kind, waypoints = waypoints,
             speed = speed, waitTime = waitTime, cyclic = cyclic, repeat = repeat, returnDelay = returnDelay,
-            easeAmount = easeAmount, detectPlayer = detectPlayer, initialWaitTime = initialWaitTime,
+            easeAmount = easeAmount, detectPlayer = detectPlayer, initialWaitTime = initialWaitTime, isOneWay = isOneWay,
             disappearAfterComplete = disappearAfterComplete, disableColliderWhenFalling = disableColliderWhenFalling,
             rotationSpeed = rotationSpeed * (counterclockwise ? -1 : 1), randomRotation = randomRotation, randomRange = randomRange,
         };

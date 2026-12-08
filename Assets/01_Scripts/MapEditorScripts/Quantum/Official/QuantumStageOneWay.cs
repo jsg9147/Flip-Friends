@@ -7,5 +7,7 @@ namespace FlipFriends.Maps
     [DisallowMultipleComponent]
     public sealed class QuantumStageOneWay : MonoBehaviour
     {
+        [SerializeField] private bool useSpriteCollisionTop;
+        public bool UseSpriteCollisionTop => useSpriteCollisionTop;
     }
 }

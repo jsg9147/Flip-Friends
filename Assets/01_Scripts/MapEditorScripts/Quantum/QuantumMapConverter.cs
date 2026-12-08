@@ -28,6 +28,7 @@ namespace FlipFriends.Maps
         public bool HasSlopes;
         internal bool HasSlopePieces;
         public Quantum.FlipFriendsTerrainContour[] TerrainContours;
+        public Quantum.FlipFriendsTerrainContour[] BoxOnlyTerrain;
         public readonly List<Quantum.FlipFriendsDeviceConfig> Devices = new();
         public readonly List<QuantumDeviceSource> DeviceVisuals = new();
         public readonly List<Quantum.FlipFriendsTrapConfig> Traps = new();
@@ -37,8 +38,10 @@ namespace FlipFriends.Maps
         public readonly List<Quantum.FlipFriendsMotionConfig> Motions = new();
         public readonly List<Quantum.FlipFriendsMotionResetConfig> MotionResets = new();
         public readonly List<Quantum.FlipFriendsStageSwitchConfig> StageSwitches = new();
+        public readonly List<QuantumStageSwitchSource> StageSwitchVisuals = new();
         public readonly List<Quantum.FlipFriendsConveyorConfig> Conveyors = new();
         public readonly List<QuantumMotionSource> MotionVisuals = new();
+        public readonly List<QuantumMotionResetSource> MotionResetVisuals = new();
         public readonly List<Quantum.FlipFriendsCannonConfig> Cannons = new();
         public readonly List<QuantumCannonSource> CannonVisuals = new();
         public readonly List<Quantum.FlipFriendsOneWayConfig> OneWays = new();
@@ -61,6 +64,7 @@ namespace FlipFriends.Maps
             config.BoxSizes = MovableBoxes.Select(box => box.Size).ToArray();
             config.Devices = Devices.ToArray();
             config.TerrainContours = TerrainContours;
+            config.BoxOnlyTerrain = BoxOnlyTerrain;
             config.Traps = Traps.ToArray();
             config.Launchers = Launchers.ToArray();
             config.Motions = Motions.ToArray();
