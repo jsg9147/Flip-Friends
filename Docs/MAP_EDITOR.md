@@ -26,6 +26,7 @@
 - MapEditor HUD 배치는 씬에 있다(1600×900 기준·Expand): 상단 맵 관리 막대(테스트 플레이는 오른쪽 위 앵커), 왼쪽 팔레트, 오른쪽 `ToolRail`, 하단 `StatusBar`, 불러오기 바깥 클릭 판정, `OverwritePopup`. 모두 도트 공통 프리팹 인스턴스이고 `MapEditorHUD`는 `[SerializeField]`로 참조한다. 실행 중 만드는 UI는 불러오기 목록 항목과 삭제 버튼뿐이다. 현재 도구는 `PixelButton.SetHighlighted`, 선택 팔레트는 `PaletteUI` 연두 프레임으로 표시한다. 키보드·패드 탐색은 상단·팔레트·도구 세 구역을 명시적으로 잇고 첫 선택은 배치, Esc·B는 열린 팝업만 닫는다. 하단 문구는 상태 막대의 모서리 장식 안쪽에 두고, 도구 안내는 첫 줄에 선택 상태, 둘째 줄에 오브젝트 이름을 표시한다. 불러오기 목록은 맨 위에서 열리고 마우스 휠과 탐색 포커스를 따라 스크롤된다. 배치·삭제는 마우스 전용이다.
 - Quantum 변환기는 Transform·SpriteRenderer·BoxCollider2D 외 컴포넌트를 거부한다. 상자는 Pickable 루트 0.9·배율 1/회전 0만 지원하며 중력 9.8은 Quantum 규칙에 고정한다.
 - 로프는 수직 루트 박스 트리거이며 오프셋/스케일/180도 회전을 FP로 변환한다. 가로/경사/다중/합성/동적 판정 등 미지원 구성은 위치·원인과 함께 전체 거부한다. [로프 변환 근거](Notes/2026-11-06-quantum-wall-rope.md).
+- `RopeTile.png`의 `RopeTile_2` 피벗을 위쪽에서 중앙으로 옮겨 맵 에디터 배치 원점 기준으로 보이던 반 칸 아래 오프셋을 맞췄다. 스프라이트 원본과 콜라이더는 변경하지 않았다.
 - 공용 Cannon/MapEditorCannon은 서버에서 탄환을 초기화한 뒤 Spawn하고, CannonProjectile이 거리별 수명을 관리한다. 원격 탄환은 서버 위치만 따르며 팔레트 저장 스키마와 발사 설정은 유지했다.
 - `MapData` 스키마는 2.1이며 정규 GUID `N` 형식의 `mapId`를 사용한다.
 - 2.0 로컬 데이터는 최초 로드 시 2.1로 안전하게 마이그레이션한다. 잘못된 2.1 ID는 자동 교체하지 않고 거부한다.
@@ -58,6 +59,7 @@ MapEditorManager
 - `Assets/07_ScriptableObject/QuantumMapEditorPalette.asset`
 
 ## 검증
+- 2026-12-08 Unity에서 중앙으로 옮긴 `RopeTile_2` 피벗을 확인했다. 복귀·장치 시험 맵의 추락 하한이 -12에서 -11로 바뀌어 두 매니페스트의 해시를 다시 계산했다. 커스텀 맵 6개와 공식 스테이지 9개가 `ValidateAndApply`를 통과했다. 맵 에디터 배치 모습은 확인하지 않았다.
 - 2026-11-28 HUD·불러오기 배치를 1600×900 포인터·가상 패드로 확인했다. HUD 탐색 요소 16개와 저장 맵 8개의 불러오기·삭제 버튼 16개에 방향 탐색으로 닿았다. 불러오기 목록은 맵이 하나일 때도 맨 위에 붙고, 맵 8개에서 가상 패드로 마지막 행까지 스크롤한 뒤 팝업을 다시 열면 맨 위로 돌아온다. uGUI 휠 이벤트도 확인했다. 캡처는 `Temp/UILayoutFinal/`에 뒀다. 실물 패드는 미실행이다.
 - 2026-11-24 HUD 슬림화·팝업 통일·프리팹 개명: 지정 SDK 빌드·Unity 재컴파일 오류 0, 새 Main Play `RunOffline` 통과. 5개 해상도(`1280×720`·`1600×900`·`1920×1080`·`1680×1050`·`2560×1080`) MapEditor HUD와 `LoadPopup`(`MapEditorLoadRow` 생성 확인), `TestPlayButton`→`QuantumPlay`(맵 에디터 테스트 HUD)→`Exit Play Button`→`MapEditor`→`ReturnButton` 왕복을 `Temp/UiPolishCaptures/` 캡처와 TMP overflow 0으로 확인했다.
 - 2026-11-15 HUD 씬 이전: 지정 SDK 빌드·Unity 재컴파일 오류 0건, 새 Play 첫 Main `RunOffline` 통과. 실행 중 배치하던 값 그대로 씬에 옮긴 뒤 1920×1080 캡처가 이전과 같고, 1280×720·1680×1050·2560×1080에서 잘림이 없음을 확인했다. `맵 관리`(x 184)·상태 문구(x 470)를 패널 장식에서 띄우고 테스트 안내를 오른쪽 아래 앵커로 바꿨다. 불러오기 팝업·테스트 플레이(QuantumPlay) 진입도 캡처로 확인했다.
