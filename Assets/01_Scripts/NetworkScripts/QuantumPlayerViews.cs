@@ -37,10 +37,8 @@ namespace FlipFriends.Network
                     view = new GameObject($"Quantum 플레이어 {player.Player}");
                     view.transform.SetParent(parent, false);
                     var renderer = view.AddComponent<SpriteRenderer>();
-#if !UNITY_EDITOR
-                    // 플레이어 빌드에서는 비레거시 클립의 스프라이트를 샘플링할 때 Animator가 필요하다.
+                    // 비레거시 클립으로 SpriteRenderer를 샘플링하려면 Animator가 필요하다.
                     if (clips?.Length == 7) view.AddComponent<Animator>();
-#endif
                     renderer.sprite = sprite;
                     renderer.color = Colors[(int)player.Player % Colors.Length];
                     renderer.sortingOrder = 10;

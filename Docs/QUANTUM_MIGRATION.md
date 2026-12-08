@@ -46,6 +46,7 @@
 - `QuantumCloudCheck`·각 `*Checks.RunCloud`는 특정 개발 앱만 쓰는 에디터 전용 익명 2연결 시험이다. 출시 구매 인증의 증거가 아니다.
 
 ## 검증
+- 2026-12-08 플레이어 애니메이션: `Falling.anim`의 기존 키 6개를 흰색 점프 스프라이트에 연결했고, 비레거시 클립 샘플링에 필요한 Animator를 에디터에서도 생성한다. Unity 공식 Stage 1 오프라인 Play에서 SpriteRenderer의 대기 2종·이동 4종·점프 4종·낙하 4종 전환과 오류 0건을 확인했다. 로프 피벗 변경을 반영해 복귀·장치 매니페스트 해시를 갱신한 뒤 커스텀 6개·공식 9개가 `ValidateAndApply`를 통과했고, 새 Main Play의 전체 `QuantumProductChecks.RunOffline`도 Unity 오류 0건으로 통과했다(`Logs/QuantumProductOffline.txt`). 지정 SDK 빌드는 기존 `MapPlayRequirements` 오류 4건에서 중단된 상태다.
 - 2026-12-03 타일 경계·카메라 픽셀 격자: 기존 `IsolatedTileSprites`의 Clamp 텍스처 복제와 `CameraPixelSnap` 정렬은 유지했다. 카메라 픽셀 스냅은 기존 검사에서 통과한 상태이며, 공식 Tilemap은 타일 아트·변환을 원본에서 직접 복제한다.
 - 2026-12-03 공유 화면 점프 줌 완화: Unity 콘솔 컴파일 오류 0건, Edit Mode `SharedCameraFramingTests` 8/8(전체 198/198) 통과로 줌아웃 즉시 목표·데드존 내 유지·시작한 줌인 완료·공중 착지 높이 유지·초과 상승분 추종·낙하 추종을 보장한다. 2인 공유 화면 Play 체감 확인은 미실행이다.
 - 2026-12-02 오프라인 3~4인 2x2 분할 카메라: Unity 6000.6.8f1 콘솔 컴파일 오류 0건(지정 SDK `dotnet build Assembly-CSharp.csproj -m:1`은 기존 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 오류 4건으로 선행 중단). Edit Mode `OfflineCameraLayoutTests` 7/7·`OfflineCameraModeResolverTests` 6/6(`FlipFriends.NetworkCore.Tests` 21/21, 전체 191/191) 통과로 1·2·4칸 rect·구분선·고정 슬롯 매핑·3인 빈 칸/도착 칸 개요 전환·공유 상한 복귀·`RespawnPending` 보류·미도착 1명 이하 전체 화면 공유 전환을 보장한다. Play 확인(가상 패드 2개, `Map[0]`)으로 3인·4인 2x2 시작/공유 전환/1명 도착 개요 칸/미도착 1명 전체 화면 전환 및 2인 좌우 분할(9.375, 세로선만)과 Main 복귀 정리를 확인했다(`Temp/QuadCamera/` 캡처 6장). `RunOffline`·로비 검사는 미실행이다.
