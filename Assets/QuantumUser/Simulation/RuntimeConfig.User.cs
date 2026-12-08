@@ -55,6 +55,10 @@
         public string ToggleGroup;
         public int ToggleTicks;
         public bool InitialActive;
+
+        public bool IsFallingPlatform => Kind == 0 && DetectPlayer && DisableOnComplete &&
+            Points != null && Points.Length > 1 && Points[1].Y < Points[0].Y;
+        public bool HasOneWaySurface => IsOneWay || IsFallingPlatform;
     }
 
     [System.Serializable]

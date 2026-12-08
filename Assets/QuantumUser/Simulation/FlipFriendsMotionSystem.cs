@@ -49,9 +49,14 @@ namespace Quantum
                 bool collidable = c.Kind == 0 && !(c.DisableOnComplete && completed && !returned);
                 bool teleport = returned || cycle != state->Cycle;
                 var delta = position - state->Position;
-                if (c.Kind == 0 && (teleport ? !CanReset(frame, c, state->ContentIndex) : !CanAdvance(frame, c, *state, delta, collidable)))
-                { state->BlockedTicks++; continue; }
-                if (c.Kind == 0 && !teleport && state->Collidable && collidable) Transport(frame, c, *state, delta);
+                if (c.Kind == 0)
+                {
+                    bool canAdvance = teleport ? CanReset(frame, c, state->ContentIndex) : CanAdvance(frame, c, *state, delta, collidable);
+                    // 아래쪽 몸체에 승객이 닿으면 승객만 이동 판정에 맡기고 낙하 경로는 계속 진행한다.
+                    if (!canAdvance && (teleport || !c.IsFallingPlatform || delta.Y >= 0))
+                    { state->BlockedTicks++; continue; }
+                    if (canAdvance && !teleport && state->Collidable && collidable) Transport(frame, c, *state, delta);
+                }
                 state->Position = position; state->Delta = teleport ? default : delta;
                 state->Collidable = collidable; state->Cycle = cycle; state->ElapsedTicks = tick;
                 state->HasReturned = returned;
@@ -198,7 +203,7 @@ namespace Quantum
                     while (others.Next(out _, out var other))
                     {
                         var oc = configs[other.ContentIndex];
-                        if (oc.Kind == 4 && oc.ToggleGroup == c.ToggleGroup || oc.IsOneWay || !other.Collidable) continue;
+                        if (oc.Kind == 4 && oc.ToggleGroup == c.ToggleGroup || oc.HasOneWaySurface || !other.Collidable) continue;
                         if (Overlap(s.Position, part.HalfSize, other.Position, oc.HalfSize)) canChange = false;
                     }
                 }
@@ -290,7 +295,7 @@ namespace Quantum
             var input = f.FlipFriendsInput(p.Player);
             bool jumping = input.Jump.IsDown && !p.WasJumpHeld || p.Velocity.Y > 0 || p.IsClimbed;
             if (!jumping && Passenger(c, s, t, p)) return delta;
-            if (c.IsOneWay) return default;
+            if (c.HasOneWaySurface) return default;
             return Push(c, s, t.Position + FlipFriendsInteractionSystem.Offset(p), FlipFriendsInteractionSystem.HalfSize(p), delta);
         }
 
@@ -304,13 +309,14 @@ namespace Quantum
         private static bool CanAdvance(Frame f, FlipFriendsMotionConfig c, FlipFriendsMotion s, FPVector2 d, bool collidable)
         {
             if (!collidable || !s.Collidable || d == default) return true;
-            if (!c.IsOneWay && !FitsSweep(f, s.Position, c.HalfSize, d, s.ContentIndex)) return false;
+            bool oneWay = c.HasOneWaySurface;
+            if (!oneWay && !FitsSweep(f, s.Position, c.HalfSize, d, s.ContentIndex)) return false;
             var q = f.Filter<Transform2D, FlipFriendsPlayer>();
             while (q.Next(out var e, out var t, out var p))
             {
                 if (p.Carrier.IsValid || p.IsFinished || p.RespawnPending) continue;
                 var move = PlayerDelta(f, c, s, t, p, d);
-                if (c.IsOneWay && move == default) continue;
+                if (oneWay && move == default) continue;
                 var center = t.Position + FlipFriendsInteractionSystem.Offset(p); var half = FlipFriendsInteractionSystem.HalfSize(p);
                 if (!FitsSweep(f, center, half, move, s.ContentIndex)) return false;
                 if (p.Held.IsValid)
@@ -318,9 +324,9 @@ namespace Quantum
                     bool isPlayer = f.TryGet<FlipFriendsPlayer>(p.Held, out var held);
                     var h = isPlayer ? FlipFriendsInteractionSystem.HalfSize(held) : f.Get<FlipFriendsBox>(p.Held).HalfSize;
                     var at = t.Position + FlipFriendsInteractionSystem.HeldOffset + (isPlayer ? FlipFriendsInteractionSystem.Offset(held) : default);
-                    if (!FitsSweep(f, at, h, move, s.ContentIndex, isBox: !isPlayer) || !c.IsOneWay && Overlap(at + move, h, s.Position + d, c.HalfSize)) return false;
+                    if (!FitsSweep(f, at, h, move, s.ContentIndex, isBox: !isPlayer) || !oneWay && Overlap(at + move, h, s.Position + d, c.HalfSize)) return false;
                 }
-                if (!c.IsOneWay && Overlap(center + move, half, s.Position + d, c.HalfSize)) return false;
+                if (!oneWay && Overlap(center + move, half, s.Position + d, c.HalfSize)) return false;
                 // 다른 승객도 같은 이동량을 적용할 수 있을 때만 몸체끼리 함께 전진한다.
                 var others = f.Filter<Transform2D, FlipFriendsPlayer>();
                 while (others.Next(out var other, out var ot, out var op))
@@ -332,7 +338,7 @@ namespace Quantum
                 var boxes = f.Filter<Transform2D, FlipFriendsBox>();
                 while (boxes.Next(out _, out var bt, out var b)) if (!b.Carrier.IsValid && !b.RespawnPending && Overlap(center + move, half, bt.Position, b.HalfSize)) return false;
             }
-            if (c.IsOneWay) return true;
+            if (oneWay) return true;
             // 원본 느슨한 상자에는 탑승 운반을 추가하지 않는다. 밀어 겹칠 때는 발판을 대기시킨다.
             var loose = f.Filter<Transform2D, FlipFriendsBox>();
             while (loose.Next(out _, out var bt, out var b)) if (!b.Carrier.IsValid && !b.RespawnPending &&
@@ -355,7 +361,7 @@ namespace Quantum
 
         private static bool CanReset(Frame f, FlipFriendsMotionConfig c, int ignored)
         {
-            if (c.IsOneWay) return true;
+            if (c.HasOneWaySurface) return true;
             if (Overlaps(f, c.Origin, c.HalfSize, ignored) || FlipFriendsTerrain.Overlaps(f.RuntimeConfig.TerrainContours, c.Origin, c.HalfSize)) return false;
             var q = f.Filter<Transform2D, FlipFriendsPlayer>();
             while (q.Next(out _, out var t, out var p)) if (!p.IsFinished && !p.RespawnPending && Overlap(c.Origin, c.HalfSize, t.Position + FlipFriendsInteractionSystem.Offset(p), FlipFriendsInteractionSystem.HalfSize(p))) return false;
@@ -406,7 +412,7 @@ namespace Quantum
             {
                 var q = f.Filter<FlipFriendsMotion>();
                 while (q.Next(out _, out var s))
-                    if (s.ContentIndex != ignored && s.Collidable && !configs[s.ContentIndex].IsOneWay &&
+                    if (s.ContentIndex != ignored && s.Collidable && !configs[s.ContentIndex].HasOneWaySurface &&
                         Overlap(center, half, s.Position, configs[s.ContentIndex].HalfSize)) return true;
             }
             var resets = f.RuntimeConfig.MotionResets;
@@ -437,7 +443,7 @@ namespace Quantum
                 {
                     if (s.ContentIndex == ignored || !s.Collidable) continue;
                     var c = configs[s.ContentIndex];
-                    if (!c.IsOneWay) Test(s.Position, c.HalfSize);
+                    if (!c.HasOneWaySurface) Test(s.Position, c.HalfSize);
                     else if (ignored < 0 && !horizontal && amount < 0 &&
                         FPMath.Abs(center.X - s.Position.X) < half.X + c.HalfSize.X)
                     {

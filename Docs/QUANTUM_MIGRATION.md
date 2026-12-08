@@ -2,6 +2,8 @@
 - 상태: Active (첫 제품 통합 경로 완료, 전체 게임 전환·출시 인증 미완료)
 
 ## 현재 상태
+
+- 밟으면 떨어지는 발판은 윗면만 지지한다. 감지 후 작성된 초기 대기 시간 동안 위에서 딛거나 점프할 수 있고 아래에서는 통과한다. 하강 중 플레이어·운반물이 승객의 이동을 막아도 낙하 경로는 계속 진행한다. 이동이 막힌 승객은 해당 틱의 일반 이동 판정으로 처리한다.
 - 사용자 맵 에디터는 완만한 경사(`terrain.slope.gentle`, 폭4·높이1)와 2026-12-07에 다시 넣은 급경사(`terrain.slope.45`, 1칸 45도), 한 칸보다 작은 부분 지형(`terrain.piece.*`)을 지원한다. 급경사는 플레이어 오르기 한계 30도보다 가팔라 미끄럼 벽 용도다. 시뮬레이션과 제품 서명은 바꾸지 않았고 기존 맵·공식 스테이지 해시도 그대로다. 부분 지형 표시는 `PieceVisuals`·`DisplayContours`를 쓴다([맵 에디터](MAP_EDITOR.md)). 공식 스테이지의 원본 경사 타일맵 경로는 독립적으로 유지한다.
 - 검증(2026-12-07): EditMode 216/216 통과, 공식 스테이지 9/9·사용자 매니페스트 6/6 ValidateAndApply 통과, Unity 컴파일 오류 0건.
 - 경사 렌더 캡처: `Temp/SlopeEditorFixed.png`와 `Temp/SlopeQuantumFixed.png`는 같은 카메라 영역이며, 지형 ROI의 흰색/하늘색 마스크 차이는 각각 0픽셀이다. 인게임 캡처는 플레이어와 장치 표시를 끄고 지형만 남겼다.
@@ -12,7 +14,7 @@
 - 2026-12-03 지형 복원 검증: Stage 1 원본 프리팹 Ground의 타일 0 236칸, Through의 타일 13 46칸, Grid 셀 1×1·원점 (0,0)을 확인했다. UI와 플레이어를 제외한 같은 orthographic 카메라 렌더 비교에서 Stage 1 및 Official Slope Test 모두 다른 픽셀 0개였고, 이미지 쌍은 `Temp/terrain-compare/QuantumPlay-Stage1.png`, `Temp/terrain-compare/OriginalStagePrefab-Stage1.png`, `Temp/terrain-compare/QuantumPlay-OfficialSlopeTest.png`, `Temp/terrain-compare/OriginalStagePrefab-OfficialSlopeTest.png`에 저장했다. Unity Console 컴파일 오류 0건; 프로젝트 파일 재생성 후에도 `dotnet build Assembly-CSharp.csproj -m:1`은 오래된 `FlipFriends.MapEditorCore.csproj`의 `MapPlayRequirements` 미정의 4건으로 실패했다.
 - Official Slope Test의 원본/런타임 Tilemap은 총 156셀, SlopeUp 4셀, SlopeDown 4셀로 타일 참조·변환 행렬이 모두 일치했다. 경사 타일은 `SlopeUp.asset`과 `SlopeDown.asset`이 각자 방향이 다른 스프라이트를 사용하며 행렬은 두 방향 모두 X scale 2, X translation 0.5, Y scale 1로 원본에 명시돼 있다.
 - 사용자 맵 데이터 조사: `MapSessionSnapshot`은 UTF-8 JSON 바이트를 유지하고 JSON의 `PlacedObjectData.prefabID`를 포함한다. 클라이언트는 이 바이트를 검증·파싱해 Quantum 변환을 수행하지만, `QuantumGameView`에는 변환된 `Boxes`/`TerrainContours`만 전달된다. 원래 블록 복원에는 snapshot/MapData를 뷰까지 전달하는 추가 연결이 필요하므로 이번 범위에서 구현하지 않았다.
-- 온라인 대기실은 최대 4명용 Quantum 세션에서 기존 이동·점프·운반·던지기 규칙을 실행한다. 준비용 Photon/Steam 로비가 다른 참가자에게 대기 세션 주소를 알린다. 시뮬레이션에서 연결 해제된 캐릭터를 제거할 때 양쪽 운반 관계를 정리한다. 본 게임 시작 전에 대기 세션을 종료하고, 준비 로비가 유지되면 복귀 시 새 대기 세션을 연다. 현재 온라인 버전은 저장 맵 2.2·최소 인원 합의와 공식맵 장치 변경을 포함한 `ff-product-19`다.
+- 온라인 대기실은 최대 4명용 Quantum 세션에서 기존 이동·점프·운반·던지기 규칙을 실행한다. 준비용 Photon/Steam 로비가 다른 참가자에게 대기 세션 주소를 알린다. 시뮬레이션에서 연결 해제된 캐릭터를 제거할 때 양쪽 운반 관계를 정리한다. 본 게임 시작 전에 대기 세션을 종료하고, 준비 로비가 유지되면 복귀 시 새 대기 세션을 연다. 현재 온라인 버전은 저장 맵 2.2·최소 인원 합의와 공식맵 장치 변경을 포함한 `ff-product-20`다.
 - 에디터와 Windows Development Build의 Main `시작`에서 개발 Photon 방을 만들거나 `DEV-ASIA-` 코드를 붙여넣어 참가한다. 숨김 준비 방과 Quantum 플레이 방은 개발 앱을 사용한다. 공식·저장 맵 선택, 전원 준비, 맵 합의·전송 및 복귀는 기존 로비 흐름을 공유한다.
 - 본 게임은 맵별 최소 인원(기본 2명)부터 공통 최대 4명까지 지원한다. 시작점이 부족한 슬롯은 기존 시작점의 빈 옆 칸을 결정론적으로 고른다. 오프라인 준비 화면에서 참가 인원과 키보드 최대 두 슬롯·게임패드 배정을 확인한다. [규칙·기준 해시](Notes/2026-11-09-quantum-multiplayer.md).
 - 제품16/ff-product-17은 **일방통행 발판**(원본 Through)을 지원한다. `QuantumStageOneWay`를 붙인 Tilemap의 칸을 행마다 같은 스프라이트끼리 묶어 윗변 선분으로 변환하고, 이동 전 발이 윗변 이상인 플레이어·상자·운반물의 아래 방향 이동만 막는다. 위·옆은 통과하며 아래로 내려가기 입력은 없다. 원본은 겹친 채 떨어지면 그 자리에 섰지만 Quantum은 그대로 통과시킨다(의도적 차이). 이동 발판 자신의 경로는 막지 않는다. 일방통행이 있는 공식 맵은 `공식5:<해시>`이고 기존 공식1~4 해시 8종은 유지한다. 첫 출시용 공식 맵 `official-stage-1`(원본 Stage 1 재구성, 최소 1인)을 등록했다.
@@ -46,6 +48,8 @@
 - `QuantumCloudCheck`·각 `*Checks.RunCloud`는 특정 개발 앱만 쓰는 에디터 전용 익명 2연결 시험이다. 출시 구매 인증의 증거가 아니다.
 
 ## 검증
+
+- 낙하 발판 규칙 변경 후 지정 Unity SDK 에디터 빌드 오류 0건. 원본 Stage 13·14·15·16·17·18·19의 공식 프리팹에 있는 하강 발판 81개가 적용 대상이며, 위로 출발하는 이동 발판은 기존 분류를 유지한다. 플레이 검증은 미실행이다.
 - 2026-12-08 플레이어 애니메이션: `Falling.anim`의 기존 키 6개를 흰색 점프 스프라이트에 연결했고, 비레거시 클립 샘플링에 필요한 Animator를 에디터에서도 생성한다. Unity 공식 Stage 1 오프라인 Play에서 SpriteRenderer의 대기 2종·이동 4종·점프 4종·낙하 4종 전환과 오류 0건을 확인했다. 로프 피벗 변경을 반영해 복귀·장치 매니페스트 해시를 갱신한 뒤 커스텀 6개·공식 9개가 `ValidateAndApply`를 통과했고, 새 Main Play의 전체 `QuantumProductChecks.RunOffline`도 Unity 오류 0건으로 통과했다(`Logs/QuantumProductOffline.txt`). 지정 SDK 빌드는 기존 `MapPlayRequirements` 오류 4건에서 중단된 상태다.
 - 2026-12-03 타일 경계·카메라 픽셀 격자: 기존 `IsolatedTileSprites`의 Clamp 텍스처 복제와 `CameraPixelSnap` 정렬은 유지했다. 카메라 픽셀 스냅은 기존 검사에서 통과한 상태이며, 공식 Tilemap은 타일 아트·변환을 원본에서 직접 복제한다.
 - 2026-12-03 공유 화면 점프 줌 완화: Unity 콘솔 컴파일 오류 0건, Edit Mode `SharedCameraFramingTests` 8/8(전체 198/198) 통과로 줌아웃 즉시 목표·데드존 내 유지·시작한 줌인 완료·공중 착지 높이 유지·초과 상승분 추종·낙하 추종을 보장한다. 2인 공유 화면 Play 체감 확인은 미실행이다.

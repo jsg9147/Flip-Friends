@@ -30,7 +30,7 @@ public static class QuantumMovementChecks
     {
         var config = new RuntimeConfig();
         QuantumGameContent.Prepare(AssetDatabase.LoadAssetAtPath<QuantumCustomMapAsset>(QuantumRopeTestSetup.ManifestPath), config);
-        Require(config.CustomMapAgreement.Contains(":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-19", "새 이동 규칙 버전");
+        Require(config.CustomMapAgreement.Contains(":제품16:") && QuantumGameContent.NetworkVersion == "ff-product-20", "새 이동 규칙 버전");
         bool hasRejectedOldRules = false;
         try { QuantumMapAgreement.RequireMatch(config.CustomMapAgreement, config.CustomMapAgreement.Replace(":제품16:", ":제품1:")); }
         catch (InvalidOperationException) { hasRejectedOldRules = true; }
