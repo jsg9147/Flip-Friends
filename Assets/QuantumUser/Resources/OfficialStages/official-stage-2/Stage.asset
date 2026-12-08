@@ -1,0 +1,477 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20383465417881e4faa925e49e8018fc, type: 3}
+  m_Name: Stage
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumOfficialStageAsset
+  displayName: "2\uC778 \uC2A4\uD14C\uC774\uC9C0 1"
+  data:
+    stageId: official-stage-2
+    spawns:
+    - {x: 0, y: 0}
+    - {x: 1, y: 0}
+    - {x: 2, y: 0}
+    - {x: 3, y: 0}
+    boxes: []
+    goals:
+    - center: {x: -18.64, y: 33.5}
+      size: {x: 0.625, y: 1}
+    ropes:
+    - center: {x: -17.5, y: 30.5}
+      size: {x: 0.375, y: 5}
+    - center: {x: 1.5, y: 0.5}
+      size: {x: 0.375, y: 5}
+    - center: {x: 18.5, y: 25.5}
+      size: {x: 0.375, y: 5}
+    - center: {x: 19.5, y: 12.5}
+      size: {x: 0.375, y: 5}
+    traps:
+    - id: official-stage-2/MoveTraps/Move Trap
+      origin: {x: 5.5, y: 13.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 5.15, y: 13.15}
+      - {x: 5.85, y: 13.15}
+      - {x: 5.85, y: 13.85}
+      - {x: 5.15, y: 13.85}
+      renderCenter: {x: 5.5, y: 13.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-2/MoveTraps/Move Trap (1)
+      origin: {x: -2.5, y: 13.5}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: -2.85, y: 13.15}
+      - {x: -2.15, y: 13.15}
+      - {x: -2.15, y: 13.85}
+      - {x: -2.85, y: 13.85}
+      renderCenter: {x: -2.5, y: 13.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-2/MoveTraps/Move Trap (2)
+      origin: {x: 13.5, y: 28}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 13.15, y: 27.65}
+      - {x: 13.85, y: 27.65}
+      - {x: 13.85, y: 28.35}
+      - {x: 13.15, y: 28.35}
+      renderCenter: {x: 13.5, y: 28}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-2/MoveTraps/Move Trap (3)
+      origin: {x: 3.5, y: 28}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: 3.15, y: 27.65}
+      - {x: 3.85, y: 27.65}
+      - {x: 3.85, y: 28.35}
+      - {x: 3.15, y: 28.35}
+      renderCenter: {x: 3.5, y: 28}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    - id: official-stage-2/MoveTraps/Move Trap (4)
+      origin: {x: -6.5, y: 28}
+      direction: {x: 0, y: 0}
+      center: {x: 0, y: 0}
+      radius: 0
+      vertices:
+      - {x: -6.85, y: 27.65}
+      - {x: -6.15, y: 27.65}
+      - {x: -6.15, y: 28.35}
+      - {x: -6.85, y: 28.35}
+      renderCenter: {x: -6.5, y: 28}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      flipX: 0
+    launchers: []
+    motions:
+    - id: official-stage-2/MoveTraps/Move Trap
+      kind: 1
+      origin: {x: 5.5, y: 13.5}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 8}
+      speed: 5
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: 5.5, y: 13.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup:
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-2/MoveTraps/Move Trap (1)
+      kind: 1
+      origin: {x: -2.5, y: 13.5}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: 0, y: 8}
+      speed: 5
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: -2.5, y: 13.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup:
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-2/MoveTraps/Move Trap (2)
+      kind: 1
+      origin: {x: 13.5, y: 28}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: -7, y: 0}
+      speed: 3
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: 13.5, y: 28}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup:
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-2/MoveTraps/Move Trap (3)
+      kind: 1
+      origin: {x: 3.5, y: 28}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: -7, y: 0}
+      speed: 2.5
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: 3.5, y: 28}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup:
+      toggleInterval: 0
+      initialActive: 0
+    - id: official-stage-2/MoveTraps/Move Trap (4)
+      kind: 1
+      origin: {x: -6.5, y: 28}
+      size: {x: 0.7, y: 0.7}
+      waypoints:
+      - {x: 0, y: 0}
+      - {x: -7, y: 0}
+      speed: 4
+      waitTime: 0
+      returnDelay: 0
+      easeAmount: 0
+      initialWaitTime: 0
+      rotationSpeed: 1000
+      randomRange: 0
+      cyclic: 1
+      repeat: 0
+      detectPlayer: 0
+      disappearAfterComplete: 0
+      disableColliderWhenFalling: 0
+      randomRotation: 0
+      renderCenter: {x: -6.5, y: 28}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      toggleGroup:
+      toggleInterval: 0
+      initialActive: 0
+    motionResets: []
+    switches: []
+    conveyors: []
+    cannons: []
+    oneWays:
+    - id: official-stage-2/OneWay/0,2
+      left: 0
+      right: 3
+      top: 3
+      renderCenter: {x: 1.5, y: 2.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/4,3
+      left: 4
+      right: 6
+      top: 4
+      renderCenter: {x: 5, y: 3.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/8,5
+      left: 8
+      right: 10
+      top: 6
+      renderCenter: {x: 9, y: 5.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/11,7
+      left: 11
+      right: 13
+      top: 8
+      renderCenter: {x: 12, y: 7.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/15,9
+      left: 15
+      right: 17
+      top: 10
+      renderCenter: {x: 16, y: 9.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-7,14
+      left: -7
+      right: -6
+      top: 15
+      renderCenter: {x: -6.5, y: 14.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/1,14
+      left: 1
+      right: 2
+      top: 15
+      renderCenter: {x: 1.5, y: 14.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/9,14
+      left: 9
+      right: 10
+      top: 15
+      renderCenter: {x: 9.5, y: 14.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/17,14
+      left: 17
+      right: 20
+      top: 15
+      renderCenter: {x: 18.5, y: 14.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-9,15
+      left: -9
+      right: -8
+      top: 16
+      renderCenter: {x: -8.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-5,15
+      left: -5
+      right: -4
+      top: 16
+      renderCenter: {x: -4.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-1,15
+      left: -1
+      right: 0
+      top: 16
+      renderCenter: {x: -0.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/3,15
+      left: 3
+      right: 4
+      top: 16
+      renderCenter: {x: 3.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/7,15
+      left: 7
+      right: 8
+      top: 16
+      renderCenter: {x: 7.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/11,15
+      left: 11
+      right: 12
+      top: 16
+      renderCenter: {x: 11.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/15,15
+      left: 15
+      right: 16
+      top: 16
+      renderCenter: {x: 15.5, y: 15.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-11,16
+      left: -11
+      right: -10
+      top: 17
+      renderCenter: {x: -10.5, y: 16.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-3,16
+      left: -3
+      right: -2
+      top: 17
+      renderCenter: {x: -2.5, y: 16.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/5,16
+      left: 5
+      right: 6
+      top: 17
+      renderCenter: {x: 5.5, y: 16.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/13,16
+      left: 13
+      right: 14
+      top: 17
+      renderCenter: {x: 13.5, y: 16.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-14,17
+      left: -14
+      right: -13
+      top: 18
+      renderCenter: {x: -13.5, y: 17.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-20,18
+      left: -20
+      right: -16
+      top: 19
+      renderCenter: {x: -18, y: 18.5}
+      renderSize: {x: 4, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-14,20
+      left: -14
+      right: -13
+      top: 21
+      renderCenter: {x: -13.5, y: 20.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-7,20
+      left: -7
+      right: -6
+      top: 21
+      renderCenter: {x: -6.5, y: 20.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-3,20
+      left: -3
+      right: -2
+      top: 21
+      renderCenter: {x: -2.5, y: 20.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/1,20
+      left: 1
+      right: 2
+      top: 21
+      renderCenter: {x: 1.5, y: 20.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/4,20
+      left: 4
+      right: 7
+      top: 21
+      renderCenter: {x: 5.5, y: 20.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-11,21
+      left: -11
+      right: -9
+      top: 22
+      renderCenter: {x: -10, y: 21.5}
+      renderSize: {x: 2, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/9,21
+      left: 9
+      right: 10
+      top: 22
+      renderCenter: {x: 9.5, y: 21.5}
+      renderSize: {x: 1, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/13,22
+      left: 13
+      right: 19
+      top: 23
+      renderCenter: {x: 16, y: 22.5}
+      renderSize: {x: 6, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/16,27
+      left: 16
+      right: 19
+      top: 28
+      renderCenter: {x: 17.5, y: 27.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    - id: official-stage-2/OneWay/-19,32
+      left: -19
+      right: -16
+      top: 33
+      renderCenter: {x: -17.5, y: 32.5}
+      renderSize: {x: 3, y: 1}
+      sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    renderBounds:
+      m_Center: {x: -1, y: 28.5, z: 0}
+      m_Extent: {x: 30, y: 32.5, z: 0.1}
+  bakedMap: {fileID: 11400000, guid: 17be6a3546b295c43a8ee4008e26c245, type: 2}
+  terrain: {fileID: 11400000, guid: 4cbeef8c52751c647b5ce85c58a8c00b, type: 2}
+  devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 5833949419173139221, guid: 2e39afff3f341244e91960314728d0ca, type: 3}
+  contentHash: bd076901488e02d32903e27506736b0b006bd31be965841d2dc86db9ef29b8bf
+  minimumPlayers: 2
+  completionRevision: 1

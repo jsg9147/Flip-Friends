@@ -89,8 +89,9 @@ public static class PlayUiPrefabBuilder
             var contextBadge = CreateLabelStretch("ContextLabel", ctxBg, font, "오프라인 준비", 17f, 20f, CreamColor, TextAlignmentOptions.Center);
 
             // 카테고리 탭 행
-            var officialTab = InstantiateButton(buttonPrefab, panel, "Official Maps Tab", "공식 맵 (0)", 68f, 118f, 260f, 62f, 18f, 22f);
-            var savedTab = InstantiateButton(buttonPrefab, panel, "Saved Maps Tab", "저장 맵 (0)", 344f, 118f, 260f, 62f, 18f, 22f);
+            var soloTab = InstantiateButton(buttonPrefab, panel, "Solo Maps Tab", "1인맵 (0)", 68f, 118f, 168f, 62f, 16f, 21f);
+            var coopTab = InstantiateButton(buttonPrefab, panel, "Co-op Maps Tab", "2인맵 (0)", 252f, 118f, 168f, 62f, 16f, 21f);
+            var savedTab = InstantiateButton(buttonPrefab, panel, "Saved Maps Tab", "저장 맵 (0)", 436f, 118f, 168f, 62f, 16f, 21f);
             CreateLabel("TabShortcutHint", panel, font, "LB / RB 탭 전환", 624f, 133f, 260f, 32f, 16f, 18f, SoftInkColor, TextAlignmentOptions.MidlineLeft);
 
             // 좌측 목록 컨테이너 (572x516)
@@ -197,7 +198,8 @@ public static class PlayUiPrefabBuilder
 
             var dialog = root.GetComponent<MapSelectionDialog>();
             var so = new SerializedObject(dialog);
-            so.FindProperty("officialTab").objectReferenceValue = officialTab;
+            so.FindProperty("soloTab").objectReferenceValue = soloTab;
+            so.FindProperty("coopTab").objectReferenceValue = coopTab;
             so.FindProperty("savedTab").objectReferenceValue = savedTab;
             so.FindProperty("rowPrefab").objectReferenceValue = buttonPrefab;
             so.FindProperty("confirmButton").objectReferenceValue = confirmButton;

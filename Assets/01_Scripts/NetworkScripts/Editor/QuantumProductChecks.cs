@@ -774,11 +774,11 @@ public static class QuantumProductChecks
                 !navigator.CurrentScreen.GetComponent<CanvasGroup>().interactable, "준비 화면을 보존하고 배경 입력 차단");
             if (!flow.OfficialStages.Any(QuantumGameFlow.IsPlayerStage))
             {
-                await Click("Official Maps Tab");
+                await Click("Solo Maps Tab");
                 Require(!UnityEngine.Object.FindObjectsByType<PixelButton>().Any(button => button.name == "Map Row"),
                     "공식 탭의 빈 목록과 회귀 맵 제외");
-                await Click("Saved Maps Tab");
             }
+            await Click("Saved Maps Tab");
             await ClickMapRow(data.mapName);
             Require(flow.SavedMapName == null, "목록 탐색 중 확정 맵 유지");
             await Click("Confirm Map Selection Button");

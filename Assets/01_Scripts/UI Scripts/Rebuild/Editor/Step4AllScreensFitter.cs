@@ -227,7 +227,7 @@ public static class Step4AllScreensFitter
                     SetFrameInset(pb, new Vector2(18f, 10f));
                     if (pb.name == "Cancel Map Selection Button" || pb.name == "Confirm Map Selection Button")
                         pb.SetFontRange(18f, 24f);
-                    else if (pb.name == "Official Maps Tab" || pb.name == "Saved Maps Tab")
+                    else if (pb.name is "Solo Maps Tab" or "Co-op Maps Tab" or "Saved Maps Tab")
                         pb.SetFontRange(16f, 21f);
                     pb.ApplyStandardLabelLayout();
                 }

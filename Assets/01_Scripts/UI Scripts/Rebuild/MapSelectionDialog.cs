@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using FlipFriends.Maps;
 using FlipFriends.Network;
 using Quantum;
 using TMPro;
@@ -14,6 +16,7 @@ using Navigation = UnityEngine.UI.Navigation;
 public sealed class MapSelectionDialog : MonoBehaviour
 {
     private const float RowHeight = 72f;
+    private const string NumberedStagePrefix = "official-stage-";
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
     private static readonly Color32 WarningColor = new(166, 43, 51, 255);
@@ -22,7 +25,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private static readonly Color32 BadgeBackgroundColor = new(7, 53, 56, 255);
     private static readonly Color32 BadgeTextColor = new(183, 239, 53, 255);
 
-    [SerializeField] private PixelButton officialTab;
+    [SerializeField] private PixelButton soloTab;
+    [SerializeField] private PixelButton coopTab;
     [SerializeField] private PixelButton savedTab;
     [SerializeField] private PixelButton rowPrefab;
     [SerializeField] private PixelButton confirmButton;
@@ -60,9 +64,12 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private QuantumLobby lobbyAtOpen;
     private Action<bool> close;
     private Choice draft;
-    private bool isShowingSaved;
+    private enum MapTab { Solo, Coop, Saved }
+    private MapTab activeTab;
+    private bool IsShowingSaved => activeTab == MapTab.Saved;
     private Texture2D previewTexture;
-    private int officialCount;
+    private int soloCount;
+    private int coopCount;
     private int savedCount;
     private bool isOnlineCreation;
 
@@ -70,12 +77,13 @@ public sealed class MapSelectionDialog : MonoBehaviour
 
     private void Awake()
     {
-        officialTab.Button.onClick.AddListener(() => ShowTab(false));
-        savedTab.Button.onClick.AddListener(() => ShowTab(true));
+        soloTab.Button.onClick.AddListener(() => ShowTab(MapTab.Solo));
+        coopTab.Button.onClick.AddListener(() => ShowTab(MapTab.Coop));
+        savedTab.Button.onClick.AddListener(() => ShowTab(MapTab.Saved));
         confirmButton.Button.onClick.AddListener(Confirm);
         cancelButton.Button.onClick.AddListener(() => close?.Invoke(true));
         if (emptyActionButton != null)
-            emptyActionButton.Button.onClick.AddListener(() => ShowTab(true));
+            emptyActionButton.Button.onClick.AddListener(() => ShowTab(MapTab.Saved));
 
         previewTexture = new Texture2D(QuantumLobbyPreview.Width, QuantumLobbyPreview.Height, TextureFormat.RGBA32, false)
         {
@@ -94,7 +102,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         gameObject.SetActive(true);
         GameLanguage.Changed += OnLanguageChanged;
         UpdateHeaderContext();
-        ShowTab(flow.SelectedSavedFileName != null || !flow.OfficialStages.Any(QuantumGameFlow.IsPlayerStage));
+        ShowTab(GetInitialTab());
     }
 
     private void OnDisable() => GameLanguage.Changed -= OnLanguageChanged;
@@ -134,11 +142,35 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private string ChoiceName(Choice choice) => choice != null && choice.OfficialIndex >= 0
         ? flow.LocalizedStageName(flow.OfficialStages[choice.OfficialIndex]) : choice?.Name;
 
+    private MapTab GetInitialTab()
+    {
+        if (flow.SelectedSavedFileName != null) return MapTab.Saved;
+        if (flow.SelectedContent is QuantumOfficialStageAsset stage && QuantumGameFlow.IsPlayerStage(stage))
+            return OfficialTabFor(stage);
+        if (flow.OfficialStages.Any(item => QuantumGameFlow.IsPlayerStage(item) && OfficialTabFor(item) == MapTab.Solo))
+            return MapTab.Solo;
+        return flow.OfficialStages.Any(QuantumGameFlow.IsPlayerStage) ? MapTab.Coop : MapTab.Saved;
+    }
+
+    private static MapTab OfficialTabFor(QuantumOfficialStageAsset stage) =>
+        stage.MinimumPlayers == 1 ? MapTab.Solo : MapTab.Coop;
+
+    private static int StageNumber(string stageId) =>
+        stageId.StartsWith(NumberedStagePrefix, StringComparison.Ordinal) &&
+        int.TryParse(stageId.AsSpan(NumberedStagePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+            ? number : int.MaxValue;
+
+    private void UpdateTabLabels()
+    {
+        soloTab.Text = GameLanguage.Source("1인맵 ({0})", soloCount);
+        coopTab.Text = GameLanguage.Source("2인맵 ({0})", coopCount);
+        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
+    }
+
     private void OnLanguageChanged(UnityEngine.Localization.Locale locale)
     {
         UpdateHeaderContext();
-        officialTab.Text = GameLanguage.Source("공식 맵 ({0})", officialCount);
-        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
+        UpdateTabLabels();
         foreach (var row in rows)
         {
             row.Button.Text = ChoiceName(row.Choice);
@@ -149,26 +181,29 @@ public sealed class MapSelectionDialog : MonoBehaviour
         SelectDraft(draft);
     }
 
-    private void ShowTab(bool showSaved)
+    private void ShowTab(MapTab tab)
     {
-        isShowingSaved = showSaved;
+        activeTab = tab;
         var savedEntries = flow.GetSavedMapEntries();
         var officialEntries = flow.OfficialStages
             .Select((stage, index) => (Stage: stage, Index: index))
             .Where(item => QuantumGameFlow.IsPlayerStage(item.Stage))
-            .ToList();
+            .ToArray();
 
-        officialCount = officialEntries.Count;
+        soloCount = officialEntries.Count(item => OfficialTabFor(item.Stage) == MapTab.Solo);
+        coopCount = officialEntries.Length - soloCount;
         savedCount = savedEntries.Count;
-        officialTab.Text = GameLanguage.Source("공식 맵 ({0})", officialCount);
-        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
-        officialTab.SetHighlighted(!showSaved);
-        savedTab.SetHighlighted(showSaved);
+        UpdateTabLabels();
+        soloTab.SetHighlighted(tab == MapTab.Solo);
+        coopTab.SetHighlighted(tab == MapTab.Coop);
+        savedTab.SetHighlighted(IsShowingSaved);
         ClearRows();
 
-        var choices = showSaved
+        var choices = IsShowingSaved
             ? savedEntries.Select(entry => new Choice(entry.MapName, -1, entry))
-            : officialEntries.Select(item => new Choice(item.Stage.DisplayName, item.Index, null));
+            : officialEntries.Where(item => OfficialTabFor(item.Stage) == tab)
+                .OrderBy(item => StageNumber(item.Stage.StageId))
+                .Select(item => new Choice(item.Stage.DisplayName, item.Index, null));
 
         foreach (var choice in choices)
         {
@@ -218,13 +253,13 @@ public sealed class MapSelectionDialog : MonoBehaviour
         if (!isEmpty) return;
 
         if (emptyStateTitle != null)
-            emptyStateTitle.text = isShowingSaved ? GameLanguage.Source("저장된 맵이 없습니다") : GameLanguage.Source("등록된 출시용 공식 맵이 없습니다");
+            emptyStateTitle.text = IsShowingSaved ? GameLanguage.Source("저장된 맵이 없습니다") : GameLanguage.Source("이 탭에 등록된 공식 맵이 없습니다");
         if (emptyStateBody != null)
-            emptyStateBody.text = isShowingSaved
+            emptyStateBody.text = IsShowingSaved
                 ? GameLanguage.Source("메인 메뉴의 '맵 에디터'에서 새 맵을 만들고\n저장하면 이 목록에서 선택할 수 있습니다.")
-                : GameLanguage.Source("저장 맵 탭에서 직접 만든 맵을 선택해\n바로 플레이할 수 있습니다.");
+                : GameLanguage.Source("다른 탭에서 맵을 선택할 수 있습니다.");
         if (emptyActionButton != null)
-            emptyActionButton.gameObject.SetActive(!isShowingSaved && savedCount > 0);
+            emptyActionButton.gameObject.SetActive(!IsShowingSaved && savedCount > 0);
     }
 
     private static TMP_Text AddRowBadge(PixelButton row, string text, Color32 backgroundColor, Color32 textColor)
@@ -266,7 +301,12 @@ public sealed class MapSelectionDialog : MonoBehaviour
         return label;
     }
 
-    private PixelButton ActiveTab => isShowingSaved ? savedTab : officialTab;
+    private PixelButton ActiveTab => activeTab switch
+    {
+        MapTab.Solo => soloTab,
+        MapTab.Coop => coopTab,
+        _ => savedTab
+    };
 
     private void ClearRows()
     {
@@ -281,9 +321,10 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void Update()
     {
         if (flow == null) return;
-        // 패드 LB/RB로 모달 어디서든 공식/저장 탭을 즉시 전환한다.
-        if (AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) && isShowingSaved) ShowTab(false);
-        else if (AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) && !isShowingSaved) ShowTab(true);
+        if (AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) && activeTab > MapTab.Solo)
+            ShowTab(activeTab - 1);
+        else if (AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) && activeTab < MapTab.Saved)
+            ShowTab(activeTab + 1);
     }
 
     private void LateUpdate()
@@ -301,17 +342,17 @@ public sealed class MapSelectionDialog : MonoBehaviour
 
         terrainPreview.enabled = false;
         confirmButton.Button.interactable = false;
-        detailTitle.text = ChoiceName(choice) ?? (isShowingSaved ? GameLanguage.Source("저장 맵 없음") : GameLanguage.Source("공식 맵 없음"));
+        detailTitle.text = ChoiceName(choice) ?? (IsShowingSaved ? GameLanguage.Source("저장 맵 없음") : GameLanguage.Source("공식 맵 없음"));
         detailInfo.text = string.Empty;
         notice.text = string.Empty;
         notice.color = SoftInkColor;
 
         if (choice == null)
         {
-            detailInfo.text = isShowingSaved
+            detailInfo.text = IsShowingSaved
                 ? GameLanguage.Source("저장 맵을 만든 뒤 다시 열어 지형을 미리 보고 확정하세요.")
                 : GameLanguage.Source("출시용 공식 스테이지가 등록되면 이 목록에 표시됩니다.");
-            SetPreviewPlaceholder(isShowingSaved ? GameLanguage.Source("미리볼 저장 맵 없음") : GameLanguage.Source("선택 가능한 공식 맵 없음"));
+            SetPreviewPlaceholder(IsShowingSaved ? GameLanguage.Source("미리볼 저장 맵 없음") : GameLanguage.Source("선택 가능한 공식 맵 없음"));
         }
         else
         {
@@ -398,8 +439,9 @@ public sealed class MapSelectionDialog : MonoBehaviour
         var first = rows.Count > 0 ? rows[0].Button.Button : (emptyAction != null ? emptyAction : primaryFooter);
         var last = rows.Count > 0 ? rows[^1].Button.Button : (emptyAction != null ? emptyAction : ActiveTab.Button);
 
-        SetNavigation(officialTab.Button, down: first, right: savedTab.Button);
-        SetNavigation(savedTab.Button, down: first, left: officialTab.Button);
+        SetNavigation(soloTab.Button, down: first, right: coopTab.Button);
+        SetNavigation(coopTab.Button, down: first, left: soloTab.Button, right: savedTab.Button);
+        SetNavigation(savedTab.Button, down: first, left: coopTab.Button);
 
         for (int i = 0; i < rows.Count; i++)
         {
