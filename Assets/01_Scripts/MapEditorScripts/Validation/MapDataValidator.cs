@@ -7,6 +7,9 @@ public sealed class MapDataValidator
     private const string FinishID = "essential.finish";
     private const string SlopeWideID = "terrain.slope.gentle";
     private const string SlopeSteepID = "terrain.slope.45";
+    private const string SlopeGentleLowerID = "terrain.slope.gentle.lower";
+    private const string SlopeGentleUpperID = "terrain.slope.gentle.upper";
+    private const string OneWayPrefix = "terrain.oneway.";
     private const string PiecePrefix = "terrain.piece.";
 
     private readonly IMapPaletteLookup palette;
@@ -155,9 +158,11 @@ public sealed class MapDataValidator
         List<MapValidationIssue> issues)
     {
         if (data == null) return;
-        if (data.prefabID == SlopeSteepID || data.prefabID != null && data.prefabID.StartsWith(PiecePrefix, System.StringComparison.Ordinal))
+        bool isFixedCellTerrain = data.prefabID == SlopeSteepID || data.prefabID == SlopeGentleLowerID ||
+            data.prefabID == SlopeGentleUpperID || data.prefabID?.StartsWith(OneWayPrefix, System.StringComparison.Ordinal) == true;
+        if (isFixedCellTerrain || data.prefabID?.StartsWith(PiecePrefix, System.StringComparison.Ordinal) == true)
         {
-            ValidateCellTerrainTransform(data, index, issues);
+            ValidateCellTerrainTransform(data, index, issues, isFixedCellTerrain);
             return;
         }
         if (data.prefabID != SlopeWideID) return;
@@ -176,25 +181,25 @@ public sealed class MapDataValidator
         issues.Add(new MapValidationIssue(MapValidationSeverity.Error, $"오브젝트 #{index + 1}: {detail}", data.prefabID, index));
     }
 
-    // 급경사는 칸 중심·회전 0·좌우 반전만, 부분 지형은 원본 크기만 받는다. 변환기(QuantumMapConverter)와 같은 조건이다.
+    // 경사 조각과 일방통행은 칸 중심·회전 0·좌우 반전만, 나머지 부분 지형은 원본 크기만 받는다.
     private static void ValidateCellTerrainTransform(
         PlacedObjectData data,
         int index,
-        List<MapValidationIssue> issues)
+        List<MapValidationIssue> issues,
+        bool isFixedCellTerrain)
     {
         Vector3 position = data.position?.ToVector3() ?? Vector3.positiveInfinity;
         Vector3 scale = data.scale?.ToVector3() ?? Vector3.zero;
-        bool isSteep = data.prefabID == SlopeSteepID;
         bool hasUnitScale = Mathf.Abs(Mathf.Abs(scale.x) - 1f) < 0.001f &&
                             Mathf.Abs(Mathf.Abs(scale.y) - 1f) < 0.001f &&
                             Mathf.Abs(scale.z - 1f) < 0.001f;
-        bool valid = hasUnitScale && (!isSteep ||
+        bool valid = hasUnitScale && (!isFixedCellTerrain ||
                      Mathf.Abs(data.rotation) < 0.001f && scale.y > 0f &&
                      Mathf.Abs(position.x - Mathf.Round(position.x)) < 0.001f &&
                      Mathf.Abs(position.y - Mathf.Round(position.y)) < 0.001f);
         if (valid) return;
-        string detail = isSteep
-            ? "급경사는 칸 중심, 회전 0, 크기 1×1만 지원합니다. 방향은 좌우 반전으로 바꾸세요."
+        string detail = isFixedCellTerrain
+            ? "경사 조각과 일방통행은 칸 중심, 회전 0, 크기 1×1만 지원합니다."
             : "부분 지형은 원본 크기만 지원합니다.";
         issues.Add(new MapValidationIssue(MapValidationSeverity.Error, $"오브젝트 #{index + 1}: {detail}", data.prefabID, index));
     }

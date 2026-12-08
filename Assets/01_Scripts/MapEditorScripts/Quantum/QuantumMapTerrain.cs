@@ -83,9 +83,10 @@ namespace FlipFriends.Maps
             conversion.MinY = FPMath.Min(conversion.MinY, rc.Y - rs.Y / 2 - 10);
             conversion.TerrainContours = value; conversion.HasTerrain = true;
             // 공식 스테이지 헤더("공식=...")와 경사 없는 기존 맵의 해시가 바뀌지 않도록 예전 치환 규칙을 그대로 두고,
-            // 경사가 들어간 사용자 맵 헤더만 7로 올린다.
+            // 기존 경사 맵은 7로 올리고, 새 지형이 있는 맵의 8 헤더는 유지한다.
             string canonical = conversion.CanonicalContent.Replace("변환=5;팔레트=5;", "변환=6;팔레트=6;");
-            if (conversion.HasSlopes) canonical = CustomVersionHeader.Replace(canonical, "변환=7;팔레트=7;", 1);
+            if (conversion.HasSlopes && conversion.Version == 7)
+                canonical = CustomVersionHeader.Replace(canonical, "변환=7;팔레트=7;", 1);
             conversion.CanonicalContent = canonical + "\n정적윤곽=" + authoringSignature + "\n" + string.Join("\n", lines) +
                 FormattableString.Invariant($"\n지형표시={Key(rc)}/{Key(rs)};경계={conversion.MinX.RawValue},{conversion.MaxX.RawValue},{conversion.MinY.RawValue}");
         }

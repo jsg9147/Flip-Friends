@@ -38,7 +38,7 @@ namespace FlipFriends.Maps
 
         public QuantumMapConversion ValidateAndApply(RuntimeConfig config)
         {
-            if (source == null || bakedMap == null || conversionVersion < 2 || conversionVersion > 7 || paletteVersion != conversionVersion ||
+            if (source == null || bakedMap == null || conversionVersion < 2 || conversionVersion > 8 || paletteVersion != conversionVersion ||
                 (conversionVersion < 5 && devices != null) || (conversionVersion == 5 && devices == null) ||
                 (conversionVersion == 6 && (devices == null || terrain == null)) ||
                 (conversionVersion != 6 && terrain != null))

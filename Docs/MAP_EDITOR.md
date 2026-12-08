@@ -5,7 +5,9 @@
 
 ## 현재 상태
 - 2026-12-07 지형 확장: Terrain 팔레트에 `TilemapSprite` 시트의 급경사(`terrain.slope.45`, 12번)와 부분 지형(`terrain.piece.*`)을 추가했다. 부분 지형은 세로 반 블록(1·2번), 얇은 판(4·5·6번), 작은 블록 9자리(9~11·14~16·19~21번)이며 위치는 칸 중심, 판정은 팔레트 프리팹의 BoxCollider2D 오프셋·크기다. 팔레트에는 묶음(`PaletteEntry.PlacementGroup`)의 첫 항목만 보이고, 배치할 때 칸을 3등분한 마우스 위치로 항목과 좌우 반전을 고른다. 같은 칸의 다른 자리 부분 지형은 함께 둘 수 있고(겹침 검증 제외), 같은 자리에 다시 놓으면 바꾼다. 묶음 항목은 회전·반전 미리보기를 따르지 않는다.
-- 급경사는 칸 중심·회전0·scale.x=±1만 받는다. 플레이어 등반 한계(30도)보다 가팔라 걸어 오를 수 없고 미끄러진다. 경사(완만·급)가 하나라도 있으면 지형 전체를 윤곽으로 합치므로 `QuantumMapTerrain` 상한(64윤곽·512변)과 한 점 접촉 거부가 부분 지형에도 적용된다. 일방통행 판(13·18·22번)과 가시(17번)는 사용자 맵 장치 지원이 필요해 아직 팔레트에 없다.
+- 급경사는 칸 중심·회전0·scale.x=±1만 받는다. 플레이어 등반 한계(30도)보다 가팔라 걸어 오를 수 없고 미끄러진다. 경사(완만·급)가 하나라도 있으면 고체 지형을 윤곽으로 합치므로 `QuantumMapTerrain` 상한(64윤곽·512변)과 한 점 접촉 거부가 부분 지형에도 적용된다. 가시(17번)는 아직 팔레트에 없다.
+- 지형 팔레트의 일방통행 발판은 칸 안 마우스 위치에 따라 위·가운데·아래에 13·18·22번을 놓는다. Quantum은 보이는 발판의 윗변에서 위에서 내려오는 이동만 막는다. 4·5·6번은 고체 발판이다.
+- 완만한 경사 하단(7번)·상단(8번)은 각각 한 칸에 놓고 좌우 반전할 수 있다. 오르막은 하단 오른쪽 칸에 상단을 놓으면 1:4 경사로 이어진다. 기존 4칸 경사도 팔레트에서 선택할 수 있다.
 - 완만한 경사 `terrain.slope.gentle`은 폭4·높이1·약14도, 중심 x=n+0.5/y=n, scale.x=±1, 회전0만 지원하며 TilemapSprite_7/8과 Gemini 상부 스프라이트를 합성한다. 상부 PNG 왼쪽 테두리 1픽셀은 표시 사본에서 잘라낸다.
 - 인게임 표시: 부분 지형은 `QuantumMapConversion.PieceVisuals`의 원본 스프라이트로 그리고, 칸 타일 추정에는 부분 지형을 뺀 상자·`DisplayContours`만 쓴다.
 - 팔레트 UI: `PalettePanel/TabRow`의 분류 탭(필수·지형·장치) 아래 `PaletteScroll`에 목록(`ButtonContainer`)과 3열 아이콘 격자(`GridContainer`, `MapEditorPaletteTile.prefab`)를 둔다. 지형 탭만 격자이고 처음 열리는 탭이다. 탭·항목 탐색은 `PaletteUI.LinkNavigation`이 탭을 바꿀 때마다 다시 잇는다.
@@ -35,7 +37,7 @@
 - 팔레트 문자열 ID와 검증 규칙을 사용한다. 플레이어 시작점과 도착점 등 필수 조건을 검사한다.
 - 배치, 드래그 연속 배치·삭제, 회전, 반전, 저장·불러오기 UI가 구현되어 있다.
 - `Data`·`Validation` 폴더는 `FlipFriends.MapEditorCore` 어셈블리다(`Validation`은 asmref). 네트워크 코드에 의존하지 않으며, 검증기는 `MapEditorPalette` 대신 `IMapPaletteLookup`을 받는다. Quantum 전송 한계(`MapSessionSnapshot.MaximumContentBytes`)를 쓰는 `SavedMapCatalog`는 Assembly-CSharp에 남는다.
-- Main에서 MapEditor로 들어가 HUD의 `테스트 플레이`를 누르면 편집본 스냅샷을 검증하고 QuantumPlay에서 오프라인 1인 세션을 실행한다. 지원 팔레트는 기본 지형, 경사, 부분 지형, 시작점, 도착점, 수직 로프, 상자다. 변환기가 거부한 항목은 HUD에 위치와 원인을 표시한다.
+- Main에서 MapEditor로 들어가 HUD의 `테스트 플레이`를 누르면 편집본 스냅샷을 검증하고 QuantumPlay에서 오프라인 1인 세션을 실행한다. 지원 팔레트는 기본 지형, 경사, 부분 지형, 일방통행 발판, 시작점, 도착점, 수직 로프, 상자다. 변환기가 거부한 항목은 HUD에 위치와 원인을 표시한다.
 - 변환된 FP 지형은 세션 전용 동적 맵의 정적 콜라이더와 QuantumPlay 표시에 함께 쓰인다. 도착 또는 메뉴 종료 시 러너를 정리하고 MapEditor로 복귀한다. 테스트 플레이는 저장 파일을 쓰지 않는다.
 - 편집 상태(MapData 복사본, 저장 파일명)는 `MapEditorDraftStore`가 씬 전환 동안 맡고, `MapEditorManager.Awake`가 한 번 꺼내 복원한다.
 - Quantum 테스트 플레이는 `MapRenderBounds`로 추락 경계를 계산한다. 경계를 벗어난 플레이어는 시작점으로, 상자는 배치 위치로 돌아간다.
@@ -59,6 +61,7 @@ MapEditorManager
 - `Assets/07_ScriptableObject/QuantumMapEditorPalette.asset`
 
 ## 검증
+- 2026-12-08 Unity에서 일방통행 3종과 완만한 경사 조각 2종의 프리팹 연결 및 저장 맵 스냅샷 왕복을 검증했다. 일방통행은 고체 박스 없이 윗변 3개로 변환됐고, 나란히 놓은 7·8번은 하나의 윤곽으로 합쳐졌다. 새 지형의 정규 콘텐츠 헤더는 8이며 배치 순서를 바꿔도 해시가 일치한다. 기존 4칸 경사는 헤더 7을 유지한다. Edit Mode 216/216과 커스텀 매니페스트 6개·공식 스테이지 9개의 콘텐츠 검증이 통과했다. 수동 플레이는 미실행이다.
 - 2026-12-08 Unity에서 중앙으로 옮긴 `RopeTile_2` 피벗을 확인했다. 복귀·장치 시험 맵의 추락 하한이 -12에서 -11로 바뀌어 두 매니페스트의 해시를 다시 계산했다. 커스텀 맵 6개와 공식 스테이지 9개가 `ValidateAndApply`를 통과했다. 맵 에디터 배치 모습은 확인하지 않았다.
 - 2026-11-28 HUD·불러오기 배치를 1600×900 포인터·가상 패드로 확인했다. HUD 탐색 요소 16개와 저장 맵 8개의 불러오기·삭제 버튼 16개에 방향 탐색으로 닿았다. 불러오기 목록은 맵이 하나일 때도 맨 위에 붙고, 맵 8개에서 가상 패드로 마지막 행까지 스크롤한 뒤 팝업을 다시 열면 맨 위로 돌아온다. uGUI 휠 이벤트도 확인했다. 캡처는 `Temp/UILayoutFinal/`에 뒀다. 실물 패드는 미실행이다.
 - 2026-11-24 HUD 슬림화·팝업 통일·프리팹 개명: 지정 SDK 빌드·Unity 재컴파일 오류 0, 새 Main Play `RunOffline` 통과. 5개 해상도(`1280×720`·`1600×900`·`1920×1080`·`1680×1050`·`2560×1080`) MapEditor HUD와 `LoadPopup`(`MapEditorLoadRow` 생성 확인), `TestPlayButton`→`QuantumPlay`(맵 에디터 테스트 HUD)→`Exit Play Button`→`MapEditor`→`ReturnButton` 왕복을 `Temp/UiPolishCaptures/` 캡처와 TMP overflow 0으로 확인했다.

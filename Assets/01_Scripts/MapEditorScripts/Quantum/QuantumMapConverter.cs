@@ -26,6 +26,7 @@ namespace FlipFriends.Maps
         public bool HasDevices;
         public bool HasTerrain;
         public bool HasSlopes;
+        internal bool HasSlopePieces;
         public Quantum.FlipFriendsTerrainContour[] TerrainContours;
         public readonly List<Quantum.FlipFriendsDeviceConfig> Devices = new();
         public readonly List<QuantumDeviceSource> DeviceVisuals = new();
@@ -43,7 +44,8 @@ namespace FlipFriends.Maps
         public readonly List<Quantum.FlipFriendsOneWayConfig> OneWays = new();
         public readonly List<QuantumOneWaySource> OneWayVisuals = new();
         public FP MinX, MaxX, MinY;
-        public int Version => HasSlopes ? 7 : HasTerrain ? 6 : HasDevices ? 5 : HasRespawn ? 4 : MovableBoxes.Count > 0 ? 3 : 2;
+        public int Version => HasSlopePieces || OneWays.Count > 0 ? 8 :
+            HasSlopes ? 7 : HasTerrain ? 6 : HasDevices ? 5 : HasRespawn ? 4 : MovableBoxes.Count > 0 ? 3 : 2;
         public readonly List<FPVector2> Spawns = new();
         public string CanonicalContent;
         public string ContentHash => QuantumMapConverter.Hash(CanonicalContent);
@@ -101,13 +103,19 @@ namespace FlipFriends.Maps
         public const string SlopeWide = "terrain.slope.gentle";
         // 플레이어 등반 한계(30도)보다 가팔라 걸어 오를 수 없고 미끄러져 내려오는 벽 용도다.
         public const string SlopeSteep = "terrain.slope.45";
+        public const string SlopeGentleLower = "terrain.slope.gentle.lower";
+        public const string SlopeGentleUpper = "terrain.slope.gentle.upper";
+        private const string OneWayPrefix = "terrain.oneway.";
+        private const int MaxOneWays = 256;
         public const string PiecePrefix = "terrain.piece.";
         public const string Spawn = "essential.player_spawn";
         public const string Finish = "essential.finish";
         public const string Rope = "terrain.rope";
         public const string Box = "interactive.box";
 
-        public static bool IsSlope(string id) => id == SlopeWide || id == SlopeSteep;
+        public static bool IsSlope(string id) => id == SlopeWide || id == SlopeSteep || IsSlopePiece(id);
+        internal static bool IsSlopePiece(string id) => id == SlopeGentleLower || id == SlopeGentleUpper;
+        private static bool IsOneWay(string id) => id != null && id.StartsWith(OneWayPrefix, StringComparison.Ordinal);
         public static bool IsPiece(string id) => id != null && id.StartsWith(PiecePrefix, StringComparison.Ordinal);
 
         public static QuantumMapConversion Convert(MapData data, MapEditorPalette palette, bool enableRespawn = false)
@@ -129,12 +137,13 @@ namespace FlipFriends.Maps
             };
             var ordered = new SortedDictionary<string, List<PlacedObjectData>>(StringComparer.Ordinal);
             var slopePolygons = new List<Vector2[]>();
+            var displaySlopePolygons = new List<Vector2[]>();
             for (int index = 0; index < data.objects.Count; index++)
             {
                 var item = data.objects[index];
                 try
                 {
-                    if (item.prefabID != Ground && !IsSlope(item.prefabID) && !IsPiece(item.prefabID) &&
+                    if (item.prefabID != Ground && !IsSlope(item.prefabID) && !IsPiece(item.prefabID) && !IsOneWay(item.prefabID) &&
                         item.prefabID != Spawn && item.prefabID != Finish && item.prefabID != Rope && item.prefabID != Box)
                         throw new InvalidOperationException("지원하지 않는 장치/팔레트입니다.");
                     ValidatePrefab(palette.GetPrefab(item.prefabID), item.prefabID);
@@ -160,11 +169,11 @@ namespace FlipFriends.Maps
                             Math.Abs(s.y - 1f) > 0.001f)
                             throw new InvalidOperationException("완만한 경사는 중심 x=n+0.5, y=n, 회전 0, 크기 1×1만 지원합니다. 방향은 좌우 반전으로 바꾸세요.");
                     }
-                    if (item.prefabID == SlopeSteep &&
+                    if ((IsSlope(item.prefabID) && item.prefabID != SlopeWide || IsOneWay(item.prefabID)) &&
                         (Math.Abs(item.rotation) > 0.001f || Math.Abs(p.x - Math.Round(p.x)) > 0.001f ||
                          Math.Abs(p.y - Math.Round(p.y)) > 0.001f || Math.Abs(Math.Abs(s.x) - 1f) > 0.001f ||
                          Math.Abs(s.y - 1f) > 0.001f))
-                        throw new InvalidOperationException("급경사는 칸 중심, 회전 0, 크기 1×1만 지원합니다. 방향은 좌우 반전으로 바꾸세요.");
+                        throw new InvalidOperationException("경사 조각과 일방통행은 칸 중심, 회전 0, 크기 1×1만 지원합니다.");
                     if (IsPiece(item.prefabID) &&
                         (Math.Abs(Math.Abs(s.x) - 1f) > 0.001f || Math.Abs(Math.Abs(s.y) - 1f) > 0.001f))
                         throw new InvalidOperationException("부분 지형은 원본 크기만 지원합니다.");
@@ -178,7 +187,10 @@ namespace FlipFriends.Maps
                 }
             }
             bool hasSlopes = data.objects.Any(item => IsSlope(item?.prefabID));
-            int version = enableRespawn ? 4 : data.objects.Any(item => item.prefabID == Box) ? 3 : 2;
+            result.HasSlopePieces = data.objects.Any(item => IsSlopePiece(item.prefabID));
+            bool hasOneWays = data.objects.Any(item => IsOneWay(item.prefabID));
+            int version = result.HasSlopePieces || hasOneWays ? 8 :
+                enableRespawn ? 4 : data.objects.Any(item => item.prefabID == Box) ? 3 : 2;
             var lines = new List<string> { $"변환={version};팔레트={version};스키마={data.version};맵={data.mapId}" };
             if (data.version == MapData.CurrentVersion) lines.Add($"최소인원={result.MinimumPlayers}");
             foreach (var pair in ordered)
@@ -189,6 +201,11 @@ namespace FlipFriends.Maps
                     lines.Add(pair.Key);
                     var center = new FPVector2(Q(item.position.x), Q(item.position.y));
                     if (item.prefabID == Spawn) result.Spawns.Add(center);
+                    if (IsSlopePiece(item.prefabID))
+                    {
+                        slopePolygons.Add(AddSlopePiece(result, palette, item));
+                        continue;
+                    }
                     if (IsSlope(item.prefabID))
                     {
                         float halfWidth = item.prefabID == SlopeWide ? 2f : 0.5f;
@@ -197,13 +214,16 @@ namespace FlipFriends.Maps
                         float bottom = item.position.y - 0.5f;
                         float top = item.position.y + 0.5f;
                         bool down = item.scale.x < 0f;
-                        slopePolygons.Add(down
+                        var polygon = down
                             ? new[] { new Vector2(left, top), new Vector2(left, bottom), new Vector2(right, bottom) }
-                            : new[] { new Vector2(left, bottom), new Vector2(right, bottom), new Vector2(right, top) });
+                            : new[] { new Vector2(left, bottom), new Vector2(right, bottom), new Vector2(right, top) };
+                        slopePolygons.Add(polygon);
+                        displaySlopePolygons.Add(polygon);
                         continue;
                     }
                     bool isPiece = IsPiece(item.prefabID);
-                    if (item.prefabID != Ground && !isPiece && item.prefabID != Rope && item.prefabID != Finish && item.prefabID != Box) continue;
+                    bool isOneWay = IsOneWay(item.prefabID);
+                    if (item.prefabID != Ground && !isPiece && !isOneWay && item.prefabID != Rope && item.prefabID != Finish && item.prefabID != Box) continue;
                     var box = palette.GetPrefab(item.prefabID).GetComponent<BoxCollider2D>();
                     var scale = new FPVector2(Q(item.scale.x), Q(item.scale.y));
                     var offset = new FPVector2(Q(box.offset.x) * scale.X, Q(box.offset.y) * scale.Y);
@@ -221,6 +241,11 @@ namespace FlipFriends.Maps
                         Q(size.X.AsFloat) != size.X || Q(size.Y.AsFloat) != size.Y)
                         throw new InvalidOperationException($"{pair.Key}: 위치·크기를 Unity 베이크에 정확하게 표현할 수 없습니다.");
                     var converted = new QuantumMapBox { Center = center, Size = size };
+                    if (isOneWay)
+                    {
+                        AddOneWay(result, palette, item, converted, pair.Key, lines);
+                        continue;
+                    }
                     // v2 지형 해시를 유지하고 제품 규칙 합의에서 도착 판정 값을 별도로 포함한다.
                     if (item.prefabID == Finish) { result.Goals.Add(converted); continue; }
                     if (item.prefabID == Box)
@@ -251,7 +276,7 @@ namespace FlipFriends.Maps
                 }
             }
             if (result.Spawns.Count < 1 || result.Spawns.Count > Quantum.RuntimeConfig.FlipFriendsMaxPlayers ||
-                result.Boxes.Count == 0 && slopePolygons.Count == 0)
+                result.Boxes.Count == 0 && slopePolygons.Count == 0 && result.OneWays.Count == 0)
                 throw new InvalidOperationException("현재 Quantum 경로는 시작점 1~4개와 정적 지형이 필요합니다.");
             if (!hasSlopes)
             {
@@ -275,11 +300,56 @@ namespace FlipFriends.Maps
                 lines.Add($"복귀={Raw(result.MinX)},{Raw(result.MaxX)},{Raw(result.MinY)};여백10;위쪽제외");
             }
             result.CanonicalContent = string.Join("\n", lines);
-            if (hasSlopes) ApplySlopeTerrain(result, slopePolygons);
+            if (hasSlopes) ApplySlopeTerrain(result, slopePolygons, displaySlopePolygons);
             return result;
         }
 
-        private static void ApplySlopeTerrain(QuantumMapConversion conversion, List<Vector2[]> slopes)
+        private static void AddOneWay(QuantumMapConversion result, MapEditorPalette palette, PlacedObjectData item,
+            QuantumMapBox box, string id, List<string> lines)
+        {
+            if (result.OneWays.Count >= MaxOneWays)
+                throw new InvalidOperationException($"일방통행 발판 {MaxOneWays}개 상한을 초과했습니다.");
+            palette.TryGetEntry(item.prefabID, out var entry);
+            var config = new Quantum.FlipFriendsOneWayConfig
+            {
+                Id = id,
+                Left = box.Center.X - box.Size.X / 2,
+                Right = box.Center.X + box.Size.X / 2,
+                Top = box.Center.Y + box.Size.Y / 2
+            };
+            result.OneWays.Add(config);
+            result.OneWayVisuals.Add(new QuantumOneWaySource
+            {
+                id = id,
+                renderCenter = new Vector2(item.position.x, item.position.y),
+                renderSize = Vector2.one,
+                sprite = entry.thumbnail
+            });
+            lines.Add($"일방={Raw(config.Left)},{Raw(config.Right)},{Raw(config.Top)}");
+        }
+
+        private static Vector2[] AddSlopePiece(QuantumMapConversion result, MapEditorPalette palette, PlacedObjectData item)
+        {
+            palette.TryGetEntry(item.prefabID, out var entry);
+            var position = new Vector2(item.position.x, item.position.y);
+            float direction = Mathf.Sign(item.scale.x);
+            bool isLower = item.prefabID == SlopeGentleLower;
+            // 두 조각의 이음새는 -4픽셀에서 맞고, 두 조각의 기울기는 모두 1:4다.
+            const float bottom = -0.5f;
+            Vector2[] polygon = isLower
+                ? new[] { new Vector2(-0.5f, bottom), new Vector2(0.5f, bottom), new Vector2(0.5f, -0.25f) }
+                : new[] { new Vector2(-0.5f, bottom), new Vector2(0.5f, bottom), new Vector2(0.5f, 0f), new Vector2(-0.5f, -0.25f) };
+            for (int i = 0; i < polygon.Length; i++)
+                polygon[i] = position + new Vector2(polygon[i].x * direction, polygon[i].y);
+            if (direction < 0f) Array.Reverse(polygon);
+            result.PieceVisuals.Add(new QuantumTerrainPieceVisual
+            {
+                Sprite = entry.thumbnail, Position = position, Scale = new Vector2(direction, 1f)
+            });
+            return polygon;
+        }
+
+        private static void ApplySlopeTerrain(QuantumMapConversion conversion, List<Vector2[]> slopes, List<Vector2[]> displaySlopes)
         {
             var pieces = new List<Vector2[]>();
             var fullCells = new List<Vector2[]>();
@@ -294,10 +364,11 @@ namespace FlipFriends.Maps
                 if (!conversion.PieceBoxes.Contains(box)) fullCells.Add(rectangle);
             }
             pieces.AddRange(slopes);
-            fullCells.AddRange(slopes);
+            fullCells.AddRange(displaySlopes);
             Vector2[][] contours = QuantumSlopeTerrainUnion.Build(pieces);
-            if (conversion.PieceBoxes.Count > 0)
-                conversion.DisplayContours = QuantumSlopeTerrainUnion.Build(fullCells).Select((contour, index) =>
+            if (conversion.PieceBoxes.Count > 0 || conversion.HasSlopePieces)
+                conversion.DisplayContours = fullCells.Count == 0 ? Array.Empty<Quantum.FlipFriendsTerrainContour>() :
+                    QuantumSlopeTerrainUnion.Build(fullCells).Select((contour, index) =>
                     new Quantum.FlipFriendsTerrainContour
                     {
                         Id = $"display-{index:D3}",

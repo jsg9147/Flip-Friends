@@ -246,7 +246,7 @@ public class ObjectPlacer : MonoBehaviour
 
     public void RotatePreview(float rotationStep)
     {
-        if (IsCurrentPlacementGroup()) return;
+        if (IsCurrentPlacementGroup() || FlipFriends.Maps.QuantumMapConverter.IsSlopePiece(currentPrefabID)) return;
         previewRotation = Mathf.Repeat(previewRotation + rotationStep, 360f);
         ApplyPreviewTransform();
     }

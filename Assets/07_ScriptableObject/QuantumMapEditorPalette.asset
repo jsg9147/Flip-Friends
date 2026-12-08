@@ -393,6 +393,91 @@ MonoBehaviour:
       maximumCount: 0
       disallowPositionOverlap: 0
       overlapIsCritical: 0
+  - id: terrain.slope.gentle.lower
+    displayName: "\uC644\uB9CC\uD55C \uACBD\uC0AC (\uD558\uB2E8)"
+    category: 1
+    prefab: {fileID: 509505851387315398, guid: 914e6be98d8a53746a9816273035e68f, type: 3}
+    thumbnail: {fileID: 2069430739580044344, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: ""
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 1
+      overlapIsCritical: 1
+  - id: terrain.slope.gentle.upper
+    displayName: "\uC644\uB9CC\uD55C \uACBD\uC0AC (\uC0C1\uB2E8)"
+    category: 1
+    prefab: {fileID: 6137727019268122391, guid: 1a277a9caae19d14abb645820e833427, type: 3}
+    thumbnail: {fileID: 2652367646726730285, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: ""
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 1
+      overlapIsCritical: 1
+  - id: terrain.oneway.middle
+    displayName: "\uC77C\uBC29\uD1B5\uD589 \uBC1C\uD310"
+    category: 1
+    prefab: {fileID: 4338460877596928526, guid: 1880c50e193c58646b06dffa01473edc, type: 3}
+    thumbnail: {fileID: 801423659, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: oneway
+    placementSlot: {x: 0, y: 0}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 1
+  - id: terrain.oneway.top
+    displayName: "\uC77C\uBC29\uD1B5\uD589 \uBC1C\uD310"
+    category: 1
+    prefab: {fileID: 1873464449136466302, guid: f8741691188de554692bb16653e5f40a, type: 3}
+    thumbnail: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: oneway
+    placementSlot: {x: 0, y: 1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 1
+  - id: terrain.oneway.bottom
+    displayName: "\uC77C\uBC29\uD1B5\uD589 \uBC1C\uD310"
+    category: 1
+    prefab: {fileID: 3975088832762290322, guid: 4366ebc2e380ae24599a64ff978ba074, type: 3}
+    thumbnail: {fileID: 243103791, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+    paletteIcon: {fileID: 0}
+    compositeDisplaySprites: []
+    compositeDisplayOffsets: []
+    defaultScale: {x: 1, y: 1, z: 1}
+    placementGroup: oneway
+    placementSlot: {x: 0, y: -1}
+    mirrorsToOppositeSlot: 0
+    validationRule:
+      minimumCount: 0
+      maximumCount: 0
+      disallowPositionOverlap: 0
+      overlapIsCritical: 1
   validationSettings:
     minimumPlayerSpawnCount: 1
     minimumMapPosition: {x: -50, y: -30}
