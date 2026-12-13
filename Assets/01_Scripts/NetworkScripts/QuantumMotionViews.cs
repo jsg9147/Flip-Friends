@@ -14,7 +14,7 @@ namespace FlipFriends.Network
         private readonly SpriteRenderer[] resetButtons;
         private readonly bool[] doors;
         private readonly Dictionary<int, TilemapRenderer> toggleTilemaps = new();
-        private readonly Dictionary<int, (Transform root, Vector3 origin, Animator[] segments)> conveyorVisuals = new();
+        private readonly Dictionary<int, (Transform root, Vector3 origin, Animator[] segments, SpriteRenderer[] sprites)> conveyorVisuals = new();
         private readonly QuantumMapConversion content;
         private static readonly Color ClockwiseColor = new(.35f, .43f, .88f, 1);
         private static readonly Color CounterclockwiseColor = new(.86f, .29f, .3f, 1);
@@ -82,12 +82,13 @@ namespace FlipFriends.Network
                     var root = stage.Find(source.conveyorVisualPath);
                     if (root == null) continue;
                     var segments = Array.FindAll(root.GetComponentsInChildren<Animator>(), animator => animator.transform.parent == root);
+                    var sprites = new List<SpriteRenderer>();
                     foreach (var segment in segments)
                     {
-                        if (segment.TryGetComponent<SpriteRenderer>(out var sprite)) sprite.enabled = true;
+                        if (segment.TryGetComponent<SpriteRenderer>(out var sprite)) { sprite.enabled = true; sprites.Add(sprite); }
                         segment.enabled = true;
                     }
-                    conveyorVisuals.Add(i, (root, root.position, segments));
+                    conveyorVisuals.Add(i, (root, root.position, segments, sprites.ToArray()));
                     continue;
                 }
                 if (string.IsNullOrEmpty(source.toggleTilemapPath) || !bound.Add(source.toggleTilemapPath)) continue;
@@ -138,6 +139,12 @@ namespace FlipFriends.Network
                     {
                         segment.SetBool("isMoving", true);
                         segment.SetBool("isClockwise", belt.Clockwise);
+                    }
+                    // 원본 Conveyor처럼 벨트 조각마다 방향 색을 입혀 반전 시점을 보이게 한다.
+                    var tint = belt.Clockwise ? ClockwiseColor : CounterclockwiseColor;
+                    foreach (var sprite in art.sprites)
+                    {
+                        tint.a = sprite.color.a; sprite.color = tint;
                     }
                     continue;
                 }
