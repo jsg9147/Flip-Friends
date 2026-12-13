@@ -75,6 +75,9 @@ namespace Quantum
                 for (int i = 0; i < v.Length; i++)
                 {
                     var a = v[i]; var b = v[(i + 1) % v.Length];
+                    // Composite 양자화로 벽이 미세 단차만큼 기운다. 그대로 두면 벽을 민 채 낙하할 때 발 높이의 기울기를 바닥으로 잡아
+                    // 공중에 걸리고, 내려오며 1raw 파고든 몸은 수평 판정이 벽을 무시해 통과한다. 두 축 모두 가운데 x의 수직 벽으로 본다.
+                    if (a.X != b.X && FPMath.Abs(a.X - b.X) <= MicroStep && FPMath.Abs(a.Y - b.Y) > MicroStep) a.X = b.X = (a.X + b.X) / 2;
                     if (!Range(horizontal ? a.Y : a.X, horizontal ? b.Y : b.X, across - width, across + width,
                         horizontal ? a.X : a.Y, horizontal ? b.X : b.Y, out var min, out var max)) continue;
                     FP near = amount > 0 ? min : max;
