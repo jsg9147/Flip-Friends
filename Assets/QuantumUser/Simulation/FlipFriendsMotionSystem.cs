@@ -299,6 +299,73 @@ namespace Quantum
             return Push(c, s, t.Position + FlipFriendsInteractionSystem.Offset(p), FlipFriendsInteractionSystem.HalfSize(p), delta);
         }
 
+        private static int CountPlayers(Frame f)
+        {
+            int count = 0; var q = f.Filter<FlipFriendsPlayer>();
+            while (q.Next(out _, out _)) count++;
+            return count;
+        }
+
+        private static void Body(Frame f, EntityRef e, out FPVector2 center, out FPVector2 half)
+        {
+            var p = f.Get<FlipFriendsPlayer>(e);
+            half = FlipFriendsInteractionSystem.HalfSize(p);
+            center = f.Get<Transform2D>(e).Position + FlipFriendsInteractionSystem.Offset(p);
+        }
+
+        // 발판 이동이 우선한다. 발판이 옮기거나 미는 플레이어에서 시작해 몸체가 닿은 다른 플레이어를 같은 방향으로 연쇄해 민다.
+        // 막을지는 호출자가 지형 검사로 정한다. 복귀 중인 플레이어는 밀지 않는다(이동 판정의 몸체 차단과 같다).
+        private static int ResolveMoves(Frame f, FlipFriendsMotionConfig c, FlipFriendsMotion s, FPVector2 d,
+            EntityRef* entities, FPVector2* moves, bool* pushable, int capacity)
+        {
+            int count = 0;
+            var q = f.Filter<Transform2D, FlipFriendsPlayer>();
+            while (count < capacity && q.Next(out var e, out var t, out var p))
+            {
+                if (p.Carrier.IsValid || p.IsFinished || p.RespawnPending) continue;
+                entities[count] = e; moves[count] = PlayerDelta(f, c, s, t, p, d);
+                pushable[count] = !FlipFriendsRespawnSystem.IsBlocked(f, p); count++;
+            }
+            ChainPush(f, entities, moves, pushable, count, true);
+            ChainPush(f, entities, moves, pushable, count, false);
+            return count;
+        }
+
+        // 이동량은 필요한 최대치로만 커지고 X를 수렴시킨 뒤 Y를 수렴시키므로 엔티티 순회 순서와 결과가 무관하다.
+        // 연쇄 길이는 인원-1 이하라 인원수만큼 반복하면 수렴한다.
+        private static void ChainPush(Frame f, EntityRef* entities, FPVector2* moves, bool* pushable, int count, bool horizontal)
+        {
+            for (int pass = 0; pass < count; pass++)
+            {
+                bool changed = false;
+                for (int i = 0; i < count; i++)
+                {
+                    FP amount = horizontal ? moves[i].X : moves[i].Y;
+                    if (amount == 0) continue;
+                    FP sign = FPMath.Sign(amount), reach = FPMath.Abs(amount);
+                    Body(f, entities[i], out var center, out var half);
+                    if (!horizontal) center.X += moves[i].X;
+                    for (int j = 0; j < count; j++)
+                    {
+                        if (j == i || !pushable[j]) continue;
+                        Body(f, entities[j], out var other, out var otherHalf);
+                        if (!horizontal) other.X += moves[j].X;
+                        var gapVector = other - center;
+                        FP cross = horizontal ? gapVector.Y : gapVector.X;
+                        if (FPMath.Abs(cross) >= (horizontal ? half.Y + otherHalf.Y : half.X + otherHalf.X) - Tolerance) continue;
+                        FP gap = (horizontal ? gapVector.X : gapVector.Y) * sign - (horizontal ? half.X + otherHalf.X : half.Y + otherHalf.Y);
+                        if (gap < -Tolerance || gap >= reach) continue;
+                        FP current = (horizontal ? moves[j].X : moves[j].Y) * sign, need = reach - FPMath.Max(0, gap);
+                        // 반대 방향으로 움직이는 몸체는 덮어쓰지 않고 최종 겹침 검사에 맡긴다.
+                        if (current < 0 || current >= need) continue;
+                        if (horizontal) moves[j].X = sign * need; else moves[j].Y = sign * need;
+                        changed = true;
+                    }
+                }
+                if (!changed) return;
+            }
+        }
+
         private static bool FitsSweep(Frame f, FPVector2 center, FPVector2 half, FPVector2 d, int ignored, bool isBox = false)
         {
             if (FlipFriendsMovementSystem.LimitAxis(f, center, d.X, true, half, ignored, isBox) != d.X) return false;
@@ -311,12 +378,14 @@ namespace Quantum
             if (!collidable || !s.Collidable || d == default) return true;
             bool oneWay = c.HasOneWaySurface;
             if (!oneWay && !FitsSweep(f, s.Position, c.HalfSize, d, s.ContentIndex)) return false;
-            var q = f.Filter<Transform2D, FlipFriendsPlayer>();
-            while (q.Next(out var e, out var t, out var p))
+            int capacity = CountPlayers(f);
+            var entities = stackalloc EntityRef[capacity]; var moves = stackalloc FPVector2[capacity]; var pushable = stackalloc bool[capacity];
+            int count = ResolveMoves(f, c, s, d, entities, moves, pushable, capacity);
+            for (int i = 0; i < count; i++)
             {
-                if (p.Carrier.IsValid || p.IsFinished || p.RespawnPending) continue;
-                var move = PlayerDelta(f, c, s, t, p, d);
+                var move = moves[i];
                 if (oneWay && move == default) continue;
+                var t = f.Get<Transform2D>(entities[i]); var p = f.Get<FlipFriendsPlayer>(entities[i]);
                 var center = t.Position + FlipFriendsInteractionSystem.Offset(p); var half = FlipFriendsInteractionSystem.HalfSize(p);
                 if (!FitsSweep(f, center, half, move, s.ContentIndex)) return false;
                 if (p.Held.IsValid)
@@ -327,13 +396,12 @@ namespace Quantum
                     if (!FitsSweep(f, at, h, move, s.ContentIndex, isBox: !isPlayer) || !oneWay && Overlap(at + move, h, s.Position + d, c.HalfSize)) return false;
                 }
                 if (!oneWay && Overlap(center + move, half, s.Position + d, c.HalfSize)) return false;
-                // 다른 승객도 같은 이동량을 적용할 수 있을 때만 몸체끼리 함께 전진한다.
-                var others = f.Filter<Transform2D, FlipFriendsPlayer>();
-                while (others.Next(out var other, out var ot, out var op))
+                // 연쇄 밀기 뒤에도 몸체가 겹치면(반대 방향 충돌 등) 발판을 대기시킨다.
+                for (int j = 0; j < count; j++)
                 {
-                    if (other == e || other == p.Held || op.Carrier.IsValid || op.IsFinished || op.RespawnPending) continue;
-                    var om = PlayerDelta(f, c, s, ot, op, d);
-                    if (Overlap(center + move, half, ot.Position + FlipFriendsInteractionSystem.Offset(op) + om, FlipFriendsInteractionSystem.HalfSize(op))) return false;
+                    if (j == i || entities[j] == p.Held) continue;
+                    Body(f, entities[j], out var oc, out var oh);
+                    if (Overlap(center + move, half, oc + moves[j], oh)) return false;
                 }
                 var boxes = f.Filter<Transform2D, FlipFriendsBox>();
                 while (boxes.Next(out _, out var bt, out var b)) if (!b.Carrier.IsValid && !b.RespawnPending && Overlap(center + move, half, bt.Position, b.HalfSize)) return false;
@@ -348,12 +416,14 @@ namespace Quantum
 
         private static void Transport(Frame f, FlipFriendsMotionConfig c, FlipFriendsMotion s, FPVector2 d)
         {
-            var q = f.Filter<Transform2D, FlipFriendsPlayer>();
-            while (q.NextUnsafe(out _, out var t, out var p))
+            int capacity = CountPlayers(f);
+            var entities = stackalloc EntityRef[capacity]; var moves = stackalloc FPVector2[capacity]; var pushable = stackalloc bool[capacity];
+            int count = ResolveMoves(f, c, s, d, entities, moves, pushable, capacity);
+            for (int i = 0; i < count; i++)
             {
-                if (p->Carrier.IsValid || p->IsFinished || p->RespawnPending) continue;
-                if (FlipFriendsRespawnSystem.IsBlocked(f, *p)) continue;
-                var move = PlayerDelta(f, c, s, *t, *p, d);
+                if (!pushable[i]) continue;
+                var t = f.Unsafe.GetPointer<Transform2D>(entities[i]); var p = f.Unsafe.GetPointer<FlipFriendsPlayer>(entities[i]);
+                var move = moves[i];
                 t->Position += move; p->PreviousPosition += move;
                 if (p->Held.IsValid) f.Unsafe.GetPointer<Transform2D>(p->Held)->Position = t->Position + FlipFriendsInteractionSystem.HeldOffset;
             }
