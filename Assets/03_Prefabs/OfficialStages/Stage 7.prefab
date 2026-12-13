@@ -422,6 +422,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0
@@ -1008,6 +1009,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0
@@ -5613,7 +5615,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumOfficialStage
   stageId: official-stage-7
-  displayName: "2\uC778 \uC2A4\uD14C\uC774\uC9C0 2"
+  displayName: "\uB369\uAD74 \uC232"
 --- !u!1 &5844412666691551517
 GameObject:
   m_ObjectHideFlags: 0
@@ -5909,6 +5911,7 @@ MonoBehaviour:
   detectBoxes: 1
   cooldown: 0.5
   activeSprite: {fileID: -1061929297, guid: c9c2cefb0ccf38f459dfe3a29caf5551, type: 3}
+  movingPlatform: {fileID: 0}
 --- !u!1 &6165776366525888098
 GameObject:
   m_ObjectHideFlags: 0
@@ -11082,6 +11085,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0

@@ -1155,19 +1155,6 @@ MonoBehaviour:
       initialActive: 0
     motionResets: []
     switches:
-    - id: official-stage-20/Auto OnOffManager/OnOff Switch
-      targetGroup: Auto OnOffManager
-      carrierMotion: 
-      center: {x: 0, y: 50}
-      size: {x: 1, y: 1}
-      cooldown: 0.5
-      isDoor: 0
-      detectPlayers: 1
-      detectBoxes: 0
-      renderCenter: {x: 0, y: 50}
-      renderSize: {x: 1, y: 1}
-      idleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
-      activeSprite: {fileID: -6119970287910564725, guid: f93fb462736f11740981080742fb12a1, type: 3}
     - id: official-stage-20/OnOffManager/OnOff Switch
       targetGroup: OnOffManager
       carrierMotion: 
@@ -1183,40 +1170,40 @@ MonoBehaviour:
       activeSprite: {fileID: -6119970287910564725, guid: f93fb462736f11740981080742fb12a1, type: 3}
     conveyors:
     - id: official-stage-20/Belts/Conveyor belt
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (1)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (2)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (3)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (4)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (5)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (6)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (7)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (8)
-      group: Auto OnOffManager
-      interval: 3
+      group: 
+      interval: 0
       initialClockwise: 0
     - id: official-stage-20/Moving Belt/Conveyor belt (9)
       group: OnOffManager
@@ -1430,12 +1417,12 @@ MonoBehaviour:
       renderSize: {x: 15, y: 1}
       sprite: {fileID: 2943593973167040280, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
     renderBounds:
-      m_Center: {x: 118.5, y: 6, z: 0}
-      m_Extent: {x: 149.5, y: 60, z: 0.1}
+      m_Center: {x: 118.5, y: 22.5, z: 0}
+      m_Extent: {x: 149.5, y: 43.5, z: 0.1}
   bakedMap: {fileID: 11400000, guid: 56720a780f0e58f4497413258852bbf6, type: 2}
   terrain: {fileID: 11400000, guid: 8a384bb5aa07d6c4cad7b3d7b6b78330, type: 2}
   devices: {fileID: 11400000, guid: 94967a1c6f4f36a46880d426a5cd0066, type: 2}
   sourceStagePrefab: {fileID: 1749949674518023717, guid: 2dcfd883bf5a677469bee55071bd9128, type: 3}
-  contentHash: 7752a2ddfa3e0ddd6c8f33c385f2beb9e5bda19db226ad5329f7912c2ae6de48
+  contentHash: 002e7216b6a7197da6952ae85d4688d97677eff11153da651ac2a34e5e7cb012
   minimumPlayers: 1
   completionRevision: 1

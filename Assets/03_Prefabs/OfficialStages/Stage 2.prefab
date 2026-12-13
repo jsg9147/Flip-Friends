@@ -78,7 +78,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b8d02a08830276f4d81ed034125017f4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageGoal
   size: {x: 0.625, y: 1}
 --- !u!1 &2664743910003762497
@@ -215,7 +215,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b28d757c89bd27e438fb21ae4a863446, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageRope
   size: {x: 0.375, y: 5}
 --- !u!1 &3319669150865017269
@@ -369,7 +369,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 04d65a4fea6c706429f186f442a32260, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageTrap
   knockbackDirection: {x: 0, y: 0}
 --- !u!114 &6667646365746311356
@@ -382,7 +382,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 54b809d556cefa44688f399f6b5b3a81, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageMotion
   kind: 1
   waypoints:
@@ -395,6 +395,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0
@@ -3265,7 +3266,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 04d65a4fea6c706429f186f442a32260, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageTrap
   knockbackDirection: {x: 0, y: 0}
 --- !u!114 &5211307265083413038
@@ -3278,7 +3279,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 54b809d556cefa44688f399f6b5b3a81, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageMotion
   kind: 1
   waypoints:
@@ -3291,6 +3292,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0
@@ -3340,7 +3342,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e11bc2325f6f5b44fb8d4a162cf00497, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageSpawnPoint
 --- !u!1 &5200848434168274058
 GameObject:
@@ -3493,7 +3495,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 04d65a4fea6c706429f186f442a32260, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageTrap
   knockbackDirection: {x: 0, y: 0}
 --- !u!114 &2858240843571089797
@@ -3506,7 +3508,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 54b809d556cefa44688f399f6b5b3a81, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageMotion
   kind: 1
   waypoints:
@@ -3519,6 +3521,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0
@@ -3591,10 +3594,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 63107de4b9f062048bdceece823eb913, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumOfficialStage
   stageId: official-stage-2
-  displayName: "2\uC778 \uC2A4\uD14C\uC774\uC9C0 1"
+  displayName: "\uB458\uC774\uC11C \uCCAB\uAC78\uC74C"
 --- !u!1 &5948771216035315529
 GameObject:
   m_ObjectHideFlags: 0
@@ -3746,7 +3749,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 04d65a4fea6c706429f186f442a32260, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageTrap
   knockbackDirection: {x: 0, y: 0}
 --- !u!114 &8860813653629562562
@@ -3759,7 +3762,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 54b809d556cefa44688f399f6b5b3a81, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageMotion
   kind: 1
   waypoints:
@@ -3772,6 +3775,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0
@@ -3821,7 +3825,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e11bc2325f6f5b44fb8d4a162cf00497, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageSpawnPoint
 --- !u!1 &6130081956437118151
 GameObject:
@@ -3865,7 +3869,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e11bc2325f6f5b44fb8d4a162cf00497, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageSpawnPoint
 --- !u!1 &6264185507947241448
 GameObject:
@@ -4383,7 +4387,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 04d65a4fea6c706429f186f442a32260, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageTrap
   knockbackDirection: {x: 0, y: 0}
 --- !u!114 &4259017082328254371
@@ -4396,7 +4400,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 54b809d556cefa44688f399f6b5b3a81, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageMotion
   kind: 1
   waypoints:
@@ -4409,6 +4413,7 @@ MonoBehaviour:
   returnDelay: 0
   easeAmount: 0
   detectPlayer: 0
+  isOneWay: 0
   initialWaitTime: 0
   disappearAfterComplete: 0
   disableColliderWhenFalling: 0
@@ -4458,7 +4463,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b28d757c89bd27e438fb21ae4a863446, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageRope
   size: {x: 0.375, y: 5}
 --- !u!1 &6836982315109070513
@@ -4503,7 +4508,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b28d757c89bd27e438fb21ae4a863446, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageRope
   size: {x: 0.375, y: 5}
 --- !u!1 &7136576155278492640
@@ -4548,7 +4553,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e11bc2325f6f5b44fb8d4a162cf00497, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageSpawnPoint
 --- !u!1 &8625014264958053830
 GameObject:
@@ -4592,7 +4597,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b28d757c89bd27e438fb21ae4a863446, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageRope
   size: {x: 0.375, y: 5}
 --- !u!1 &9052867679060067184
@@ -5368,5 +5373,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4197a1c912a962d4b91cdcc94c465b0b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumStageOneWay
+  useSpriteCollisionTop: 0
