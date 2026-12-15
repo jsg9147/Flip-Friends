@@ -112,6 +112,7 @@ namespace FlipFriends.Network
         }
 
         public bool IsOwner => lobby.OwnerId == lobby.LocalId;
+        internal int MemberCount => state?.Members?.Length ?? 0;
         public bool IsPublicRoom => state?.IsPublicRoom ?? createsPublicRoom;
         public bool IsLocked => state == null || state.HasAttempt || active != null || isReturning || flow.IsBusy;
         public bool IsReady => state != null && lobby.ReadReady(lobby.LocalId) == state.Epoch;

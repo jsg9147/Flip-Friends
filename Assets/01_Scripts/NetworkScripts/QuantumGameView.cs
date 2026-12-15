@@ -87,6 +87,11 @@ namespace FlipFriends.Network
         private QuantumDeviceViews devices;
         private QuantumMotionViews motions;
         private QuantumConveyorToggleIcons conveyorIcons;
+        [SerializeField] private TMP_Text resultMessageText;
+        private string stageTitle;
+        private int displayedSeconds = -1;
+        private int finishFrames;
+        private int previousBest;
         private QuantumCannonViews cannons;
         [SerializeField] private QuantumCameraRig.Settings cameraSettings = new();
         private QuantumCameraRig cameraRig;
@@ -206,6 +211,9 @@ namespace FlipFriends.Network
         private void AddTrap(QuantumTrapSource trap)
         {
             var view = AddSprite("트랩 표시 " + trap.id, trap.renderCenter, trap.renderSize, trap.sprite);
+            stageTitle = mapTitleText.text;
+            displayedSeconds = -1;
+            if (finishFrames > 0 && flow.Session != null) RefreshTimeResult(flow.Session.PlayerCount);
             view.transform.rotation = Quaternion.Euler(0, 0, trap.renderAngle);
             view.flipX = trap.flipX;
         }
@@ -658,8 +666,22 @@ namespace FlipFriends.Network
                 Finish("참가자 연결이 종료되어 준비 화면으로 돌아왔습니다. 다시 시작할 수 있습니다.");
                 return;
             }
-            if (!isResultOpen && frame.Verified != null && frame.Verified.FlipFriendsCompletedFrame > 0)
-                ShowCompletion(flow, session);
+            if (isResultOpen || frame.Verified == null) return;
+            if (frame.Verified.FlipFriendsCompletedFrame > 0)
+                ShowCompletion(flow, session, frame.Verified);
+            else if (QuantumGameFlow.IsPlayerStage(flow.RunningOfficialStage))
+                RefreshClock(frame.Verified);
+        }
+
+        private void RefreshClock(Frame frame)
+        {
+            int start = frame.FlipFriendsMotionStartedFrame;
+            if (start <= 0) return;
+            int seconds = StageChallenge.ElapsedFrames(start, frame.Number) / StageChallenge.FramesPerSecond;
+            if (seconds == displayedSeconds) return;
+            displayedSeconds = seconds;
+            mapTitleText.text = $"{stageTitle}   {seconds / 60:00}:{seconds % 60:00}";
+            ResizeStatusPanel();
         }
 
         private void RefreshPlayHints(QuantumGameSession session, Frame frame)
@@ -765,7 +787,20 @@ namespace FlipFriends.Network
             finally { isReturning = false; }
         }
 
-        private void ShowCompletion(QuantumGameFlow flow, QuantumGameSession session)
+        private void RefreshTimeResult(int players)
+        {
+            string time = StageChallenge.FormatTime(finishFrames);
+            if (previousBest <= 0)
+                resultMessageText.text = GameLanguage.Source("{0}인 첫 기록  {1}", players, time);
+            else if (StageChallenge.IsImprovement(finishFrames, previousBest))
+                resultMessageText.text = GameLanguage.Source("{0}인 신기록!  {1}  (-{2})", players, time,
+                    StageChallenge.FormatTime(previousBest - finishFrames));
+            else
+                resultMessageText.text = GameLanguage.Source("{0}인 기록  {1}   최고  {2}", players, time,
+                    StageChallenge.FormatTime(previousBest));
+        }
+
+        private void ShowCompletion(QuantumGameFlow flow, QuantumGameSession session, Frame verified)
         {
             isResultOpen = true;
             if (session.CompletionTarget.IsValid) MapCompletionProgress.TryRecord(session.CompletionTarget);
@@ -817,3 +852,16 @@ namespace FlipFriends.Network
         }
     }
 }
+            if (QuantumGameFlow.IsPlayerStage(flow.RunningOfficialStage) && session.CompletionTarget.IsValid)
+            {
+                // 장치가 전원 생성을 기다린 뒤 시작하는 틱을 써서 로딩과 예측 프레임을 제외한다.
+                finishFrames = StageChallenge.ElapsedFrames(verified.FlipFriendsMotionStartedFrame, verified.FlipFriendsCompletedFrame);
+                if (finishFrames > 0)
+                {
+                    previousBest = StageRecords.Best(session.CompletionTarget, session.PlayerCount);
+                    StageRecords.Record(session.CompletionTarget, session.PlayerCount, finishFrames);
+                    mapTitleText.text = stageTitle;
+                    resultMessageText.GetComponent<LocalizedLabel>()?.SetKey(null);
+                    RefreshTimeResult(session.PlayerCount);
+                }
+            }

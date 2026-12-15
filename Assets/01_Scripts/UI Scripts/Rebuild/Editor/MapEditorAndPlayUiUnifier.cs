@@ -420,21 +420,20 @@ public static class MapEditorAndPlayUiUnifier
         banner.anchorMax = new Vector2(0.5f, 0.5f);
         banner.pivot = new Vector2(0.5f, 0.5f);
         banner.anchoredPosition = Vector2.zero;
-        banner.sizeDelta = new Vector2(740f, 176f);
+        banner.sizeDelta = new Vector2(740f, 288f);
         var bannerImg = banner.GetComponent<Image>();
         bannerImg.sprite = panelSprite;
         bannerImg.type = Image.Type.Sliced;
         bannerImg.color = Color.white;
         bannerImg.raycastTarget = false;
 
-        var resultTitle = EnsureLabelCenter(banner, "ResultTitle", font, "스테이지 완료!", 600f, 44f, 28f, 26f, 34f, InkColor);
-        var resultMessage = EnsureLabelCenter(banner, "ResultMessage", font, string.Empty, 600f, 48f, -26f, 18f, 22f, SoftInkColor);
+        EnsureLabelCenter(banner, "ResultTitle", font, "스테이지 완료!", 600f, 64f, 69f, 26f, 34f, InkColor);
+        var resultMessage = EnsureLabelCenter(banner, "ResultMessage", font, "전원이 도착했어요.", 600f, 48f, 17f, 18f, 22f, SoftInkColor);
         banner.gameObject.SetActive(false);
 
         var so = new SerializedObject(view);
         so.FindProperty("mapTitleText").objectReferenceValue = mapTitle;
         so.FindProperty("resultBanner").objectReferenceValue = banner.gameObject;
-        so.FindProperty("resultTitleText").objectReferenceValue = resultTitle;
         so.FindProperty("resultMessageText").objectReferenceValue = resultMessage;
         so.ApplyModifiedPropertiesWithoutUndo();
 

@@ -183,9 +183,9 @@ public static class PlayUiPrefabBuilder
                 18f, 22f, new Color32(246, 241, 220, 190), TextAlignmentOptions.Center);
 
             var detailTitle = CreateLabel("Map Name", detailFill, font, "맵 이름",
-                42f, 344f, 488f, 42f, 24f, 30f, InkColor, TextAlignmentOptions.MidlineLeft);
+                42f, 338f, 488f, 42f, 24f, 30f, InkColor, TextAlignmentOptions.MidlineLeft);
             var detailInfo = CreateLabel("Map Details", detailFill, font, "저장 맵 · 최소 1명 · 최대 4명",
-                42f, 392f, 488f, 34f, 18f, 20f, SoftInkColor, TextAlignmentOptions.MidlineLeft);
+                42f, 375f, 488f, 68f, 18f, 20f, SoftInkColor, TextAlignmentOptions.MidlineLeft);
             CreateBox("DetailDivider", detailFill, 42f, 436f, 488f, 4f, new Color32(8, 85, 101, 64));
             var notice = CreateLabel("Map Status", detailFill, font, string.Empty,
                 42f, 448f, 488f, 50f, 18f, 19f, SoftInkColor, TextAlignmentOptions.MidlineLeft, wrap: true);

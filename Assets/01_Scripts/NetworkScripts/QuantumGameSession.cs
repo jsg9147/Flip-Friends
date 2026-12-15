@@ -295,7 +295,7 @@ namespace FlipFriends.Network
                 if (assets == null && lobbyMembers == null && Client.LocalPlayer.IsMasterClient) Client.CurrentRoom.IsOpen = false;
             }
             var session = JsonUtility.FromJson<DeterministicSessionConfig>(JsonUtility.ToJson(QuantumDeterministicSessionConfigAsset.DefaultConfig));
-            session.UpdateFPS = 60;
+            session.UpdateFPS = StageChallenge.FramesPerSecond;
             session.PlayerCount = PlayerCount;
             var args = new SessionRunner.Arguments
             {

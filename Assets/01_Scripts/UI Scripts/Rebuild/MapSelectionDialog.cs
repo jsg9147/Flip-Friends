@@ -64,6 +64,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private QuantumLobby lobbyAtOpen;
     private Action<bool> close;
     private Choice draft;
+    private Choice dailyPick;
+    private DateTimeOffset selectionDate;
     private enum MapTab { Solo, Coop, Saved }
     private MapTab activeTab;
     private bool IsShowingSaved => activeTab == MapTab.Saved;
@@ -175,11 +177,14 @@ public sealed class MapSelectionDialog : MonoBehaviour
         {
             row.Button.Text = ChoiceName(row.Choice);
             if (row.Badge != null)
-                row.Badge.text = GameLanguage.Source(IsCurrentlyApplied(row.Choice) ? "적용 중" : "오류");
+                row.Badge.text = BadgeText(row.Choice);
         }
         UpdateEmptyState();
         SelectDraft(draft);
     }
+
+    private string BadgeText(Choice choice) => GameLanguage.Source(
+        IsCurrentlyApplied(choice) ? "적용 중" : choice == dailyPick ? "오늘의 도전" : "오류");
 
     private void ShowTab(MapTab tab)
     {
@@ -205,7 +210,11 @@ public sealed class MapSelectionDialog : MonoBehaviour
                 .OrderBy(item => StageNumber(item.Stage.StageId))
                 .Select(item => new Choice(item.Stage.DisplayName, item.Index, null));
 
-        foreach (var choice in choices)
+        var entries = choices.ToList();
+        selectionDate = DateTimeOffset.UtcNow;
+        int dailyIndex = StageChallenge.DailyIndex(selectionDate, entries.Count);
+        dailyPick = IsShowingSaved || dailyIndex < 0 ? null : entries[dailyIndex];
+        foreach (var choice in entries)
         {
             var row = Instantiate(rowPrefab, mapList.content);
             row.name = "Map Row";
@@ -216,7 +225,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
             bool isApplied = IsCurrentlyApplied(choice);
             bool isInvalid = choice.Saved != null && !choice.Saved.CanSelect;
             TMP_Text badge = null;
-            if (isApplied) badge = AddRowBadge(row, GameLanguage.Source("적용 중"), BadgeBackgroundColor, BadgeTextColor);
+            if (isApplied) badge = AddRowBadge(row, BadgeText(choice), BadgeBackgroundColor, BadgeTextColor);
+            else if (choice == dailyPick) badge = AddRowBadge(row, BadgeText(choice), BadgeTextColor, BadgeBackgroundColor);
             else if (isInvalid) badge = AddRowBadge(row, GameLanguage.Source("오류"), WarningColor, new Color32(246, 241, 220, 255));
             row.Button.onClick.AddListener(() => SelectDraft(choice));
             rows.Add((row, choice, badge));
@@ -228,7 +238,15 @@ public sealed class MapSelectionDialog : MonoBehaviour
         mapList.verticalNormalizedPosition = 1;
 
         var initial = rows.FirstOrDefault(item => IsCurrentlyApplied(item.Choice));
-        if (initial.Button == null && rows.Count > 0) initial = rows[0];
+        if (initial.Button == null && rows.Count > 0) initial = rows[dailyPick == null ? 0 : dailyIndex];
+        int selectedIndex = rows.IndexOf(initial);
+        float overflow = mapList.content.rect.height - mapList.viewport.rect.height;
+        if (selectedIndex > 0 && overflow > 0)
+        {
+            var rect = (RectTransform)initial.Button.transform;
+            float center = -rect.anchoredPosition.y + (rect.pivot.y - 0.5f) * rect.rect.height;
+            mapList.verticalNormalizedPosition = 1f - Mathf.Clamp01((center - mapList.viewport.rect.height / 2) / overflow);
+        }
         SelectDraft(initial.Choice);
 
         GameObject focusTarget = initial.Button != null
@@ -380,7 +398,18 @@ public sealed class MapSelectionDialog : MonoBehaviour
                     detailInfo.text = GameLanguage.Source("공식 맵 · 최소 {0}명 · 최대 {1}명{2}", stage.MinimumPlayers, QuantumGameContent.MaxPlayers, appliedTag);
                     encoded = QuantumLobbyPreview.Encode(stage.ValidateAndApply(new RuntimeConfig()));
                     if (MapCompletionTarget.TryCreateOfficial("official." + stage.StageId, stage.CompletionRevision, out var target))
-                        detailInfo.text += "\n" + CompletionLabel(target);
+                    {
+                        int players = Math.Max(stage.MinimumPlayers, lobbyAtOpen?.MemberCount ?? (isOnlineCreation ? 1 : flow.PlayerCount));
+                        int best = StageRecords.Best(target, players);
+                        string progress = CompletionLabel(target);
+                        if (choice == dailyPick)
+                        {
+                            bool done = StageRecords.CompletedToday(target, players, selectionDate);
+                            progress = GameLanguage.Source(done ? "오늘의 도전 완료" : "오늘의 도전");
+                        }
+                        detailInfo.text += "\n" + progress + (best > 0
+                            ? GameLanguage.Source("  {0}인 최고 {1}", players, StageChallenge.FormatTime(best)) : string.Empty);
+                    }
                 }
 
                 terrainPreview.enabled = QuantumLobbyPreview.TryPaint(previewTexture, encoded,
