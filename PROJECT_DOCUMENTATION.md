@@ -26,6 +26,7 @@
 | 맵 에디터, 저장소, 팔레트, 검증 | `.claude/rules/map-editor.md`와 `Docs/MAP_EDITOR.md` | 커스텀 맵 전송도 바꾸면 `Docs/CUSTOM_MAP_NETWORK.md` |
 | 최소 인원, 맵 완료 기록, 공개방 자격 코어 | `Docs/MAP_SELECTION_SYSTEM.md` | Quantum 경로와 저장 형식은 `Docs/CUSTOM_MAP_NETWORK.md`, `Docs/MAP_EDITOR.md` |
 | 로비 맵 선택, 자동 공유, MapId, 세션 캐시, 런타임 맵 생성 | `Docs/CUSTOM_MAP_NETWORK.md` | 에디터 데이터 형식도 바꾸면 `Docs/MAP_EDITOR.md` |
+| 체험판 맵·빌드 | `Docs/DEMO_BUILD.md` | 맵 프리팹을 고치면 `.claude/rules/gameplay.md` |
 | Main 메뉴, Steam 로비 | `Docs/UI_REBUILD.md` | 로비·맵 공유 흐름을 바꾸면 `Docs/CUSTOM_MAP_NETWORK.md` |
 | 오프라인·온라인 준비 UI 재설계, 세션별 구현 재개 | `Docs/UI_PLAY_REDESIGN.md`, `Docs/UI_REBUILD.md` | 스타일은 `Docs/UI_STYLE.md`, 온라인 맵 선택은 `Docs/CUSTOM_MAP_NETWORK.md` |
 | 다음에 할 작업 고르기, 세션 인계 | `Docs/NEXT_SESSION.md`(있을 때), 없으면 각 기능 문서의 `다음 작업` | 고른 항목이 속한 기능 문서 |
@@ -42,6 +43,7 @@
 | `AGENTS.md` | Active | Codex·Antigravity 공용 진입 문서. 내용은 `CLAUDE.md`와 `.claude/rules/`를 가리킨다 |
 | `Docs/MAP_EDITOR.md` | Active | 맵 제작·저장·검증의 현재 상태 |
 | `Docs/MAP_SELECTION_SYSTEM.md` | Active | Quantum 최소 인원·완료 기록과 공개방 자격 코어 |
+| `Docs/DEMO_BUILD.md` | Active | 체험판 맵 5개의 구성과 본편 콘텐츠를 뺀 빌드 |
 | `Docs/CUSTOM_MAP_NETWORK.md` | Active | 커스텀 맵 로비 선택·자동 공유·런타임 생성 |
 | `Docs/UI_REBUILD.md` | Active | Main 메뉴/UI 교체 진행 상태 |
 | `Docs/UI_PLAY_REDESIGN.md` | Draft | 오프라인·온라인 화면 분리 설계, 단계별 이관과 재개 기준 |

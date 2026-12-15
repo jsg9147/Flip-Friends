@@ -459,6 +459,26 @@ namespace FlipFriends.Network
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            LoadMaps();
+            SelectedMap = FirstPlayerStageIndex();
+            DontDestroyOnLoad(gameObject);
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            RefreshLocalGamepads();
+            InputSystem.onDeviceChange += OnLocalDeviceChange;
+            Application.runInBackground = true;
+        }
+
+        private void LoadMaps()
+        {
+            // 체험판에는 사용례 맵과 저장 맵 팔레트가 없다. 공식 목록만 읽는다.
+            if (DemoBuild.IsActive) supportedMaps = Array.Empty<QuantumCustomMapAsset>();
+            else AddUsageMaps();
+            try { OfficialStages = QuantumOfficialStageCatalog.LoadStages(); }
+            catch (InvalidOperationException error) { Debug.LogException(error, this); }
+        }
+
+        private void AddUsageMaps()
+        {
             var interactionMap = Resources.Load<QuantumCustomMapAsset>("FlipFriendsInteractionMapManifest");
             if (interactionMap != null && !supportedMaps.Contains(interactionMap)) supportedMaps = supportedMaps.Concat(new[] { interactionMap }).ToArray();
             var respawnMap = Resources.Load<QuantumCustomMapAsset>("FlipFriendsRespawnMapManifest");
@@ -467,14 +487,6 @@ namespace FlipFriends.Network
             if (deviceMap != null && !supportedMaps.Contains(deviceMap)) supportedMaps = supportedMaps.Concat(new[] { deviceMap }).ToArray();
             var tilemap = Resources.Load<QuantumCustomMapAsset>("FlipFriendsTilemapMapManifest");
             if (tilemap != null && !supportedMaps.Contains(tilemap)) supportedMaps = supportedMaps.Concat(new[] { tilemap }).ToArray();
-            try { OfficialStages = QuantumOfficialStageCatalog.LoadStages(); }
-            catch (InvalidOperationException error) { Debug.LogException(error, this); }
-            SelectedMap = FirstPlayerStageIndex();
-            DontDestroyOnLoad(gameObject);
-            SceneManager.sceneLoaded += OnSceneLoaded;
-            RefreshLocalGamepads();
-            InputSystem.onDeviceChange += OnLocalDeviceChange;
-            Application.runInBackground = true;
         }
 
         private void Start()

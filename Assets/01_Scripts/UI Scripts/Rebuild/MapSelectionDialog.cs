@@ -67,6 +67,9 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private enum MapTab { Solo, Coop, Saved }
     private MapTab activeTab;
     private bool IsShowingSaved => activeTab == MapTab.Saved;
+    // 체험판은 맵 에디터가 없어 저장 맵을 만들 수 없다.
+    private static bool HasSavedTab => !DemoBuild.IsActive;
+    private static MapTab LastTab => HasSavedTab ? MapTab.Saved : MapTab.Coop;
     private Texture2D previewTexture;
     private int soloCount;
     private int coopCount;
@@ -82,6 +85,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         savedTab.Button.onClick.AddListener(() => ShowTab(MapTab.Saved));
         confirmButton.Button.onClick.AddListener(Confirm);
         cancelButton.Button.onClick.AddListener(() => close?.Invoke(true));
+        savedTab.gameObject.SetActive(HasSavedTab);
         if (emptyActionButton != null)
             emptyActionButton.Button.onClick.AddListener(() => ShowTab(MapTab.Saved));
 
@@ -334,7 +338,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         if (flow == null) return;
         if (AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) && activeTab > MapTab.Solo)
             ShowTab(activeTab - 1);
-        else if (AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) && activeTab < MapTab.Saved)
+        else if (AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) && activeTab < LastTab)
             ShowTab(activeTab + 1);
     }
 
@@ -462,7 +466,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         var last = rows.Count > 0 ? rows[^1].Button.Button : (emptyAction != null ? emptyAction : ActiveTab.Button);
 
         SetNavigation(soloTab.Button, down: first, right: coopTab.Button);
-        SetNavigation(coopTab.Button, down: first, left: soloTab.Button, right: savedTab.Button);
+        SetNavigation(coopTab.Button, down: first, left: soloTab.Button, right: HasSavedTab ? savedTab.Button : null);
         SetNavigation(savedTab.Button, down: first, left: coopTab.Button);
 
         for (int i = 0; i < rows.Count; i++)

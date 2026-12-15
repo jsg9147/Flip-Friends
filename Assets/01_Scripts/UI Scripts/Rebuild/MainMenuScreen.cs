@@ -7,6 +7,7 @@ using UnityEngine.UI;
 public class MainMenuScreen : UIScreen
 {
     private const string MapEditorSceneName = "MapEditor";
+    private const string MapEditorButtonName = "Map Editor Button";
     [SerializeField] private GameObject titleLogo;
 
     protected override void Awake()
@@ -50,8 +51,17 @@ public class MainMenuScreen : UIScreen
         if (navigator != null)
             AddMenuButton(controller, templateButton, "Offline Button", "오프라인", 1, navigator.OpenOfflineSetup);
         else Debug.LogError("오프라인 준비 화면을 열 ScreenNavigator가 없습니다.", this);
-        AddMenuButton(controller, templateButton, "Map Editor Button", "맵 에디터",
+        if (DemoBuild.IsActive) HideMapEditorButton(controller, templateButton.transform.parent);
+        else AddMenuButton(controller, templateButton, MapEditorButtonName, "맵 에디터",
             controller.tagetButtonList.Count - 1, OpenMapEditor);
+    }
+
+    private static void HideMapEditorButton(ButtonSelectController controller, Transform buttonContainer)
+    {
+        var existing = buttonContainer.Find(MapEditorButtonName);
+        if (existing == null) return;
+        controller.RemoveSelectable(existing.GetComponent<Button>());
+        existing.gameObject.SetActive(false);
     }
 
     private void AddMenuButton(ButtonSelectController controller, Button templateButton, string buttonName,

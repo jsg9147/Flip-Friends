@@ -194,7 +194,7 @@ namespace FlipFriends.Network
                 throw new InvalidOperationException("출시 Photon 앱과 Steam 소유권 인증 공급자가 준비되지 않았습니다. 오프라인 개발 실행을 사용하세요.");
             ticket = new SteamPhotonTicket();
             var auth = await ticket.AcquireAsync(steamAppId, lifetime.Token);
-            var versionedSettings = new AppSettings(settings) { AppVersion = QuantumGameContent.NetworkVersion };
+            var versionedSettings = new AppSettings(settings) { AppVersion = QuantumGameContent.ClientVersion };
             await ConnectAsync(count, versionedSettings, room, auth, null, joinOnly, isVisible);
             ticket.Dispose();
             ticket = null;
@@ -237,7 +237,7 @@ namespace FlipFriends.Network
 #if UNITY_EDITOR || UNITY_ASSERTIONS
         internal static AppSettings DevelopmentSettings() => new AppSettings
         {
-            AppIdQuantum = DevelopmentAppId, AppVersion = QuantumGameContent.NetworkVersion, FixedRegion = "asia", UseNameServer = true
+            AppIdQuantum = DevelopmentAppId, AppVersion = QuantumGameContent.ClientVersion, FixedRegion = "asia", UseNameServer = true
         };
 #endif
 

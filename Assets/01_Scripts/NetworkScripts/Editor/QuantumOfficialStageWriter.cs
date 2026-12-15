@@ -19,6 +19,10 @@ public static class QuantumOfficialStageWriter
     public const string SceneRoot = "Assets/00_Scenes/QuantumOfficialStages";
     public const string CatalogPath = "Assets/QuantumUser/Resources/" + QuantumOfficialStageCatalog.ResourceName + ".asset";
 
+    // 체험판 복사본은 본편 목록·빌드와 섞이지 않도록 프리팹 폴더로 구분해 따로 저장한다.
+    public const string DemoPrefabRoot = "Assets/03_Prefabs/DemoStages";
+    public const string DemoContentRoot = "Assets/QuantumUser/DemoStages";
+
     private static readonly HashSet<Type> AllowedComponents = new()
     {
         typeof(Transform), typeof(Grid), typeof(Tilemap), typeof(TilemapRenderer), typeof(TilemapCollider2D), typeof(CompositeCollider2D),
@@ -55,8 +59,9 @@ public static class QuantumOfficialStageWriter
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("정지 상태에서만 공식 스테이지를 변환합니다.");
         var read = ReadPrefab(prefabPath);
-        string id = read.Data.stageId, folder = ContentRoot + "/" + id;
-        var catalog = LoadOrCreateCatalog();
+        bool isDemo = prefabPath.StartsWith(DemoPrefabRoot + "/", StringComparison.Ordinal);
+        string id = read.Data.stageId, folder = (isDemo ? DemoContentRoot : ContentRoot) + "/" + id;
+        var catalog = LoadOrCreateCatalog(isDemo ? QuantumOfficialStageCatalog.DemoAssetPath : CatalogPath);
         var existing = catalog.Stages.FirstOrDefault(s => s.StageId == id);
         string stagePath = folder + "/Stage.asset";
         if (existing != null && AssetDatabase.GetAssetPath(existing) != stagePath)
@@ -702,12 +707,13 @@ public static class QuantumOfficialStageWriter
         return map;
     }
 
-    private static QuantumOfficialStageCatalog LoadOrCreateCatalog()
+    private static QuantumOfficialStageCatalog LoadOrCreateCatalog(string path)
     {
-        var catalog = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageCatalog>(CatalogPath);
+        var catalog = AssetDatabase.LoadAssetAtPath<QuantumOfficialStageCatalog>(path);
         if (catalog != null) return catalog;
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
         catalog = ScriptableObject.CreateInstance<QuantumOfficialStageCatalog>();
-        AssetDatabase.CreateAsset(catalog, CatalogPath);
+        AssetDatabase.CreateAsset(catalog, path);
         return catalog;
     }
 }

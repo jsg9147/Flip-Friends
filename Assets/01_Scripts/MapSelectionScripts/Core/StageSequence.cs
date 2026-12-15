@@ -4,12 +4,18 @@ using System.Globalization;
 
 public static class StageSequence
 {
-    private const string NumberedStagePrefix = "official-stage-";
+    // 체험판 복사본은 본편 번호와 다른 순서로 진행하므로 자체 번호를 쓴다.
+    private static readonly string[] NumberedStagePrefixes = { "official-stage-", "official-demo-" };
 
-    public static int StageNumber(string stageId) =>
-        stageId != null && stageId.StartsWith(NumberedStagePrefix, StringComparison.Ordinal) &&
-        int.TryParse(stageId.Substring(NumberedStagePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int number)
-            ? number : int.MaxValue;
+    public static int StageNumber(string stageId)
+    {
+        if (stageId == null) return int.MaxValue;
+        foreach (string prefix in NumberedStagePrefixes)
+            if (stageId.StartsWith(prefix, StringComparison.Ordinal) &&
+                int.TryParse(stageId.Substring(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int number))
+                return number;
+        return int.MaxValue;
+    }
 
     // 맵 선택 창의 탭 순서와 같게 1인맵을 모두 지난 뒤 2인 이상 맵으로 넘어간다.
     public static int Compare((string Id, int MinimumPlayers) left, (string Id, int MinimumPlayers) right)
