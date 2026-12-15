@@ -116,6 +116,7 @@ internal sealed class OfficialMapPreview : IDisposable
             if (hasThemeArt && renderer.CompareTag("Ground")) theme.ApplyCliff(copyMap, copyRenderer);
             else if (hasThemeArt && renderer.CompareTag("Through")) theme.ApplyOneWay(copyRenderer);
             else copyRenderer.sharedMaterial = unlitMaterial;
+            theme.GimmickSprites.Apply(copyMap);
             hiddenTerrain.Add(renderer);
         }
     }
@@ -153,6 +154,12 @@ internal sealed class OfficialMapPreview : IDisposable
                 case QuantumStageSwitch button:
                     AddSwitch(button);
                     break;
+                case QuantumStageConveyor belt:
+                    AddConveyor(belt);
+                    break;
+                case QuantumStageTerrainToggle toggle:
+                    AddToggle(toggle);
+                    break;
                 case QuantumStageMotion motion:
                     AddMotion(motion);
                     break;
@@ -177,6 +184,31 @@ internal sealed class OfficialMapPreview : IDisposable
             IsDoor = source.isDoor, DetectPlayers = source.detectPlayers, DetectBoxes = source.detectBoxes,
         }, idleSprite).idle;
         if (material != null) Add(button, button.transform.TransformPoint(area.offset), area.size, material, 7);
+    }
+
+    private void AddConveyor(QuantumStageConveyor belt)
+    {
+        bool isClockwise = belt.Read(belt.name).initialClockwise;
+        if (belt.TryGetComponent<SpriteRenderer>(out var placeholder) && theme.MotionArt.IsPlaceholder(placeholder.sprite))
+        {
+            Bounds bounds = placeholder.bounds;
+            var root = theme.MotionArt.CreateConveyor(devices.transform, Mathf.Max(1, Mathf.RoundToInt(bounds.size.x)), 6, isClockwise);
+            root.position = bounds.center;
+            foreach (var part in root.GetComponentsInChildren<Transform>()) part.gameObject.hideFlags = HideFlags.HideAndDontSave;
+            foreach (var part in root.GetComponentsInChildren<SpriteRenderer>()) part.sharedMaterial = unlitMaterial;
+            hiddenDevices.Add(placeholder);
+            return;
+        }
+        foreach (Transform child in belt.transform)
+            if (child.TryGetComponent<SpriteRenderer>(out var piece) && piece.enabled && piece.sprite != null)
+                theme.MotionArt.ApplyConveyorPiece(AddCopy(piece, piece.color), null, isClockwise);
+    }
+
+    private void AddToggle(QuantumStageTerrainToggle toggle)
+    {
+        if (!toggle.TryGetComponent<SpriteRenderer>(out var original) || !original.enabled || !theme.MotionArt.IsPlaceholder(original.sprite)) return;
+        var material = theme.MotionArt.Select(new QuantumMotionSource { kind = QuantumMotionViews.Art.ToggleTerrainKind, sprite = original.sprite });
+        if (material != null) Add(toggle, original.bounds.center, original.bounds.size, material, 6);
     }
 
     private void AddMotion(QuantumStageMotion motion)
@@ -222,18 +254,26 @@ internal sealed class OfficialMapPreview : IDisposable
     {
         var original = QuantumOfficialStageWriter.GetDeviceRenderer(device);
         if (original == null || original.sprite == null || !original.enabled) return;
-        AddCopy(original, QuantumMotionViews.HazardTint);
+        AddCopy(original, theme.GimmickSprites.Has(original.sprite) ? original.color : QuantumMotionViews.HazardTint);
     }
 
-    private void AddCopy(SpriteRenderer original, Color color)
+    private SpriteRenderer AddCopy(SpriteRenderer original, Color color)
     {
         var copy = NewRenderer(original.name);
         EditorUtility.CopySerialized(original, copy);
         copy.transform.SetPositionAndRotation(original.transform.position, original.transform.rotation);
-        copy.transform.localScale = original.transform.lossyScale;
+        Vector3 scale = original.transform.lossyScale;
+        copy.transform.localScale = scale;
+        if (original.drawMode == SpriteDrawMode.Simple && theme.GimmickSprites.Has(original.sprite))
+        {
+            theme.GimmickSprites.Fit(copy, original.sprite, Vector2.Scale(original.sprite.bounds.size, new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y))));
+            copy.flipX ^= scale.x < 0;
+            copy.flipY ^= scale.y < 0;
+        }
         copy.sharedMaterial = unlitMaterial;
         copy.color = color;
         hiddenDevices.Add(original);
+        return copy;
     }
 
     private SpriteRenderer Add(Component device, Vector2 center, Vector2 size, Material material, int order)

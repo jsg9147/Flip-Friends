@@ -12,10 +12,12 @@ namespace FlipFriends.Network
         private readonly Transform parent;
         private readonly QuantumMapConversion content;
         private readonly Sprite fallback;
+        private readonly GimmickSprites sprites;
         private readonly List<SpriteRenderer> pool = new();
 
-        public QuantumCannonViews(Transform parent, Sprite fallback, QuantumMapConversion source)
+        public QuantumCannonViews(Transform parent, Sprite fallback, QuantumMapConversion source, GimmickSprites sprites)
         {
+            this.sprites = sprites;
             this.parent = parent; this.fallback = fallback; content = source;
         }
 
@@ -32,7 +34,7 @@ namespace FlipFriends.Network
                     if (used == pool.Count) pool.Add(Create());
                     var r = pool[used++];
                     var sprite = content.CannonVisuals[shot.Cannon].projectileSprite;
-                    r.sprite = sprite != null ? sprite : fallback;
+                    r.sprite = sprite != null ? sprites.Get(sprite) : fallback;
                     r.transform.position = new Vector3(shot.Position.X.AsFloat, shot.Position.Y.AsFloat);
                     r.enabled = true;
                 }

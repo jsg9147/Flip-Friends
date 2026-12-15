@@ -132,10 +132,10 @@ namespace FlipFriends.Network
             theme.CreateBackdrop(transform, whiteSprite);
             boxes = theme.ForestCrate != null ? new QuantumBoxViews(transform, whiteSprite, false, theme.ForestCrate)
                 : new QuantumBoxViews(transform, boxSprite != null ? boxSprite : whiteSprite, boxSprite == null);
-            devices = new QuantumDeviceViews(transform, whiteSprite, status.font, flow.Content);
-            motions = new QuantumMotionViews(transform, whiteSprite, flow.Content, theme.MotionArt);
+            devices = new QuantumDeviceViews(transform, whiteSprite, status.font, flow.Content, theme.GimmickSprites);
+            motions = new QuantumMotionViews(transform, whiteSprite, flow.Content, theme);
             conveyorIcons = new QuantumConveyorToggleIcons(transform, conveyorToggleIcon, flow.Content);
-            cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
+            cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content, theme.GimmickSprites);
             cameraRig = new QuantumCameraRig(transform, cameraSettings);
             bool hasTerrainArt = flow.RunningOfficialStage is { } official && TryAddOfficialTerrain(official) ||
                 theme.TerrainSprite != null && TryAddTerrainTilemap(flow.Content);
@@ -231,7 +231,8 @@ namespace FlipFriends.Network
             var view = AddSprite("트랩 표시 " + trap.id, trap.renderCenter, trap.renderSize, trap.sprite);
             view.transform.rotation = Quaternion.Euler(0, 0, trap.renderAngle);
             view.flipX = trap.flipX;
-            view.color = QuantumMotionViews.HazardTint;
+            // 새 위험물 그림에는 경고색이 이미 들어 있다.
+            if (!theme.GimmickSprites.Has(trap.sprite)) view.color = QuantumMotionViews.HazardTint;
         }
 
         private SpriteRenderer AddSprite(string name, Vector2 center, Vector2 renderSize, Sprite sprite)
@@ -240,11 +241,9 @@ namespace FlipFriends.Network
             view.transform.SetParent(transform, false);
             view.transform.position = center;
             var renderer = view.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite != null ? sprite : whiteSprite;
+            theme.GimmickSprites.Fit(renderer, sprite != null ? sprite : whiteSprite, renderSize);
             renderer.sortingOrder = 6;
             if (sprite == null) renderer.color = new Color(0.9f, 0.1f, 0.1f, 0.7f);
-            var size = renderer.sprite.bounds.size;
-            view.transform.localScale = new Vector3(renderSize.x / size.x, renderSize.y / size.y, 1);
             return renderer;
         }
 
@@ -455,6 +454,7 @@ namespace FlipFriends.Network
                      groundCollider == null && (tilemapRenderer.name == "Background" || tilemapRenderer.CompareTag("Reset")));
                 tilemapRenderer.enabled = terrain;
                 if (terrain && tilemap == null) tilemapRenderer.enabled = false;
+                if (tilemapRenderer.enabled) theme.GimmickSprites.Apply(tilemap);
                 if (!tilemapRenderer.enabled || groundCollider == null) continue;
                 if (groundCollider.CompareTag("Ground")) theme.ApplyCliff(tilemap, tilemapRenderer);
                 else if (groundCollider.CompareTag("Through")) theme.ApplyOneWay(tilemapRenderer);

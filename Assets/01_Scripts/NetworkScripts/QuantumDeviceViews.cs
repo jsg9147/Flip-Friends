@@ -13,11 +13,18 @@ namespace FlipFriends.Network
         private readonly List<SpriteRenderer> sprites = new();
         private readonly List<TextMeshPro> labels = new();
         private readonly QuantumMapConversion content;
-        public QuantumDeviceViews(Transform parent, Sprite fallback, TMP_FontAsset font, QuantumMapConversion content)
+        // 상자를 들었을 때만 되돌리는 구간은 맨몸으로 지나갈 수 있으므로 흐리게 그린다.
+        private const float BoxOnlyAlpha = 0.4f;
+        private readonly GimmickSprites gimmicks;
+        private readonly Sprite hazardSprite;
+        public QuantumDeviceViews(Transform parent, Sprite fallback, TMP_FontAsset font, QuantumMapConversion content, GimmickSprites gimmicks)
         {
+            this.gimmicks = gimmicks;
             this.content = content;
-            foreach (var source in content.DeviceVisuals)
+            hazardSprite = gimmicks.CreateHazardSprite();
+            for (int index = 0; index < content.DeviceVisuals.Count; index++)
             {
+                var source = content.DeviceVisuals[index];
                 if (source.hideVisual)
                 {
                     sprites.Add(null);
@@ -28,11 +35,9 @@ namespace FlipFriends.Network
                 root.transform.SetParent(parent, false);
                 root.transform.position = source.renderCenter;
                 var sprite = root.AddComponent<SpriteRenderer>();
-                sprite.sprite = source.defaultSprite != null ? source.defaultSprite : fallback;
+                gimmicks.Fit(sprite, source.defaultSprite != null ? source.defaultSprite : fallback, source.renderSize);
                 sprite.sortingOrder = 5;
                 if (source.kind == 1) sprite.color = new Color(1, 0.25f, 0.3f);
-                var size = sprite.sprite.bounds.size;
-                root.transform.localScale = new Vector3(source.renderSize.x / size.x, source.renderSize.y / size.y, 1);
                 if (source.defaultSprite == null) sprite.color = new Color(0.8f, 0.2f, 0.4f, 0.5f);
                 if (source.contactCenters != null && source.contactCenters.Length > 0)
                 {
@@ -41,8 +46,19 @@ namespace FlipFriends.Network
                     {
                         var piece = new GameObject("Reset 접촉 조각"); piece.transform.SetParent(root.transform, false);
                         piece.transform.position = source.contactCenters[i];
-                        piece.transform.localScale = new Vector3(source.contactSizes[i].x / root.transform.localScale.x, source.contactSizes[i].y / root.transform.localScale.y, 1);
-                        var part = piece.AddComponent<SpriteRenderer>(); part.sprite = fallback; part.color = new Color(1, 0.2f, 0.3f, 0.5f); part.sortingOrder = 5;
+                        var part = piece.AddComponent<SpriteRenderer>(); part.sortingOrder = 5;
+                        var scale = root.transform.localScale;
+                        if (hazardSprite != null)
+                        {
+                            piece.transform.localScale = new Vector3(1 / scale.x, 1 / scale.y, 1);
+                            part.sprite = hazardSprite;
+                            part.drawMode = SpriteDrawMode.Tiled;
+                            part.size = source.contactSizes[i];
+                            part.color = new Color(1, 1, 1, content.Devices[index].OnlyBoxReset ? BoxOnlyAlpha : 1);
+                            continue;
+                        }
+                        piece.transform.localScale = new Vector3(source.contactSizes[i].x / scale.x, source.contactSizes[i].y / scale.y, 1);
+                        part.sprite = fallback; part.color = new Color(1, 0.2f, 0.3f, 0.5f);
                     }
                 }
                 var labelRoot = new GameObject("장치 상태"); labelRoot.transform.SetParent(parent, false);
@@ -61,7 +77,7 @@ namespace FlipFriends.Network
                 int i = state.ContentIndex; var config = content.Devices[i]; var source = content.DeviceVisuals[i];
                 if (source.hideVisual) continue;
                 int ticks = Math.Max(0, state.CooldownUntil - frame.Number);
-                if (source.defaultSprite != null) sprites[i].sprite = ticks > 0 && source.pressedSprite != null ? source.pressedSprite : source.defaultSprite;
+                if (source.defaultSprite != null) sprites[i].sprite = gimmicks.Get(ticks > 0 && source.pressedSprite != null ? source.pressedSprite : source.defaultSprite);
                 labels[i].text = config.Kind switch
                 {
                     0 => GameLanguage.Source("체크포인트 {0}", config.CheckpointId),
@@ -70,6 +86,6 @@ namespace FlipFriends.Network
                 };
             }
         }
-        public void Dispose() { foreach (var root in roots) if (root != null) UnityEngine.Object.Destroy(root); roots.Clear(); }
+        public void Dispose() { foreach (var root in roots) if (root != null) UnityEngine.Object.Destroy(root); roots.Clear(); if (hazardSprite != null) UnityEngine.Object.Destroy(hazardSprite); }
     }
 }

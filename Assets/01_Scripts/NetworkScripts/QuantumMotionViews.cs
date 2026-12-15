@@ -12,6 +12,8 @@ namespace FlipFriends.Network
         [Serializable]
         public sealed class Art
         {
+            // 전환 지형은 발판·트랩 열거형 다음 번호를 쓴다.
+            public const int ToggleTerrainKind = 4;
             [SerializeField] private Material lift;
             [SerializeField] private Material dropBlock;
             [SerializeField] private Material emberBurr;
@@ -22,10 +24,64 @@ namespace FlipFriends.Network
             [SerializeField] private Material toggleOff;
             [SerializeField] private Material toggleOn;
             [SerializeField] private Sprite[] thornSprites;
+            [Tooltip("기믹 프리팹이 크기만 맞춰 임시로 쓰는 그림. 공이 아닌 장치에서는 제 그림으로 바꾼다.")]
+            [SerializeField] private Sprite placeholderSprite;
+            [Header("벨트 조각: 왼쪽 끝·가운데·오른쪽 끝")]
+            [SerializeField] private Sprite[] conveyorSprites;
+            [SerializeField] private Sprite[] counterclockwiseConveyorSprites;
+            [Tooltip("원본 벨트 그림. 세 조각씩 왼쪽·가운데·오른쪽 순서")]
+            [SerializeField] private Sprite[] originalConveyorSprites;
+            [SerializeField] private RuntimeAnimatorController[] conveyorAnimators;
+
+            public bool HasConveyor => conveyorSprites?.Length == 3 && conveyorAnimators?.Length == 3;
+
+            // 맵 에디터와 사용자 맵의 벨트를 공식 스테이지 프리팹과 같은 조각으로 만든다.
+            public Transform CreateConveyor(Transform parent, int length, int sortingOrder, bool isClockwise = true)
+            {
+                var root = new GameObject("벨트 표시").transform;
+                root.SetParent(parent, false);
+                for (int i = 0; i < length; i++)
+                {
+                    int piece = i == 0 ? 0 : i == length - 1 ? 2 : 1;
+                    var part = new GameObject("벨트 조각 " + (i + 1));
+                    part.transform.SetParent(root, false);
+                    part.transform.localPosition = new Vector3(i - (length - 1) * 0.5f, 0f);
+                    var renderer = part.AddComponent<SpriteRenderer>();
+                    ShowConveyorPiece(renderer, piece, isClockwise);
+                    renderer.sortingOrder = sortingOrder;
+                    part.AddComponent<Animator>().runtimeAnimatorController = conveyorAnimators[piece];
+                }
+                return root;
+            }
+
+            // 방향 색(왼쪽 파랑, 오른쪽 빨강)은 애니메이션 그림에 들어 있다.
+            public static void ShowConveyorDirection(Animator animator, bool isClockwise)
+            {
+                animator.SetBool("isMoving", true);
+                animator.SetBool("isClockwise", isClockwise);
+            }
+
+            public bool IsPlaceholder(Sprite sprite) => placeholderSprite != null && sprite == placeholderSprite;
+
+            // 공식 맵 프리팹의 벨트 조각에 새 그림과 애니메이션을 입힌다. 복제본에만 쓴다.
+            public void ApplyConveyorPiece(SpriteRenderer renderer, Animator animator, bool isClockwise)
+            {
+                int index = originalConveyorSprites != null ? Array.IndexOf(originalConveyorSprites, renderer.sprite) : -1;
+                if (index < 0 || !HasConveyor) return;
+                ShowConveyorPiece(renderer, index % 3, isClockwise);
+                if (animator != null) animator.runtimeAnimatorController = conveyorAnimators[index % 3];
+            }
+
+            // 애니메이션이 돌지 않는 편집 화면에서도 방향 색이 보이게 정지 그림을 고른다.
+            private void ShowConveyorPiece(SpriteRenderer renderer, int piece, bool isClockwise) =>
+                renderer.sprite = isClockwise || counterclockwiseConveyorSprites?.Length != 3
+                    ? conveyorSprites[piece] : counterclockwiseConveyorSprites[piece];
 
             public (Material idle, Material active) SelectSwitch(FlipFriendsStageSwitchConfig config, Sprite original)
             {
                 // 별도의 모양을 가진 전환 장치와 복합 감지 구역은 기존 표식을 유지한다.
+                // 전용 그림이 없는 버튼은 색 사각형 대신 감지판 그림을 쓴다.
+                if (!config.IsDoor && pressedPad != null && (original == null || IsPlaceholder(original))) return (cratePad, pressedPad);
                 if (!config.IsDoor)
                     return toggleSprite != null && original == toggleSprite && toggleOn != null ? (toggleOff, toggleOn) : default;
                 if (config.DetectPlayers == config.DetectBoxes || pressedPad == null) return default;
@@ -36,6 +92,7 @@ namespace FlipFriends.Network
             {
                 // 레이저와 트램펄린은 이동 장치와 같은 경로를 쓰므로 원본 애니메이션을 유지한다.
                 if (source.spriteFrames?.Length > 0) return null;
+                if (source.kind == ToggleTerrainKind && IsPlaceholder(source.sprite)) return lift;
                 if (source.kind == (int)QuantumMotionKind.Platform)
                     return source.disableColliderWhenFalling ? dropBlock : lift;
                 if (source.sprite != null && thornSprites != null && Array.IndexOf(thornSprites, source.sprite) >= 0)
@@ -45,6 +102,8 @@ namespace FlipFriends.Network
         }
 
         private readonly bool[] hasCustomArt;
+        private readonly GimmickSprites sprites;
+        private readonly Art art;
         private static readonly int DropAspect = Shader.PropertyToID("_DropAspect");
         private static readonly Color DropWarning = new Color32(255, 90, 60, 255);
         private readonly SpriteRenderer[] views;
@@ -54,13 +113,15 @@ namespace FlipFriends.Network
         private readonly bool[] doors;
         private readonly Dictionary<int, TilemapRenderer> toggleTilemaps = new();
         private readonly Dictionary<int, (Transform root, Vector3 origin, Animator[] segments, SpriteRenderer[] sprites)> conveyorVisuals = new();
+        private readonly List<GameObject> ownedConveyors = new();
         private readonly QuantumMapConversion content;
         public static readonly Color HazardTint = new Color32(255, 103, 79, 255);
         private static readonly Color ClockwiseColor = new(.35f, .43f, .88f, 1);
         private static readonly Color CounterclockwiseColor = new(.86f, .29f, .3f, 1);
 
-        public QuantumMotionViews(Transform parent, Sprite fallback, QuantumMapConversion source, Art art = null)
+        public QuantumMotionViews(Transform parent, Sprite fallback, QuantumMapConversion source, MapVisualTheme theme)
         {
+            art = theme.MotionArt; sprites = theme.GimmickSprites;
             content = source; views = new SpriteRenderer[source.MotionVisuals.Count];
             doors = new bool[views.Length];
             hasCustomArt = new bool[views.Length];
@@ -74,10 +135,8 @@ namespace FlipFriends.Network
                 var go = new GameObject("발판 리셋 버튼 " + visual.id);
                 go.transform.SetParent(parent, false);
                 go.transform.position = visual.renderCenter;
-                var size = visual.idleSprite.bounds.size;
-                go.transform.localScale = new Vector3(visual.renderSize.x / size.x, visual.renderSize.y / size.y, 1);
                 var renderer = go.AddComponent<SpriteRenderer>();
-                renderer.sprite = visual.idleSprite;
+                sprites.Fit(renderer, visual.idleSprite, visual.renderSize);
                 renderer.sortingOrder = 7;
                 resetButtons[i] = renderer;
             }
@@ -100,8 +159,7 @@ namespace FlipFriends.Network
                 else if (visual.idleSprite != null)
                 {
                     go.transform.position = visual.renderCenter;
-                    var size = renderer.sprite.bounds.size;
-                    go.transform.localScale = new Vector3(visual.renderSize.x / size.x, visual.renderSize.y / size.y, 1);
+                    sprites.Fit(renderer, visual.idleSprite, visual.renderSize);
                 }
                 renderer.sortingOrder = 7;
                 switches[i] = renderer;
@@ -111,19 +169,34 @@ namespace FlipFriends.Network
             {
                 var s = source.MotionVisuals[i];
                 if (!string.IsNullOrEmpty(s.toggleTilemapPath) || !string.IsNullOrEmpty(s.conveyorVisualPath)) continue;
+                if (art != null && art.HasConveyor && source.Conveyors.Exists(belt => belt.Motion == i))
+                {
+                    var root = art.CreateConveyor(parent, Mathf.Max(1, Mathf.RoundToInt(s.renderSize.x)), 6);
+                    root.position = s.renderCenter;
+                    ownedConveyors.Add(root.gameObject);
+                    conveyorVisuals.Add(i, (root, root.position, root.GetComponentsInChildren<Animator>(), root.GetComponentsInChildren<SpriteRenderer>()));
+                    continue;
+                }
                 var go = new GameObject("이동 장치 표시 " + s.id);
                 go.transform.SetParent(parent, false); var r = go.AddComponent<SpriteRenderer>();
                 var material = art?.Select(s);
                 hasCustomArt[i] = material != null;
                 if (material != null) r.sharedMaterial = material;
-                r.sprite = material != null || s.sprite == null ? fallback : s.sprite;
+                r.sprite = material != null || s.sprite == null ? fallback : sprites.Get(s.sprite);
                 if (material != null && s.disableColliderWhenFalling)
                 {
                     properties.SetFloat(DropAspect, s.renderSize.x / Mathf.Max(0.01f, s.renderSize.y));
                     r.SetPropertyBlock(properties);
                 }
                 r.sortingOrder = 6;
-                var size = r.sprite.bounds.size; go.transform.localScale = new Vector3(s.renderSize.x / size.x, s.renderSize.y / size.y, 1);
+                if (s.isTiledSprite && material == null && s.sprite != null)
+                {
+                    r.drawMode = SpriteDrawMode.Tiled;
+                    r.size = s.renderSize;
+                    views[i] = r;
+                    continue;
+                }
+                sprites.Fit(r, material != null || s.sprite == null ? fallback : s.sprite, s.renderSize);
                 views[i] = r;
             }
         }
@@ -139,19 +212,25 @@ namespace FlipFriends.Network
                     var root = stage.Find(source.conveyorVisualPath);
                     if (root == null) continue;
                     var segments = Array.FindAll(root.GetComponentsInChildren<Animator>(), animator => animator.transform.parent == root);
-                    var sprites = new List<SpriteRenderer>();
+                    var pieces = new List<SpriteRenderer>();
                     foreach (var segment in segments)
                     {
-                        if (segment.TryGetComponent<SpriteRenderer>(out var sprite)) { sprite.enabled = true; sprites.Add(sprite); }
+                        if (segment.TryGetComponent<SpriteRenderer>(out var sprite))
+                        {
+                            sprite.enabled = true;
+                            art?.ApplyConveyorPiece(sprite, segment, true);
+                            pieces.Add(sprite);
+                        }
                         segment.enabled = true;
                     }
-                    conveyorVisuals.Add(i, (root, root.position, segments, sprites.ToArray()));
+                    conveyorVisuals.Add(i, (root, root.position, segments, pieces.ToArray()));
                     continue;
                 }
                 if (string.IsNullOrEmpty(source.toggleTilemapPath) || !bound.Add(source.toggleTilemapPath)) continue;
                 var renderer = stage.Find(source.toggleTilemapPath)?.GetComponent<TilemapRenderer>();
                 if (renderer == null) continue;
                 renderer.enabled = source.initialActive;
+                sprites.Apply(renderer.GetComponent<Tilemap>());
                 toggleTilemaps.Add(i, renderer);
             }
         }
@@ -182,11 +261,11 @@ namespace FlipFriends.Network
                 r.transform.position = new Vector3(s.Position.X.AsFloat + rotated.x, s.Position.Y.AsFloat + rotated.y);
                 r.transform.rotation = Quaternion.Euler(0, 0, source.renderAngle + angle * Mathf.Rad2Deg);
                 if (source.spriteFrames?.Length > 0)
-                    r.sprite = source.spriteFrames[Mathf.Max(0, s.ElapsedTicks) % source.spriteFrames.Length];
+                    r.sprite = sprites.Get(source.spriteFrames[Mathf.Max(0, s.ElapsedTicks) % source.spriteFrames.Length]);
                 float alpha = source.disappearAfterComplete && s.Phase == 3 ? 0 : 1;
-                if (source.kind == 4) alpha = s.Collidable ? 1 : doors[s.ContentIndex] ? 0 : .15f;
+                if (source.kind == Art.ToggleTerrainKind) alpha = s.Collidable ? 1 : doors[s.ContentIndex] ? 0 : .15f;
                 if (source.disableColliderWhenFalling && s.Phase != 0 && !s.HasReturned) alpha *= 1 - Mathf.Clamp01(s.ElapsedTicks / 30f);
-                var tint = !hasCustomArt[s.ContentIndex] && source.kind >= (int)QuantumMotionKind.MovingTrap && source.kind <= (int)QuantumMotionKind.PathTrap
+                var tint = !hasCustomArt[s.ContentIndex] && !sprites.Has(source.sprite) && source.kind >= (int)QuantumMotionKind.MovingTrap && source.kind <= (int)QuantumMotionKind.PathTrap
                     ? HazardTint : Color.white;
                 if (source.disableColliderWhenFalling && !s.HasReturned && (s.Phase == 1 || s.Phase == 2))
                 {
@@ -196,24 +275,15 @@ namespace FlipFriends.Network
                 tint.a = alpha;
                 r.color = tint;
             }
-            // 원본 Conveyor 색: 시계(왼쪽) 파랑, 반시계(오른쪽) 빨강. 판정이 꺼진 발판의 투명도는 유지한다.
+            // 조각이 없는 벨트에만 입히는 색. 시계(왼쪽) 파랑, 반시계(오른쪽) 빨강. 판정이 꺼진 발판의 투명도는 유지한다.
             var belts = frame.Filter<FlipFriendsConveyor>();
             while (belts.Next(out _, out var belt))
             {
                 int index = content.Conveyors[belt.ContentIndex].Motion;
                 if (conveyorVisuals.TryGetValue(index, out var art))
                 {
-                    foreach (var segment in art.segments)
-                    {
-                        segment.SetBool("isMoving", true);
-                        segment.SetBool("isClockwise", belt.Clockwise);
-                    }
-                    // 원본 Conveyor처럼 벨트 조각마다 방향 색을 입혀 반전 시점을 보이게 한다.
-                    var tint = belt.Clockwise ? ClockwiseColor : CounterclockwiseColor;
-                    foreach (var sprite in art.sprites)
-                    {
-                        tint.a = sprite.color.a; sprite.color = tint;
-                    }
+                    for (int i = 0; i < art.segments.Length; i++)
+                        Art.ShowConveyorDirection(art.segments[i], belt.Clockwise);
                     continue;
                 }
                 var r = views[index];
@@ -259,7 +329,7 @@ namespace FlipFriends.Network
                     renderer.transform.position = new Vector2(center.X.AsFloat, center.Y.AsFloat) + offset;
                 }
                 if (visual.idleSprite != null)
-                    renderer.sprite = button.Active ? visual.activeSprite : visual.idleSprite;
+                    renderer.sprite = sprites.Get(button.Active ? visual.activeSprite : visual.idleSprite);
                 else
                     renderer.color = button.Active ? new Color(.25f, .85f, .45f) : new Color(.95f, .55f, .15f);
             }
@@ -269,13 +339,14 @@ namespace FlipFriends.Network
                 var renderer = resetButtons[button.ContentIndex];
                 if (renderer == null) continue;
                 var visual = content.MotionResetVisuals[button.ContentIndex];
-                renderer.sprite = button.Contacts != 0 ? visual.pressedSprite : visual.idleSprite;
+                renderer.sprite = sprites.Get(button.Contacts != 0 ? visual.pressedSprite : visual.idleSprite);
             }
         }
 
         public void Dispose()
         {
             foreach (var r in views) if (r != null) UnityEngine.Object.Destroy(r.gameObject);
+            foreach (var belt in ownedConveyors) if (belt != null) UnityEngine.Object.Destroy(belt);
             foreach (var r in switches) if (r != null) UnityEngine.Object.Destroy(r.gameObject);
             foreach (var r in resetButtons) if (r != null) UnityEngine.Object.Destroy(r.gameObject);
         }

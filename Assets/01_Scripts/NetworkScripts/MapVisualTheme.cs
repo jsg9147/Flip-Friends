@@ -33,6 +33,7 @@ namespace FlipFriends.Network
         [SerializeField] private Material canopyRope;
         [SerializeField] private Material forestCrate;
         [SerializeField] private QuantumMotionViews.Art motionArt;
+        [SerializeField] private GimmickSprites gimmickSprites = new();
         [SerializeField] private Sprite terrainSprite;
         [SerializeField] private Sprite[] legacyFullTiles;
         [SerializeField] private Material cliffMaterial;
@@ -44,6 +45,7 @@ namespace FlipFriends.Network
         public Material CanopyRope => canopyRope;
         public Material ForestCrate => forestCrate;
         public QuantumMotionViews.Art MotionArt => motionArt;
+        public GimmickSprites GimmickSprites => gimmickSprites;
         public Sprite TerrainSprite => terrainSprite;
 
         public static Vector2 RopeSize(Vector2 area) => new(Mathf.Min(area.x, MaxRopeWidth), area.y);

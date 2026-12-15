@@ -24,6 +24,8 @@ namespace FlipFriends.Maps
         public string toggleGroup;
         public float toggleInterval;
         public bool initialActive;
+        // 표시 전용. 늘리지 않고 한 칸 그림을 반복한다(해시 제외).
+        public bool isTiledSprite;
     }
 
     [Serializable]
