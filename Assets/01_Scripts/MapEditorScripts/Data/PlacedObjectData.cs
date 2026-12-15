@@ -8,13 +8,16 @@ public class PlacedObjectData
     public SerializableVector3 position;
     public float rotation;
     public SerializableVector3 scale;
+    // 장치가 아닌 오브젝트는 모두 0이며 저장할 때 생략된다(MapDataJson).
+    public MapDeviceSettings device;
 
-    public PlacedObjectData(string prefabID, Vector3 position, float rotation, Vector3 scale)
+    public PlacedObjectData(string prefabID, Vector3 position, float rotation, Vector3 scale, MapDeviceSettings device = null)
     {
         this.prefabID = prefabID;
         this.position = new SerializableVector3(position);
         this.rotation = rotation;
         this.scale = new SerializableVector3(scale);
+        this.device = device;
     }
 }
 

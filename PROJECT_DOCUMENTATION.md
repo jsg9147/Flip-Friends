@@ -23,7 +23,7 @@
 | 플레이어 이동·들기·던지기·애니메이션 | `.claude/rules/network.md`와 `Docs/QUANTUM_MIGRATION.md` | Mirror 시절 원본 근거는 `Docs/PLAYER_MOVEMENT_SYNC.md`·`Docs/PLAYER_ANIMATION.md`(Historical) |
 | 장애물, 스위치, 공식 스테이지 작성, 레이어·태그 | `.claude/rules/gameplay.md`와 `Docs/QUANTUM_MIGRATION.md` | 원본 장치 수치는 `Docs/Notes/2026-11-15-mirror-device-values.md`, 과거 동작은 `Docs/STAGE_COMPONENTS.md`(Historical) |
 | UI, 화면 전환, 설정 | `.claude/rules/ui.md`와 `Docs/UI_REBUILD.md` | 색·글꼴·크기·포커스 표시나 이미지 생성 지시는 `Docs/UI_STYLE.md` |
-| 맵 에디터, 저장소, 팔레트, 검증 | `.claude/rules/map-editor.md`와 `Docs/MAP_EDITOR.md` | 커스텀 맵 전송도 바꾸면 `Docs/CUSTOM_MAP_NETWORK.md` |
+| 맵 에디터, 저장소, 팔레트, 검증 | `.claude/rules/map-editor.md`와 `Docs/MAP_EDITOR.md` | 장치는 `Docs/MAP_EDITOR_DEVICES.md`, 커스텀 맵 전송도 바꾸면 `Docs/CUSTOM_MAP_NETWORK.md` |
 | 최소 인원, 맵 완료 기록, 공개방 자격 코어 | `Docs/MAP_SELECTION_SYSTEM.md` | Quantum 경로와 저장 형식은 `Docs/CUSTOM_MAP_NETWORK.md`, `Docs/MAP_EDITOR.md` |
 | 로비 맵 선택, 자동 공유, MapId, 세션 캐시, 런타임 맵 생성 | `Docs/CUSTOM_MAP_NETWORK.md` | 에디터 데이터 형식도 바꾸면 `Docs/MAP_EDITOR.md` |
 | 체험판 맵·빌드 | `Docs/DEMO_BUILD.md` | 맵 프리팹을 고치면 `.claude/rules/gameplay.md` |
@@ -42,6 +42,7 @@
 | `.claude/rules/*.md` | Active | 해당 폴더의 파일을 열 때만 읽히는 폴더별 규칙 |
 | `AGENTS.md` | Active | Codex·Antigravity 공용 진입 문서. 내용은 `CLAUDE.md`와 `.claude/rules/`를 가리킨다 |
 | `Docs/MAP_EDITOR.md` | Active | 맵 제작·저장·검증의 현재 상태 |
+| `Docs/MAP_EDITOR_DEVICES.md` | Active | 게임 내 맵 에디터 장치의 설정·저장·변환 |
 | `Docs/MAP_SELECTION_SYSTEM.md` | Active | Quantum 최소 인원·완료 기록과 공개방 자격 코어 |
 | `Docs/DEMO_BUILD.md` | Active | 체험판 맵 5개의 구성과 본편 콘텐츠를 뺀 빌드 |
 | `Docs/CUSTOM_MAP_NETWORK.md` | Active | 커스텀 맵 로비 선택·자동 공유·런타임 생성 |

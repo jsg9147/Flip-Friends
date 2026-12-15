@@ -24,6 +24,8 @@ namespace FlipFriends.Maps
         public string MapId;
         public bool HasRespawn;
         public bool HasDevices;
+        // 게임 내 맵 에디터 장치가 있는 맵. HasDevices는 공식·사용례 맵의 구간 장치만 뜻한다.
+        public bool HasMapDevices;
         public bool HasTerrain;
         public bool HasSlopes;
         internal bool HasSlopePieces;
@@ -47,7 +49,7 @@ namespace FlipFriends.Maps
         public readonly List<Quantum.FlipFriendsOneWayConfig> OneWays = new();
         public readonly List<QuantumOneWaySource> OneWayVisuals = new();
         public FP MinX, MaxX, MinY;
-        public int Version => HasSlopePieces || OneWays.Count > 0 ? 8 :
+        public int Version => HasMapDevices ? QuantumMapConverter.DeviceVersion : HasSlopePieces || OneWays.Count > 0 ? 8 :
             HasSlopes ? 7 : HasTerrain ? 6 : HasDevices ? 5 : HasRespawn ? 4 : MovableBoxes.Count > 0 ? 3 : 2;
         public readonly List<FPVector2> Spawns = new();
         public string CanonicalContent;
@@ -101,6 +103,7 @@ namespace FlipFriends.Maps
     {
         public const int ConversionVersion = 5;
         public const int PaletteVersion = 5;
+        internal const int DeviceVersion = 9;
         // 표시·판정 형상만 가진 Quantum·MapEditor 팔레트. 런타임 동작은 Quantum 시뮬레이션이 맡는다.
         public const string PaletteAssetPath = "Assets/07_ScriptableObject/QuantumMapEditorPalette.asset";
         public const string Ground = "terrain.ground.basic";
@@ -133,9 +136,12 @@ namespace FlipFriends.Maps
                         ? Describe(data.objects[issue.ObjectIndex], issue.ObjectIndex) + issue.Message : issue.Message)));
             if ((data.version != MapData.CurrentVersion && data.version != MapData.PreviousVersion) || data.objects.Count > 2048)
                 throw new InvalidOperationException("맵 스키마 또는 변환 개수 제한(2048)을 확인하세요.");
+            bool hasMapDevices = QuantumMapDeviceConverter.HasDevices(data);
             var result = new QuantumMapConversion
             {
-                HasRespawn = enableRespawn,
+                // 장치는 추락 복귀와 함께만 동작하므로 장치가 있으면 항상 경계를 계산한다.
+                HasRespawn = enableRespawn || hasMapDevices,
+                HasMapDevices = hasMapDevices,
                 MapId = data.mapId,
                 MinimumPlayers = data.version == MapData.PreviousVersion ? 1 : data.minimumPlayersToClear
             };
@@ -147,10 +153,11 @@ namespace FlipFriends.Maps
                 var item = data.objects[index];
                 try
                 {
-                    if (item.prefabID != Ground && !IsSlope(item.prefabID) && !IsPiece(item.prefabID) && !IsOneWay(item.prefabID) &&
+                    bool isDevice = MapDeviceCatalog.TryGet(item.prefabID, out MapDeviceDefinition device);
+                    if (!isDevice && item.prefabID != Ground && !IsSlope(item.prefabID) && !IsPiece(item.prefabID) && !IsOneWay(item.prefabID) &&
                         item.prefabID != Spawn && item.prefabID != Finish && item.prefabID != Rope && item.prefabID != Box)
                         throw new InvalidOperationException("지원하지 않는 장치/팔레트입니다.");
-                    ValidatePrefab(palette.GetPrefab(item.prefabID), item.prefabID);
+                    if (!isDevice) ValidatePrefab(palette.GetPrefab(item.prefabID), item.prefabID);
                     if (item.position == null || item.scale == null) throw new InvalidOperationException("변환 값이 없습니다.");
                     var p = item.position.ToVector3();
                     var s = item.scale.ToVector3();
@@ -182,6 +189,7 @@ namespace FlipFriends.Maps
                         (Math.Abs(Math.Abs(s.x) - 1f) > 0.001f || Math.Abs(Math.Abs(s.y) - 1f) > 0.001f))
                         throw new InvalidOperationException("부분 지형은 원본 크기만 지원합니다.");
                     string key = item.prefabID + ":" + string.Join(",", new[] { Q(p.x), Q(p.y), Q(s.x), Q(s.y), Q(item.rotation) }.Select(Raw));
+                    if (isDevice) key += ";" + QuantumMapDeviceConverter.SettingsKey(device, item.device);
                     if (!ordered.TryGetValue(key, out var group)) ordered[key] = group = new();
                     group.Add(item);
                 }
@@ -193,7 +201,7 @@ namespace FlipFriends.Maps
             bool hasSlopes = data.objects.Any(item => IsSlope(item?.prefabID));
             result.HasSlopePieces = data.objects.Any(item => IsSlopePiece(item.prefabID));
             bool hasOneWays = data.objects.Any(item => IsOneWay(item.prefabID));
-            int version = result.HasSlopePieces || hasOneWays ? 8 :
+            int version = hasMapDevices ? DeviceVersion : result.HasSlopePieces || hasOneWays ? 8 :
                 enableRespawn ? 4 : data.objects.Any(item => item.prefabID == Box) ? 3 : 2;
             var lines = new List<string> { $"변환={version};팔레트={version};스키마={data.version};맵={data.mapId}" };
             if (data.version == MapData.CurrentVersion) lines.Add($"최소인원={result.MinimumPlayers}");
@@ -298,13 +306,16 @@ namespace FlipFriends.Maps
             }
             }
             ValidateBoxesAgainstSpawns(result);
-            if (enableRespawn)
+            if (hasMapDevices) QuantumMapDeviceConverter.Add(result, lines, data, palette);
+            if (result.HasRespawn)
             {
                 ApplyRespawn(data, palette, result);
                 lines.Add($"복귀={Raw(result.MinX)},{Raw(result.MaxX)},{Raw(result.MinY)};여백10;위쪽제외");
             }
             result.CanonicalContent = string.Join("\n", lines);
+            if (hasMapDevices) QuantumMapDeviceConverter.ApplyCheckpoints(result, data, palette);
             if (hasSlopes) ApplySlopeTerrain(result, slopePolygons, displaySlopePolygons);
+            if (hasMapDevices) QuantumMapDeviceConverter.ValidatePlacement(result, data);
             return result;
         }
 

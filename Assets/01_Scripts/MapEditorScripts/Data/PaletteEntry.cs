@@ -19,6 +19,8 @@ public class PaletteEntry
     public GameObject prefab;
     public Sprite thumbnail;
     public Sprite paletteIcon;
+    // 장치의 두 번째 모습. 눌린 버튼, 꺼진 블록, 대포알처럼 썸네일과 다른 그림이 필요할 때만 넣는다.
+    [SerializeField] private Sprite activeSprite;
     [SerializeField] private Sprite[] compositeDisplaySprites = System.Array.Empty<Sprite>();
     [SerializeField] private Vector2[] compositeDisplayOffsets = System.Array.Empty<Vector2>();
     [SerializeField] private Vector3 defaultScale = Vector3.one;
@@ -30,6 +32,7 @@ public class PaletteEntry
     [SerializeField] private bool mirrorsToOppositeSlot;
     public MapObjectValidationRule validationRule = new();
 
+    public Sprite ActiveSprite => activeSprite != null ? activeSprite : thumbnail;
     public Vector3 DefaultScale => defaultScale;
     public string PlacementGroup => placementGroup;
     public Vector2Int PlacementSlot => placementSlot;

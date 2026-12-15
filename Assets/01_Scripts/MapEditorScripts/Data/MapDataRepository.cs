@@ -142,7 +142,7 @@ public static class MapDataRepository
     {
         try
         {
-            string json = JsonUtility.ToJson(data, prettyPrint: true);
+            string json = MapDataJson.Serialize(data, prettyPrint: true);
             WriteSafely(targetPath, json);
             result = MapSaveResult.Success(data.mapName);
             return true;
@@ -182,7 +182,7 @@ public static class MapDataRepository
                 return null;
 
             if (wasMigrated)
-                WriteSafely(path, JsonUtility.ToJson(mapData, prettyPrint: true));
+                WriteSafely(path, MapDataJson.Serialize(mapData, prettyPrint: true));
             return mapData;
         }
         catch (Exception exception)
@@ -227,7 +227,7 @@ public static class MapDataRepository
 
             if (wasMigrated)
             {
-                json = JsonUtility.ToJson(mapData, prettyPrint: true);
+                json = MapDataJson.Serialize(mapData, prettyPrint: true);
                 if (persistMigration) WriteSafely(path, json);
             }
 
@@ -365,7 +365,7 @@ public static class MapDataRepository
 
         try
         {
-            return JsonUtility.ToJson(data);
+            return MapDataJson.Serialize(data);
         }
         catch (Exception exception)
         {

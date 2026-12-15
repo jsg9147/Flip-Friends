@@ -106,7 +106,7 @@ namespace FlipFriends.Maps
         }
 
         // 트랩은 ID(프리팹 경로) 순으로 정렬한다. 같은 틱에 여러 개에 닿으면 이 순서의 첫 트랩만 적용된다.
-        private static void AddTraps(QuantumMapConversion result, List<string> lines, QuantumTrapSource[] traps, string stageId, QuantumMotionSource[] motions)
+        internal static void AddTraps(QuantumMapConversion result, List<string> lines, QuantumTrapSource[] traps, string stageId, QuantumMotionSource[] motions)
         {
             if ((traps?.Length ?? 0) > MaxTraps) throw new InvalidOperationException($"공식 스테이지 {stageId}: 트랩 {MaxTraps}개 상한을 초과했습니다.");
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -144,7 +144,7 @@ namespace FlipFriends.Maps
             return vertices;
         }
 
-        private static void AddLaunchers(QuantumMapConversion result, List<string> lines, QuantumLauncherSource[] sources, string stageId, QuantumMotionSource[] motions)
+        internal static void AddLaunchers(QuantumMapConversion result, List<string> lines, QuantumLauncherSource[] sources, string stageId, QuantumMotionSource[] motions)
         {
             if ((sources?.Length ?? 0) > MaxLaunchers) throw new InvalidOperationException($"공식 스테이지 {stageId}: 스프링/바운스 {MaxLaunchers}개 상한을 초과했습니다.");
             var ids = new HashSet<string>(StringComparer.Ordinal);

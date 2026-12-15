@@ -33,6 +33,7 @@ public sealed class MapDataValidator
         ValidateRequiredObjects(objects, issues);
         ValidateEntries(objects, issues);
         ValidateOverlaps(objects, issues);
+        new MapDeviceValidator(palette, issues).Validate(objects);
         return new MapValidationReport(issues);
     }
 

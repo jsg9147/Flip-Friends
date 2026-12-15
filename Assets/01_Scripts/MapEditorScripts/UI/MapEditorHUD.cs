@@ -22,6 +22,22 @@ public class MapEditorHUD : MonoBehaviour
     private static readonly Regex PrefixedErrorPattern = new(@"^(맵을 저장할 수 없습니다|맵을 불러올 수 없습니다|맵을 삭제할 수 없습니다|맵 파일을 확인할 수 없습니다|맵 저장 중 오류가 발생했습니다|맵 불러오기 중 오류가 발생했습니다|맵 삭제 중 오류가 발생했습니다|맵 파일 존재 여부 확인 중 오류가 발생했습니다|맵 파일을 찾을 수 없습니다|삭제할 맵 파일을 찾을 수 없습니다): (.+)$", RegexOptions.Compiled);
     private static readonly Regex ReservedNamePattern = new(@"^'(.+)'은\(는\) 파일명으로 사용할 수 없는 이름입니다\.$", RegexOptions.Compiled);
 
+    // 장치 검증 문구. 묶음에서 얻은 값을 순서대로 번역문 자리에 넣는다.
+    private static readonly (Regex Pattern, string Format)[] DevicePatterns =
+    {
+        (new(@"^오브젝트 #(\d+): 장치는 칸 중심에 원본 크기로 놓고 90도 단위로만 돌릴 수 있습니다\.$", RegexOptions.Compiled), "오브젝트 #{0}: 장치는 칸 중심에 원본 크기로 놓고 90도 단위로만 돌릴 수 있습니다."),
+        (new(@"^오브젝트 #(\d+): 장치 설정값이 허용 범위를 벗어났습니다\.$", RegexOptions.Compiled), "오브젝트 #{0}: 장치 설정값이 허용 범위를 벗어났습니다."),
+        (new(@"^연결 (\d+)번: 블록이나 벨트를 바꿀 전환 버튼이 없습니다\.$", RegexOptions.Compiled), "연결 {0}번: 블록이나 벨트를 바꿀 전환 버튼이 없습니다."),
+        (new(@"^연결 (\d+)번: 전환 버튼으로 바꿀 블록이나 벨트가 없습니다\.$", RegexOptions.Compiled), "연결 {0}번: 전환 버튼으로 바꿀 블록이나 벨트가 없습니다."),
+        (new(@"^연결 (\d+)번: 문을 열 감지판이 없습니다\.$", RegexOptions.Compiled), "연결 {0}번: 문을 열 감지판이 없습니다."),
+        (new(@"^연결 (\d+)번: 감지판으로 열 문이 없습니다\.$", RegexOptions.Compiled), "연결 {0}번: 감지판으로 열 문이 없습니다."),
+        (new(@"^연결 (\d+)번: 문은 번호마다 하나만 놓을 수 있습니다\.$", RegexOptions.Compiled), "연결 {0}번: 문은 번호마다 하나만 놓을 수 있습니다."),
+        (new(@"^움직이거나 바뀌는 장치는 최대 (\d+)개입니다\. 현재 (\d+)개입니다\.$", RegexOptions.Compiled), "움직이거나 바뀌는 장치는 최대 {0}개입니다. 현재 {1}개입니다."),
+        (new(@"^버튼과 감지판은 최대 (\d+)개입니다\. 현재 (\d+)개입니다\.$", RegexOptions.Compiled), "버튼과 감지판은 최대 {0}개입니다. 현재 {1}개입니다."),
+        (new(@"^체크포인트는 최대 (\d+)개입니다\. 현재 (\d+)개입니다\.$", RegexOptions.Compiled), "체크포인트는 최대 {0}개입니다. 현재 {1}개입니다.")
+    };
+    private static readonly Regex BlockedPathPattern = new(@"^오브젝트 #(\d+) \(([^)]+)\)의 이동 경로를 #(\d+) \(([^)]+)\)이 막고 있습니다\.$", RegexOptions.Compiled);
+
     [Header("맵 이름")]
     [SerializeField] private TMP_InputField mapNameInput;
     [SerializeField] private TMP_Text statusText;
@@ -60,6 +76,9 @@ public class MapEditorHUD : MonoBehaviour
 
     [Header("키보드·패드 탐색")]
     [SerializeField] private PaletteUI paletteUI;
+
+    [Header("장치 설정")]
+    [SerializeField] private DeviceSettingsPanel deviceSettingsPanel;
 
     private ObjectTransformEditor transformEditor;
     private GameObject confirmationReturnSelection;
@@ -110,6 +129,15 @@ public class MapEditorHUD : MonoBehaviour
     private void RefreshToolStatusText()
     {
         string currentObj = CurrentSelectedObjectText();
+        if (transformEditor != null && transformEditor.IsEditingPlaced)
+        {
+            MapDeviceDefinition device = transformEditor.EditingDevice;
+            string deviceName = GameLanguage.Lookup("palette." + device.Id, device.Id);
+            if (selectedObjectText != null) selectedObjectText.text = GameLanguage.Source("장치 설정\n{0}", deviceName);
+            if (statusText != null) statusText.text = GameLanguage.Source("놓은 장치 설정 · {0}", deviceName);
+            return;
+        }
+
         if (selectedObjectText != null)
             selectedObjectText.text = GameLanguage.Source("선택됨\n{0}", currentObj);
         if (statusText != null)
@@ -148,6 +176,7 @@ public class MapEditorHUD : MonoBehaviour
         for (int i = 0; i < tools.Count; i++)
             SetExplicitNavigation(tools[i], i > 0 ? tools[i - 1] : topRight,
                 i < tools.Count - 1 ? tools[i + 1] : null, firstPalette, null);
+        if (deviceSettingsPanel != null && tools.Count > 0) deviceSettingsPanel.LinkNavigation(tools[tools.Count - 1], firstPalette);
     }
 
     private static Selectable ButtonOf(PixelButton button)
@@ -458,6 +487,14 @@ public class MapEditorHUD : MonoBehaviour
 
         transformEditor.DeleteModeChanged += OnDeleteModeChanged;
         OnDeleteModeChanged(transformEditor.IsDeleteMode);
+        if (deviceSettingsPanel == null)
+        {
+            Debug.LogError("MapEditorHUD에 장치 설정 패널이 연결되어 있지 않습니다.", this);
+            return;
+        }
+
+        transformEditor.EditingChanged += RefreshToolStatusText;
+        deviceSettingsPanel.Bind(transformEditor);
     }
 
     private void OnDeleteModeChanged(bool isEnabled)
@@ -479,7 +516,10 @@ public class MapEditorHUD : MonoBehaviour
             InputManager.instance.OnCancelEvent -= HandleCancel;
         UnsubscribeFromMapChanges();
         if (transformEditor != null)
+        {
             transformEditor.DeleteModeChanged -= OnDeleteModeChanged;
+            transformEditor.EditingChanged -= RefreshToolStatusText;
+        }
     }
 
     private void SubscribeToMapChanges()
@@ -591,7 +631,7 @@ public class MapEditorHUD : MonoBehaviour
         if (testHintText != null)
             testHintText.text = report.CanStartPlay
                 ? GameLanguage.Source("테스트 플레이를 실행할 수 있어요")
-                : GameLanguage.Source("시작점과 도착점을 배치하면 테스트할 수 있어요");
+                : GameLanguage.Source("왼쪽에 표시된 문제를 해결하면 테스트할 수 있어요");
     }
 
     private string BuildValidationMessage(MapValidationReport report)
@@ -680,6 +720,20 @@ public class MapEditorHUD : MonoBehaviour
                 overlapMatch.Groups[1].Value, overlapMatch.Groups[2].Value,
                 overlapMatch.Groups[3].Value, overlapMatch.Groups[4].Value);
 
+        Match blockedMatch = BlockedPathPattern.Match(message);
+        if (blockedMatch.Success)
+            return GameLanguage.Source("{0}의 이동 경로를 {1}이(가) 막고 있습니다.",
+                PaletteName(blockedMatch.Groups[2].Value), PaletteName(blockedMatch.Groups[4].Value));
+
+        foreach ((Regex pattern, string format) in DevicePatterns)
+        {
+            Match deviceMatch = pattern.Match(message);
+            if (!deviceMatch.Success) continue;
+            var values = new object[deviceMatch.Groups.Count - 1];
+            for (int i = 0; i < values.Length; i++) values[i] = deviceMatch.Groups[i + 1].Value;
+            return GameLanguage.Source(format, values);
+        }
+
         Match reservedMatch = ReservedNamePattern.Match(message);
         if (reservedMatch.Success)
             return GameLanguage.Source("'{0}'은(는) 파일명으로 사용할 수 없는 이름입니다.", reservedMatch.Groups[1].Value);
@@ -694,6 +748,8 @@ public class MapEditorHUD : MonoBehaviour
 
         return GameLanguage.Source(message);
     }
+
+    private static string PaletteName(string prefabId) => GameLanguage.Lookup("palette." + prefabId, prefabId);
 
     private bool ValidateReference(Object reference, string fieldName)
     {

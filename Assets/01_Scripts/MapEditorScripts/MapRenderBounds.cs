@@ -23,6 +23,15 @@ public static class MapRenderBounds
         {
             if (data == null) continue;
 
+            if (MapDeviceCatalog.TryGet(data.prefabID, out MapDeviceDefinition device))
+            {
+                if (data.position == null) continue;
+                // 장치는 공용 프리팹을 쓰므로 크기를 설정에서 얻고, 끝까지 이동한 발판에서도 떨어지지 않게 경로를 포함한다.
+                Rect area = MapDeviceCatalog.SweptArea(device, data);
+                Encapsulate(new Bounds(area.center, area.size), ref mapBounds, ref hasBounds);
+                continue;
+            }
+
             GameObject prefab = palette.GetPrefab(data.prefabID);
             if (prefab == null || !TryGetLocalBounds(prefab, out Bounds localBounds)) continue;
 
@@ -31,20 +40,17 @@ public static class MapRenderBounds
                 data.position?.ToVector3() ?? Vector3.zero,
                 Quaternion.Euler(0f, 0f, data.rotation),
                 data.scale?.ToVector3() ?? Vector3.one);
-            Bounds worldBounds = TransformBounds(placement, localBounds);
-
-            if (hasBounds)
-            {
-                mapBounds.Encapsulate(worldBounds);
-            }
-            else
-            {
-                mapBounds = worldBounds;
-                hasBounds = true;
-            }
+            Encapsulate(TransformBounds(placement, localBounds), ref mapBounds, ref hasBounds);
         }
 
         return hasBounds;
+    }
+
+    private static void Encapsulate(Bounds added, ref Bounds total, ref bool hasBounds)
+    {
+        if (hasBounds) total.Encapsulate(added);
+        else total = added;
+        hasBounds = true;
     }
 
     private static bool TryGetLocalBounds(GameObject prefab, out Bounds localBounds)

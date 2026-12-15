@@ -7,6 +7,7 @@ public class ObjectPlacer : MonoBehaviour
 {
     private const float MinimumGridSize = 0.01f;
     private const string FourCellSlopeId = "terrain.slope.gentle";
+    private const int GhostOrderOffset = 10;
     // 칸을 가로·세로 3등분해 부분 지형의 자리를 고른다. 가운데 구역의 반폭이다.
     private const float CenterRegionHalfWidth = 1f / 6f;
 
@@ -25,6 +26,16 @@ public class ObjectPlacer : MonoBehaviour
     private bool isGhostMirrored;
     private float previewRotation;
     private Vector3 previewScale = Vector3.one;
+    // 장치마다 마지막으로 쓴 설정을 기억해 같은 발판을 여러 개 놓을 때 다시 맞추지 않게 한다.
+    private readonly Dictionary<string, MapDeviceSettings> placementSettings = new();
+    private MapDeviceDefinition currentDevice;
+
+    public event System.Action PlacementChanged;
+
+    public MapDeviceDefinition CurrentDevice => currentDevice;
+    public MapDeviceSettings CurrentDeviceSettings => currentDevice != null ? placementSettings[currentDevice.Id] : null;
+    // 여러 칸짜리 장치를 드래그로 이어 놓으면 서로 겹치므로 한 칸짜리만 연속 배치한다.
+    public bool CanPaintContinuously => currentDevice == null || currentDevice.Kind is MapDeviceKind.ToggleBlock or MapDeviceKind.Spike;
 
     private void Awake()
     {
@@ -88,8 +99,11 @@ public class ObjectPlacer : MonoBehaviour
     {
         transformEditor?.ExitDeleteMode();
         currentPrefabID = prefabID;
+        if (MapDeviceCatalog.TryGet(prefabID, out currentDevice) && !placementSettings.ContainsKey(prefabID))
+            placementSettings[prefabID] = currentDevice.CreateSettings();
         ResetPlacementTransform();
         RecreateGhost();
+        PlacementChanged?.Invoke();
     }
 
     public void RebuildFromMapData(MapData mapData)
@@ -146,10 +160,50 @@ public class ObjectPlacer : MonoBehaviour
             entry.id,
             position,
             entry.IsPlacementGroupMember ? 0f : previewRotation,
-            GetPlacementScale(entry, isMirrored));
+            GetPlacementScale(entry, isMirrored),
+            CurrentDeviceSettings?.Clone());
         RemoveObjectsAt(position, entry, data);
         SpawnDisplayObject(data);
         MapEditorManager.instance?.AddObject(data);
+        if (currentDevice?.Kind == MapDeviceKind.Checkpoint) AdvanceCheckpointOrder(data.device.order);
+    }
+
+    // 체크포인트는 순서가 커야 앞 지점을 대신하므로 놓을 때마다 다음 번호를 준비한다.
+    private void AdvanceCheckpointOrder(int placedOrder)
+    {
+        currentDevice.TryGetRange(MapDeviceParameter.Order, out MapDeviceRange range);
+        CurrentDeviceSettings.order = Mathf.Min(placedOrder + 1, range.Maximum);
+        RefreshPlacementPreview();
+    }
+
+    public void RefreshPlacementPreview()
+    {
+        bool wasVisible = ghost != null && ghost.activeSelf;
+        RecreateGhost();
+        SetGhostVisible(wasVisible);
+        PlacementChanged?.Invoke();
+    }
+
+    // 설정이 바뀌면 크기와 부품 수까지 달라지므로 표시 오브젝트를 새로 만들어 같은 자리에 끼운다.
+    public PlacedObjectView RebuildView(PlacedObjectView view)
+    {
+        int index = placedObjects.IndexOf(view);
+        if (index < 0)
+        {
+            Debug.LogWarning("다시 그릴 화면 오브젝트를 배치 목록에서 찾지 못했습니다.", this);
+            return null;
+        }
+
+        PlacedObjectData data = view.Data;
+        placedObjects.RemoveAt(index);
+        Destroy(view.gameObject);
+        int countBefore = placedObjects.Count;
+        SpawnDisplayObject(data);
+        if (placedObjects.Count == countBefore) return null;
+        PlacedObjectView rebuilt = placedObjects[countBefore];
+        placedObjects.RemoveAt(countBefore);
+        placedObjects.Insert(index, rebuilt);
+        return rebuilt;
     }
 
     // 드래그 연속 배치가 같은 칸의 다른 자리를 건너뛰지 않도록 칸 위치에 고른 항목까지 묶어 구분한다.
@@ -311,6 +365,13 @@ public class ObjectPlacer : MonoBehaviour
 
     private static Bounds GetDisplayBounds(PlacedObjectView view)
     {
+        // 장치 표시에는 경로 안내선과 번호가 섞여 있으므로 본체 영역으로만 고른다.
+        if (view.Data != null && MapDeviceCatalog.TryGet(view.Data.prefabID, out MapDeviceDefinition device))
+        {
+            Rect area = MapDeviceCatalog.WorldArea(device, view.Data);
+            return new Bounds(area.center, new Vector3(area.width, area.height, 1f));
+        }
+
         // 부분 지형은 스프라이트가 칸 전체 크기라 같은 칸의 다른 조각과 구분되도록 실제 판정 영역으로 고른다.
         MapEditorPalette palette = MapEditorManager.instance?.palette;
         if (palette != null && view.Data != null && palette.TryGetEntry(view.Data.prefabID, out PaletteEntry entry) &&
@@ -367,7 +428,7 @@ public class ObjectPlacer : MonoBehaviour
             return;
         }
 
-        GameObject obj = display.Create(entry, data.position?.ToVector3() ?? Vector3.zero, data.rotation, data.scale?.ToVector3() ?? Vector3.one);
+        GameObject obj = display.Create(entry, data.position?.ToVector3() ?? Vector3.zero, data.rotation, data.scale?.ToVector3() ?? Vector3.one, data.device);
         PlacedObjectView view = obj.AddComponent<PlacedObjectView>();
         view.Initialize(data);
         placedObjects.Add(view);
@@ -404,15 +465,16 @@ public class ObjectPlacer : MonoBehaviour
             entry,
             GetSnappedWorldPosition(),
             entry.IsPlacementGroupMember ? 0f : previewRotation,
-            GetPlacementScale(entry, isMirrored));
+            GetPlacementScale(entry, isMirrored),
+            CurrentDeviceSettings);
         ghost.name = "Ghost";
 
         foreach (var partRenderer in ghost.GetComponentsInChildren<SpriteRenderer>())
         {
             var partColor = partRenderer.color;
-            partColor.a = 0.5f;
+            partColor.a *= 0.5f;
             partRenderer.color = partColor;
-            partRenderer.sortingOrder = 10;
+            partRenderer.sortingOrder += GhostOrderOffset;
         }
     }
 

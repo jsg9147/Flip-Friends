@@ -8,7 +8,7 @@ namespace FlipFriends.Network
 {
     public static class QuantumGameContent
     {
-        public const string NetworkVersion = "ff-product-22";
+        public const string NetworkVersion = "ff-product-23";
         // 체험판과 본편은 맵 구성이 달라 같은 Photon 앱을 쓰더라도 서로 만나지 않게 나눈다.
         internal static string ClientVersion => DemoBuild.IsActive ? NetworkVersion + "-demo" : NetworkVersion;
         public const string MotionRules = "이동장치2;속도상한30;FP60Hz;원본50Hz지속시간;이징표256;Player승객원자이동;점프분리;느슨한상자운반없음;장애시위상대기;감지12틱;복귀운반없음;리셋세대;접촉엣지;FP랜덤1회;경로회전표;이동뒤피격;이동스위치;머리접촉쿨다운;버튼별한번;자동수동홀짝;다중문접촉OR;전환타일맵;활성화원자점유대기;승객연쇄밀기";

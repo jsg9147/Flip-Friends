@@ -121,6 +121,8 @@ public class MapBoundsPreview : MonoBehaviour
             hash.Add(data.position?.ToVector3() ?? Vector3.zero);
             hash.Add(data.rotation);
             hash.Add(data.scale?.ToVector3() ?? Vector3.one);
+            if (data.device == null || !MapDeviceCatalog.IsDevice(data.prefabID)) continue;
+            foreach (MapDeviceParameter parameter in MapDeviceCatalog.Parameters) hash.Add(data.device[parameter]);
         }
 
         return hash.ToHashCode();

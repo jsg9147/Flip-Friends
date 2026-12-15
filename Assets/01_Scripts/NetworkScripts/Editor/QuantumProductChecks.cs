@@ -275,7 +275,9 @@ public static class QuantumProductChecks
         var valid = flow.SupportedMaps[0];
         var invalid = UnityEngine.Object.Instantiate(valid);
         var data = JsonUtility.FromJson<MapData>(AssetDatabase.LoadAssetAtPath<TextAsset>(QuantumCustomMapSetup.SourcePath).text);
+        // 대포는 이제 지원하므로 지원하지 않는 각도로 놓아 변환을 실패시킨다.
         data.objects[3].prefabID = "obstacle.cannon";
+        data.objects[3].rotation = 45;
         var badSource = new TextAsset(JsonUtility.ToJson(data));
         try
         {

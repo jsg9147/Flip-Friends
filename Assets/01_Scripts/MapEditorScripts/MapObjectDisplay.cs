@@ -12,19 +12,25 @@ public sealed class MapObjectDisplay : IDisposable
     private const string TerrainPrefix = "terrain.";
     private const string SlopeUpperSpriteName = "gemini_gentle_slope_upper";
     private const int IconPixels = 96;
+    private const int IconDeviceLength = 2;
     // 아이콘 촬영에만 쓰는 빈 레이어. 화면의 배치물과 배경이 아이콘에 섞이지 않게 한다.
     private const int IconLayer = 31;
+    private const string LitSpriteShader = "Universal Render Pipeline/2D/Sprite-Lit-Default";
+    private const string UnlitSpriteShader = "Sprites/Default";
     private static readonly Vector3 IconPosition = new(0f, -500f, 0f);
 
     private readonly MapVisualTheme theme;
     private readonly Sprite whiteSprite;
     private readonly List<Object> ownedObjects = new();
+    private readonly MapDeviceDisplay devices;
     private Sprite clippedSlopeUpperSprite;
+    private Material iconMaterial;
 
     public MapObjectDisplay(MapVisualTheme theme)
     {
         this.theme = theme;
         whiteSprite = Own(Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one / 2, 1));
+        devices = new MapDeviceDisplay(theme, whiteSprite);
     }
 
     public void CreateBackdrop(Transform parent)
@@ -32,7 +38,7 @@ public sealed class MapObjectDisplay : IDisposable
         if (theme != null) theme.CreateBackdrop(parent, whiteSprite);
     }
 
-    public GameObject Create(PaletteEntry entry, Vector3 position, float rotation, Vector3 scale)
+    public GameObject Create(PaletteEntry entry, Vector3 position, float rotation, Vector3 scale, MapDeviceSettings device = null, bool hasGuides = true)
     {
         var obj = new GameObject("PlacedObject");
         obj.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation));
@@ -40,6 +46,13 @@ public sealed class MapObjectDisplay : IDisposable
         // 루트 렌더러는 마우스 선택 영역도 정하므로 새 그림을 자식에 그릴 때도 남겨 둔다.
         var root = obj.AddComponent<SpriteRenderer>();
         root.sprite = entry.thumbnail;
+
+        if (MapDeviceCatalog.TryGet(entry.id, out MapDeviceDefinition definition))
+        {
+            devices.Build(obj.transform, definition, entry, device, rotation, hasGuides);
+            root.enabled = false;
+            return obj;
+        }
 
         if (theme != null && TryAddThemeArt(entry, obj.transform, scale))
         {
@@ -84,12 +97,23 @@ public sealed class MapObjectDisplay : IDisposable
         }
     }
 
+    // 아이콘 카메라에는 씬의 2D 조명이 닿지 않아 기본 스프라이트 재질이 검게 찍힌다.
+    private Material IconMaterial => iconMaterial != null ? iconMaterial : iconMaterial = Own(new Material(Shader.Find(UnlitSpriteShader)));
+
     // 전용 그림이 없는 항목은 null을 돌려 기존 아이콘을 쓰게 한다.
     public Sprite RenderIcon(PaletteEntry entry)
     {
         if (theme == null || entry?.thumbnail == null || !HasThemeArt(entry.id)) return null;
 
-        GameObject subject = Create(entry, IconPosition, 0f, Vector3.one);
+        MapDeviceSettings device = null;
+        if (MapDeviceCatalog.TryGet(entry.id, out MapDeviceDefinition definition))
+        {
+            // 긴 장치는 기본 길이로 찍으면 납작한 줄이 되므로 아이콘은 짧게 만든다.
+            device = definition.CreateSettings();
+            device.length = Mathf.Min(device.length, IconDeviceLength);
+        }
+
+        GameObject subject = Create(entry, IconPosition, 0f, Vector3.one, device, hasGuides: false);
         var cameraObject = new GameObject("Palette Icon Camera");
         var target = RenderTexture.GetTemporary(IconPixels, IconPixels, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         RenderTexture previous = RenderTexture.active;
@@ -101,6 +125,7 @@ public sealed class MapObjectDisplay : IDisposable
             {
                 renderer.gameObject.layer = IconLayer;
                 if (!renderer.enabled) continue;
+                if (renderer.sharedMaterial.shader.name == LitSpriteShader) renderer.sharedMaterial = IconMaterial;
                 if (hasBounds) bounds.Encapsulate(renderer.bounds);
                 else bounds = renderer.bounds;
                 hasBounds = true;
@@ -142,7 +167,7 @@ public sealed class MapObjectDisplay : IDisposable
     }
 
     private static bool HasThemeArt(string id) => id == QuantumMapConverter.Spawn || id == QuantumMapConverter.Finish ||
-        id == QuantumMapConverter.Box || id.StartsWith(TerrainPrefix, StringComparison.Ordinal);
+        id == QuantumMapConverter.Box || MapDeviceCatalog.IsDevice(id) || id.StartsWith(TerrainPrefix, StringComparison.Ordinal);
 
     private bool TryAddThemeArt(PaletteEntry entry, Transform parent, Vector3 scale)
     {

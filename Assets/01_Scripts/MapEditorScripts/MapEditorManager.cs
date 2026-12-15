@@ -119,6 +119,9 @@ public class MapEditorManager : MonoBehaviour
         MapDataChanged?.Invoke();
     }
 
+    // 놓인 장치의 설정만 바뀌었을 때 검증 표시와 경계를 다시 계산하게 한다.
+    public void NotifyObjectChanged() => MapDataChanged?.Invoke();
+
     public bool SaveMap(
         bool replaceExistingFile,
         out MapSaveResult result)

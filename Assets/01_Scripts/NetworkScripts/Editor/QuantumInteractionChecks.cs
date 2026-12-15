@@ -52,7 +52,7 @@ public static class QuantumInteractionChecks
         Reject(box => box.rotation = 90);
         Reject(box => box.scale.x = 2);
         Reject(box => box.position.y = -0.25f);
-        Reject(box => box.prefabID = "obstacle.cannon");
+        Reject(box => { box.prefabID = "obstacle.cannon"; box.rotation = 45; });
         var config = Config();
         Require(config.CustomMapAgreement.StartsWith("3:3:") && config.CustomMapAgreement.Contains(":제품16:"), "상자/제품 합의 버전");
     }
