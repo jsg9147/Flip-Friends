@@ -94,6 +94,7 @@ namespace FlipFriends.Network
         private int previousBest;
         [SerializeField] private Button retryButton;
         [SerializeField] private Button resultMenuButton;
+        [SerializeField] private Button nextButton;
         private QuantumPlayerViews players;
         private QuantumSlimeEffects slimeEffects;
         private Sprite whiteSprite;
@@ -113,6 +114,10 @@ namespace FlipFriends.Network
         private const float StatusHorizontalPadding = 36f;
         private const float TitleOnlyHeight = 48f;
         private const float HintLineHeight = 28f;
+        private const float ResultButtonWidth = 248f;
+        private const float ResultButtonWidthWithNext = 208f;
+        private const float ResultButtonGap = 48f;
+        private const float ResultBannerWidthWithNext = 840f;
         private InputManager inputManager;
 
         private void Start()
@@ -187,6 +192,7 @@ namespace FlipFriends.Network
             returnButton.onClick.AddListener(ReturnToMenu);
             retryButton.onClick.AddListener(Retry);
             resultMenuButton.onClick.AddListener(ReturnToMenu);
+            nextButton.onClick.AddListener(Advance);
             inputManager = InputManager.instance;
             if (inputManager != null) inputManager.OnMenuEvent += ReturnToMenu;
             if (resultBanner != null) resultBanner.SetActive(false);
@@ -866,12 +872,16 @@ namespace FlipFriends.Network
 
         public void ReturnToMenu() => Finish(isResultOpen ? CompletionMessage : "Quantum 플레이를 종료했습니다. 다시 시작할 수 있습니다.");
 
-        private async void Retry()
+        private void Retry() => Continue(flow => flow.RetryStageAsync());
+
+        private void Advance() => Continue(flow => flow.AdvanceStageAsync());
+
+        private async void Continue(Func<QuantumGameFlow, System.Threading.Tasks.Task> start)
         {
             var flow = QuantumGameFlow.Instance;
             if (isReturning || !isResultOpen || flow?.CanRetryStage != true) return;
             isReturning = true;
-            try { await flow.RetryStageAsync(); }
+            try { await start(flow); }
             catch (Exception error) { Debug.LogException(error, this); }
             finally { isReturning = false; }
         }
@@ -911,15 +921,42 @@ namespace FlipFriends.Network
             ResizeStatusPanel();
             returnButton.gameObject.SetActive(false);
             bool canRetry = flow.CanRetryStage;
+            bool hasNext = flow.NextStage != null;
             retryButton.gameObject.SetActive(canRetry);
-            if (!canRetry)
-            {
-                var menuRect = (RectTransform)resultMenuButton.transform;
-                menuRect.anchoredPosition = new Vector2(0, menuRect.anchoredPosition.y);
-            }
+            nextButton.gameObject.SetActive(hasNext);
+            ArrangeResultButtons(hasNext, canRetry);
             resultBanner.SetActive(true);
             StartCoroutine(StageClearCelebration.Play((RectTransform)resultBanner.transform));
-            UIInputModeController.RequestSelection((canRetry ? retryButton : resultMenuButton).gameObject);
+            UIInputModeController.RequestSelection((hasNext ? nextButton : canRetry ? retryButton : resultMenuButton).gameObject);
+        }
+
+        private void ArrangeResultButtons(bool hasNext, bool canRetry)
+        {
+            var buttons = new List<Button>();
+            if (hasNext) buttons.Add(nextButton);
+            if (canRetry) buttons.Add(retryButton);
+            buttons.Add(resultMenuButton);
+
+            if (hasNext)
+            {
+                ((RectTransform)resultBanner.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, ResultBannerWidthWithNext);
+                // 강조색은 기본 동작 하나에만 남긴다.
+                retryButton.image.sprite = resultMenuButton.image.sprite;
+                retryButton.GetComponentInChildren<TMP_Text>(true).color = resultMenuButton.GetComponentInChildren<TMP_Text>(true).color;
+            }
+            float width = hasNext ? ResultButtonWidthWithNext : ResultButtonWidth;
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                var rect = (RectTransform)buttons[i].transform;
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                rect.anchoredPosition = new Vector2((i - (buttons.Count - 1) * 0.5f) * (width + ResultButtonGap), rect.anchoredPosition.y);
+                buttons[i].navigation = new UnityEngine.UI.Navigation
+                {
+                    mode = UnityEngine.UI.Navigation.Mode.Explicit,
+                    selectOnLeft = buttons[(i + buttons.Count - 1) % buttons.Count],
+                    selectOnRight = buttons[(i + 1) % buttons.Count]
+                };
+            }
         }
 
         private async void Finish(string message)
@@ -942,6 +979,7 @@ namespace FlipFriends.Network
             if (returnButton != null) returnButton.onClick.RemoveListener(ReturnToMenu);
             if (retryButton != null) retryButton.onClick.RemoveListener(Retry);
             if (resultMenuButton != null) resultMenuButton.onClick.RemoveListener(ReturnToMenu);
+            if (nextButton != null) nextButton.onClick.RemoveListener(Advance);
             verifiedSubscription?.Dispose();
             players?.Dispose();
             slimeEffects?.Dispose();

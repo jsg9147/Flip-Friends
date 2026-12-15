@@ -81,6 +81,8 @@ namespace FlipFriends.Network
     internal sealed class QuantumLobby
     {
         private const double StartTimeout = 75;
+        private const string RetryMessage = "스테이지를 다시 시작합니다.";
+        private const string AdvanceMessage = "다음 맵으로 이동합니다.";
         private const string MapReselectionNotice = "맵을 다시 선택해 준비 상태가 초기화됐어요.";
         private readonly IQuantumLobby lobby;
         private readonly IQuantumLobbyGame flow;
@@ -235,14 +237,30 @@ namespace FlipFriends.Network
             else ReopenLobby();
         }
 
+        private bool CanContinue => IsOwner && !isReturning && active != null && state?.Attempt == active.Attempt &&
+            flow.State == QuantumGameState.Playing && active.Members.SequenceEqual(lobby.Members) && HasEveryoneReady(active);
+
         public async Task RetryAsync()
         {
-            if (!IsOwner || isReturning || active == null || state?.Attempt != active.Attempt ||
-                flow.State != QuantumGameState.Playing || !active.Members.SequenceEqual(lobby.Members) ||
-                !HasEveryoneReady(active)) return;
+            if (CanContinue && PublishAttempt(active) != null)
+                await ReturnAsync(RetryMessage, preserveReadiness: true);
+        }
 
-            if (PublishAttempt(active) != null)
-                await ReturnAsync("스테이지를 다시 시작합니다.", preserveReadiness: true);
+        public async Task<bool> AdvanceAsync(string map, string name, string preview)
+        {
+            // 공개방은 목록에 게시한 맵을 바꾸지 않는다.
+            if (!CanContinue || IsPublicRoom) return false;
+            int minimum = flow.LobbyMapMinimum(map);
+            if (minimum < 1 || active.Members.Length < minimum) return false;
+            var next = new QuantumLobbyState
+            {
+                Owner = active.Owner, Epoch = active.Epoch, Members = active.Members,
+                Map = map, Name = name, Preview = preview, MinimumPlayers = minimum
+            };
+            if (PublishAttempt(next) == null) return false;
+            (selectedMap, selectedName, selectedPreview, source) = (map, name, preview, null);
+            await ReturnAsync(AdvanceMessage, preserveReadiness: true);
+            return true;
         }
 
         private QuantumLobbyState PublishAttempt(QuantumLobbyState previous)
@@ -276,12 +294,13 @@ namespace FlipFriends.Network
             {
                 if (published?.Attempt != active.Attempt || !active.Members.SequenceEqual(members))
                 {
-                    // 재시도는 새 Photon 방을 쓰되 기존 참가자와 준비 세대를 유지한다.
-                    bool isRetry = published?.HasAttempt == true && published.Owner == active.Owner &&
-                        published.Epoch == active.Epoch && published.Map == active.Map &&
+                    // 재시도와 다음 맵은 새 Photon 방을 쓰되 기존 참가자와 준비 세대를 유지한다.
+                    bool isSameMap = published?.Map == active.Map;
+                    bool isContinuing = published?.HasAttempt == true && published.Owner == active.Owner &&
+                        published.Epoch == active.Epoch && (isSameMap || !active.IsPublicRoom) &&
                         active.Members.SequenceEqual(members) && published.Members.SequenceEqual(members) &&
                         HasEveryoneReady(published);
-                    _ = isRetry ? ReturnAsync("스테이지를 다시 시작합니다.", preserveReadiness: true)
+                    _ = isContinuing ? ReturnAsync(isSameMap ? RetryMessage : AdvanceMessage, preserveReadiness: true)
                         : ReturnAsync(published?.Notice ?? "방장 또는 참가자가 바뀌어 세션을 종료했습니다.");
                 }
                 else if (!HasEveryoneReady(active))

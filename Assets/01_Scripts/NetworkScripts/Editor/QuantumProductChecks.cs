@@ -347,10 +347,49 @@ public static class QuantumProductChecks
         await flow.ReturnAsync("검사 취소");
         Require(flow.State == QuantumGameState.Ready, "시작 중 취소");
         await AssertNoResidue();
+        await CheckStageAdvance(flow);
         await flow.StartAsync(false);
         await Wait(() => flow.State == QuantumGameState.Playing, "취소 후 재시도");
         await SceneManager.LoadSceneAsync("Main");
         await Wait(() => flow.State == QuantumGameState.Ready, "외부 씬 왕복 정리");
+        await AssertNoResidue();
+    }
+
+    private static async Task CheckStageAdvance(QuantumGameFlow flow)
+    {
+        var ordered = flow.OfficialStages.Where(QuantumGameFlow.IsPlayerStage)
+            .OrderBy(stage => stage.MinimumPlayers > 1).ThenBy(stage => StageSequence.StageNumber(stage.StageId)).ToArray();
+        int IndexOf(QuantumOfficialStageAsset stage) => flow.OfficialMapIndex(flow.OfficialStages.ToList().IndexOf(stage));
+        int lastSolo = Array.FindLastIndex(ordered, stage => stage.MinimumPlayers == 1);
+        // 같은 탭, 1인맵에서 2인맵으로 넘어가는 경계, 마지막 맵을 각각 확인한다.
+        foreach (int start in new[] { 0, lastSolo, ordered.Length - 1 })
+        {
+            flow.SelectMap(IndexOf(ordered[start]));
+            await flow.StartAsync(false);
+            await Wait(() => flow.State == QuantumGameState.Playing, "연속 플레이 시작 " + ordered[start].StageId);
+            var previous = flow.Session;
+            if (start == ordered.Length - 1)
+            {
+                Require(flow.NextStage == null, "마지막 맵에는 다음 맵 없음");
+                await flow.AdvanceStageAsync();
+                Require(flow.Session == previous, "마지막 맵에서 이동 거부");
+            }
+            else
+            {
+                await flow.AdvanceStageAsync();
+                Require(flow.State == QuantumGameState.Playing && flow.RunningOfficialStage == ordered[start + 1] &&
+                    flow.SelectedMap == IndexOf(ordered[start + 1]), "다음 맵 시작 " + ordered[start + 1].StageId);
+                Require(previous.Runner == null && !previous.HasInputSubscription && flow.Session.PlayerCount == previous.PlayerCount &&
+                    UnityEngine.Object.FindObjectsByType<QuantumGameView>().Length == 1, "이전 맵 정리와 인원 유지");
+            }
+            await flow.ReturnAsync("연속 플레이 검사 종료");
+            await AssertNoResidue();
+        }
+        flow.SelectMap(0);
+        await flow.StartAsync(false);
+        await Wait(() => flow.State == QuantumGameState.Playing, "시험 맵 시작");
+        Require(flow.NextStage == null, "시험 맵에는 다음 맵 없음");
+        await flow.ReturnAsync("연속 플레이 검사 종료");
         await AssertNoResidue();
     }
 

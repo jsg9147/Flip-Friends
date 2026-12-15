@@ -37,7 +37,7 @@ public static class QuantumLobbyChecks
             var store = new LobbyStore();
             double now = 0;
             flow.AttachLobby(new LobbyEndpoint(store, "host"), isDevelopment: true, clock: () => now);
-            guest = new GuestGame(stage, palette);
+            guest = new GuestGame(flow.OfficialStages, palette);
             var visitor = new QuantumLobby(new LobbyEndpoint(store, "guest"), guest, isDevelopment: true, clock: () => now);
             var host = flow.Lobby;
             host.Select("official:" + stage.StageId, stage.DisplayName);
@@ -83,6 +83,11 @@ public static class QuantumLobbyChecks
 
             await RoundTrip(host, visitor, flow, guest, () => store.Joinable, verifyRetry: true);
             evidence.Add("Photon 실제: 공식 맵 두 연결·방장 재시작·QuantumPlay·메뉴 복귀·정리");
+            var coopStage = flow.OfficialStages.Where(item => QuantumGameFlow.IsPlayerStage(item) && item.MinimumPlayers == 2)
+                .OrderBy(item => StageSequence.StageNumber(item.StageId)).First();
+            host.Select("official:" + coopStage.StageId, coopStage.DisplayName);
+            await RoundTrip(host, visitor, flow, guest, () => store.Joinable, verifyAdvance: true);
+            evidence.Add("Photon 실제: 방장의 다음 맵 이동·게스트 거부·준비 유지·로비 맵 갱신");
             host.Select("saved:" + snapshot.ContentHash, data.mapName, snapshot);
             await RoundTrip(host, visitor, flow, guest, () => store.Joinable);
             evidence.Add("Photon 실제: 저장 맵 미보유 게스트 전송·두 연결·복귀·정리");
@@ -189,7 +194,7 @@ public static class QuantumLobbyChecks
                 !host.IsReady, "메뉴 종료 후 조작 복원과 확인 입력 차단");
             guestTransport = await QuantumDevelopmentLobby.ConnectAsync(code, timeout.Token);
             var palette = AssetDatabase.LoadAssetAtPath<MapEditorPalette>(QuantumMapConverter.PaletteAssetPath);
-            guest = new GuestGame(stage, palette);
+            guest = new GuestGame(flow.OfficialStages, palette);
             var visitor = new QuantumLobby(guestTransport, guest, isDevelopment: true);
             await WaitUntil(() =>
             {
@@ -482,7 +487,7 @@ public static class QuantumLobbyChecks
     }
 
     private static async Task RoundTrip(QuantumLobby host, QuantumLobby visitor, QuantumGameFlow flow, GuestGame guest,
-        Func<bool> isJoinable, bool waitForReadySync = false, bool verifyRetry = false)
+        Func<bool> isJoinable, bool waitForReadySync = false, bool verifyRetry = false, bool verifyAdvance = false)
     {
         visitor.Tick();
         host.ToggleReady();
@@ -509,6 +514,24 @@ public static class QuantumLobbyChecks
             }, "방장 재시작과 양쪽 새 세션");
             Require(host.IsReady && visitor.IsReady && sessions.All(session => session.Runner == null &&
                 session.Client == null && !session.HasInputSubscription), "재시작 때 기존 세션만 정리하고 준비 유지");
+            sessions = new[] { flow.Session, guest.Session };
+        }
+        if (verifyAdvance)
+        {
+            var next = flow.NextStage;
+            string nextMap = "official:" + next.StageId;
+            Require(!await visitor.AdvanceAsync(nextMap, next.DisplayName, null) &&
+                flow.Session == sessions[0] && guest.Session == sessions[1], "게스트의 다음 맵 이동 거부");
+            await flow.AdvanceStageAsync();
+            await WaitUntil(() =>
+            {
+                visitor.Tick();
+                return flow.State == QuantumGameState.Playing && guest.State == QuantumGameState.Playing &&
+                    flow.Session != sessions[0] && guest.Session != sessions[1];
+            }, "다음 맵의 양쪽 새 세션");
+            Require(flow.RunningOfficialStage == next && guest.StartedMap == nextMap && host.MapId == nextMap && visitor.MapId == nextMap &&
+                host.IsReady && visitor.IsReady && sessions.All(session => session.Runner == null && session.Client == null &&
+                !session.HasInputSubscription), "다음 맵 일치·이전 세션 정리·준비 유지");
             sessions = new[] { flow.Session, guest.Session };
         }
         var clients = sessions.Select(session => session.Client).ToArray();
@@ -592,14 +615,15 @@ public static class QuantumLobbyChecks
 
     private sealed class GuestGame : IQuantumLobbyGame
     {
-        private readonly QuantumOfficialStageAsset stage;
+        private readonly IReadOnlyList<QuantumOfficialStageAsset> stages;
         private readonly MapEditorPalette palette;
-        public GuestGame(QuantumOfficialStageAsset stage, MapEditorPalette palette) { this.stage = stage; this.palette = palette; }
+        public GuestGame(IReadOnlyList<QuantumOfficialStageAsset> stages, MapEditorPalette palette) { this.stages = stages; this.palette = palette; }
         public QuantumGameState State { get; private set; }
         public bool IsBusy => State is QuantumGameState.Starting or QuantumGameState.Playing or QuantumGameState.Stopping;
         public string Message { get; private set; }
         public QuantumGameSession Session { get; private set; }
         public bool Mismatch { get; set; }
+        public string StartedMap { get; private set; }
         public string LastStartError { get; private set; }
         public bool CheckLobbyRelease() => false;
         public int LobbyMapMinimum(string map) => 1;
@@ -611,8 +635,9 @@ public static class QuantumLobbyChecks
         {
             State = QuantumGameState.Starting;
             LastStartError = null;
+            StartedMap = start.Map;
             var config = new RuntimeConfig { FlipFriendsPlayerCount = start.Members.Length };
-            if (start.Map.StartsWith("official:", StringComparison.Ordinal)) QuantumGameContent.Prepare(stage, config);
+            if (start.Map.StartsWith("official:", StringComparison.Ordinal)) QuantumGameContent.Prepare(stages.Single(stage => "official:" + stage.StageId == start.Map), config);
             if (Mismatch) config.CustomMapAgreement += "-mismatch";
             var session = Session = new QuantumGameSession { IsInputEnabled = false };
             try

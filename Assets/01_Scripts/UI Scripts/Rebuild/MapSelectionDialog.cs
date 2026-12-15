@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using FlipFriends.Maps;
 using FlipFriends.Network;
@@ -16,7 +15,6 @@ using Navigation = UnityEngine.UI.Navigation;
 public sealed class MapSelectionDialog : MonoBehaviour
 {
     private const float RowHeight = 72f;
-    private const string NumberedStagePrefix = "official-stage-";
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
     private static readonly Color32 WarningColor = new(166, 43, 51, 255);
@@ -157,11 +155,6 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private static MapTab OfficialTabFor(QuantumOfficialStageAsset stage) =>
         stage.MinimumPlayers == 1 ? MapTab.Solo : MapTab.Coop;
 
-    private static int StageNumber(string stageId) =>
-        stageId.StartsWith(NumberedStagePrefix, StringComparison.Ordinal) &&
-        int.TryParse(stageId.AsSpan(NumberedStagePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int number)
-            ? number : int.MaxValue;
-
     private void UpdateTabLabels()
     {
         soloTab.Text = GameLanguage.Source("1인맵 ({0})", soloCount);
@@ -207,7 +200,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         var choices = IsShowingSaved
             ? savedEntries.Select(entry => new Choice(entry.MapName, -1, entry))
             : officialEntries.Where(item => OfficialTabFor(item.Stage) == tab)
-                .OrderBy(item => StageNumber(item.Stage.StageId))
+                .OrderBy(item => StageSequence.StageNumber(item.Stage.StageId))
                 .Select(item => new Choice(item.Stage.DisplayName, item.Index, null));
 
         var entries = choices.ToList();

@@ -435,7 +435,7 @@ public static class Step4AllScreensFitter
             }
 
             // 완료 배너 버튼 2개: 20-26pt 통일
-            foreach (var name in new[] { "Result Retry Button", "Result Menu Button" })
+            foreach (var name in new[] { "Result Next Button", "Result Retry Button", "Result Menu Button" })
             {
                 if (FindDescendant(root, name)?.TryGetComponent<PixelButton>(out var pb) == true)
                 {

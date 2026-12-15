@@ -1034,6 +1034,37 @@ namespace FlipFriends.Network
             else await StartAsync(false);
         }
 
+        internal QuantumOfficialStageAsset NextStage
+        {
+            get
+            {
+                if (!CanRetryStage || IsEditorTest || !IsPlayerStage(RunningOfficialStage) || Lobby?.IsPublicRoom == true) return null;
+                string next = StageSequence.NextId(OfficialStages.Where(IsPlayerStage)
+                    .Select(stage => (stage.StageId, stage.MinimumPlayers)), RunningOfficialStage.StageId, Session.PlayerCount);
+                return next == null ? null : OfficialStages.First(stage => stage.StageId == next);
+            }
+        }
+
+        internal async Task AdvanceStageAsync()
+        {
+            var next = NextStage;
+            if (next == null) return;
+            int index = OfficialMapIndex(OfficialStages.ToList().IndexOf(next));
+            if (Lobby != null)
+            {
+                string preview = QuantumLobbyPreview.Encode(next.ValidateAndApply(new RuntimeConfig()));
+                if (!await Lobby.AdvanceAsync("official:" + next.StageId, next.DisplayName, preview)) return;
+                SelectedMap = index;
+                selectedMapPreview = preview;
+                return;
+            }
+
+            await (returning = ReturnCoreAsync("다음 맵으로 이동합니다."));
+            if (isDestroyed || State != QuantumGameState.Ready) return;
+            if (TrySelectMap(index, out string error)) await StartAsync(false);
+            else if (error != null) SetState(QuantumGameState.Failed, error);
+        }
+
         public Task ReturnAsync(string message) => Lobby != null ? Lobby.ReturnAsync(message) : ReturnFromLobbyAsync(message);
 
         internal Task ReturnFromLobbyAsync(string message) => State == QuantumGameState.Stopping
