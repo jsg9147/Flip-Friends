@@ -297,6 +297,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/MoveTraps/Move Trap (1)
       kind: 1
       origin: {x: 59, y: 12.5}
@@ -336,6 +337,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/MoveTraps/Move Trap (2)
       kind: 1
       origin: {x: 78, y: 14}
@@ -375,6 +377,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/MoveTraps/Move Trap (3)
       kind: 1
       origin: {x: 106.5, y: 12.4}
@@ -414,6 +417,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/MoveTraps/Move Trap (4)
       kind: 1
       origin: {x: 117.5, y: 18.5}
@@ -453,6 +457,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms
       kind: 0
       origin: {x: 13.5, y: 8.1}
@@ -537,6 +542,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms (1)
       kind: 0
       origin: {x: 18.5, y: 8.1}
@@ -621,6 +627,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms (2)
       kind: 0
       origin: {x: 41.5, y: 11.900001}
@@ -705,6 +712,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms (3)
       kind: 0
       origin: {x: 48.5, y: 11.900001}
@@ -789,6 +797,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms (4)
       kind: 0
       origin: {x: 55.5, y: 11.900001}
@@ -873,6 +882,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms (5)
       kind: 0
       origin: {x: 62.5, y: 11.900001}
@@ -957,6 +967,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms (6)
       kind: 0
       origin: {x: 69.5, y: 11.900001}
@@ -1041,6 +1052,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Fall Playtforms/Fall Platforms (7)
       kind: 0
       origin: {x: 76.5, y: 11.900001}
@@ -1125,6 +1137,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/MovePlatforms/PlayerDetect Platfroms/Platform
       kind: 0
       origin: {x: 99.5, y: 16.5}
@@ -1168,6 +1181,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-15/Door Groups/Switch Door (0)/Door
       kind: 4
       origin: {x: 82.5, y: 23.5}
@@ -1207,6 +1221,7 @@ MonoBehaviour:
       toggleGroup: door-1
       toggleInterval: 0
       initialActive: 1
+      isTiledSprite: 0
     - id: official-stage-15/Door Groups/Switch Door (1)/Door
       kind: 4
       origin: {x: 85.5, y: 12.5}
@@ -1246,6 +1261,7 @@ MonoBehaviour:
       toggleGroup: door-2
       toggleInterval: 0
       initialActive: 1
+      isTiledSprite: 0
     motionResets:
     - id: official-stage-15/MovePlatforms/PlayerDetect Platfroms/Platform Reset
       target: official-stage-15/MovePlatforms/PlayerDetect Platfroms/Platform
@@ -1359,12 +1375,12 @@ MonoBehaviour:
       projectileSprite: {fileID: 21300000, guid: d9118376f675c14438ab1859cb4622cd, type: 3}
     oneWays: []
     renderBounds:
-      m_Center: {x: 59.5, y: 6, z: 0}
-      m_Extent: {x: 90.5, y: 60, z: 0.1}
+      m_Center: {x: 59.5, y: 31, z: 0}
+      m_Extent: {x: 90.5, y: 35, z: 0.1}
   bakedMap: {fileID: 11400000, guid: 5737d2a6c41276d449a7443425068f38, type: 2}
   terrain: {fileID: 11400000, guid: 1c1cf51d0b031ca4186376548a917585, type: 2}
   devices: {fileID: 11400000, guid: 6df0fcb4e6bb35f4ea4dd652dce6b052, type: 2}
   sourceStagePrefab: {fileID: 717245522060747752, guid: 44c79f09db1527340ac070cc61a8d0e8, type: 3}
-  contentHash: 2f105e6eb78ca1f4a9ddc6482ab316ac4d4db379893a84db447c6e6c28811b46
+  contentHash: cd61b8f234e8c837623e892ba692e12c99634653b7b2fc4bab2a3db2114d8b0b
   minimumPlayers: 2
   completionRevision: 1

@@ -166,6 +166,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/MoveTraps/Move Trap (1)
       kind: 1
       origin: {x: 112.5, y: 11.5}
@@ -205,6 +206,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/MoveTraps/Move Trap (2)
       kind: 1
       origin: {x: 112.5, y: 18.3}
@@ -244,6 +246,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/MoveTraps/Move Trap (3)
       kind: 1
       origin: {x: 94.5, y: 18.3}
@@ -283,6 +286,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Fall Playtforms/Fall Platforms
       kind: 0
       origin: {x: 76, y: -3.4}
@@ -367,6 +371,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Fall Playtforms/Fall Platforms (1)
       kind: 0
       origin: {x: 81, y: -2.4}
@@ -451,6 +456,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Fall Playtforms/Fall Platforms (2)
       kind: 0
       origin: {x: 93.01961, y: 6.7999997}
@@ -535,6 +541,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Fall Playtforms/Fall Platforms (3)
       kind: 0
       origin: {x: 99.09632, y: 6.7999997}
@@ -619,6 +626,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Fall Playtforms/Fall Platforms (4)
       kind: 0
       origin: {x: 108.68523, y: 10.854738}
@@ -703,6 +711,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Door Groups/Switch Door (0)/Door
       kind: 4
       origin: {x: 53.5, y: 13.5}
@@ -742,6 +751,7 @@ MonoBehaviour:
       toggleGroup: door-1
       toggleInterval: 0
       initialActive: 1
+      isTiledSprite: 0
     - id: official-stage-18/Door Groups/Switch Door (1)/Door
       kind: 4
       origin: {x: 70.5, y: 13.5}
@@ -781,6 +791,7 @@ MonoBehaviour:
       toggleGroup: door-2
       toggleInterval: 0
       initialActive: 1
+      isTiledSprite: 0
     - id: official-stage-18/Belts/Conveyor belt
       kind: 0
       origin: {x: 20.5, y: 0.5}
@@ -820,6 +831,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Belts/Conveyor belt (1)
       kind: 0
       origin: {x: 60.5, y: 11.74365}
@@ -859,6 +871,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Belts/Conveyor belt (2)
       kind: 0
       origin: {x: 105, y: 6.35}
@@ -898,6 +911,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Belts/Conveyor belt (3)
       kind: 0
       origin: {x: 102.900375, y: 11.474522}
@@ -937,6 +951,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-18/Belts/Conveyor belt (4)
       kind: 0
       origin: {x: 97, y: 11.474522}
@@ -976,6 +991,7 @@ MonoBehaviour:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     motionResets: []
     switches:
     - id: official-stage-18/Door Groups/Switch Door (0)/PlayerDoorSwitch (2)
@@ -1164,12 +1180,12 @@ MonoBehaviour:
       renderSize: {x: 1, y: 1}
       sprite: {fileID: 243103791, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
     renderBounds:
-      m_Center: {x: 59, y: 6, z: 0}
-      m_Extent: {x: 90, y: 60, z: 0.1}
+      m_Center: {x: 46.5, y: 27.719225, z: 0}
+      m_Extent: {x: 77.5, y: 38.280777, z: 0.1}
   bakedMap: {fileID: 11400000, guid: 650fe13858cf31d40857fcf6bad9dde9, type: 2}
   terrain: {fileID: 11400000, guid: 76ea73a0991c0a3499cb3a027182a786, type: 2}
   devices: {fileID: 11400000, guid: 6d4c57b1e6aac714d993f93ed80f2371, type: 2}
   sourceStagePrefab: {fileID: 32439165531823248, guid: 99f81fe051f68b143a3a4152a4befce3, type: 3}
-  contentHash: 8a742ab0e0bd14f50db85cfaa31e22c98505bb7a51edd3371c81f8fbc22336ef
+  contentHash: 75ad8410eefc2c204476f0fc5dcdc2cb0f88b4c6fca678e2ef6dfeee7e9d5179
   minimumPlayers: 2
   completionRevision: 1
