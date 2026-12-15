@@ -1156,53 +1156,53 @@ MonoBehaviour:
     motionResets: []
     switches:
     - id: official-stage-20/OnOffManager/OnOff Switch
-      targetGroup: OnOffManager
+      targetGroup: Front Belts
       carrierMotion: 
-      center: {x: 0, y: 50}
+      center: {x: 6, y: 2}
       size: {x: 1, y: 1}
       cooldown: 0.5
       isDoor: 0
       detectPlayers: 1
       detectBoxes: 0
-      renderCenter: {x: 0, y: 50}
+      renderCenter: {x: 6, y: 2}
       renderSize: {x: 1, y: 1}
       idleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
       activeSprite: {fileID: -6119970287910564725, guid: f93fb462736f11740981080742fb12a1, type: 3}
     conveyors:
     - id: official-stage-20/Belts/Conveyor belt
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (1)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (2)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (3)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (4)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (5)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (6)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (7)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Belts/Conveyor belt (8)
-      group: 
+      group: Front Belts
       interval: 0
       initialClockwise: 0
     - id: official-stage-20/Moving Belt/Conveyor belt (9)
@@ -1423,6 +1423,6 @@ MonoBehaviour:
   terrain: {fileID: 11400000, guid: 8a384bb5aa07d6c4cad7b3d7b6b78330, type: 2}
   devices: {fileID: 11400000, guid: 94967a1c6f4f36a46880d426a5cd0066, type: 2}
   sourceStagePrefab: {fileID: 1749949674518023717, guid: 2dcfd883bf5a677469bee55071bd9128, type: 3}
-  contentHash: 002e7216b6a7197da6952ae85d4688d97677eff11153da651ac2a34e5e7cb012
+  contentHash: 2fd8d7c69c216b8279b3a178a35c3a686f32a08cbd296642cb1158f016f1c2c6
   minimumPlayers: 1
   completionRevision: 1

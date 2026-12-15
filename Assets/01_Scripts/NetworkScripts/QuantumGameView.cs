@@ -68,6 +68,7 @@ namespace FlipFriends.Network
         [SerializeField] private Sprite goalSprite;
         [SerializeField] private Sprite resetButtonSprite;
         [SerializeField] private Sprite boxSprite;
+        [SerializeField] private Sprite conveyorToggleIcon;
         private AudioSource effects;
         private IDisposable verifiedSubscription;
         private readonly Dictionary<EntityRef, FlipFriendsPlayer> verifiedPlayers = new();
@@ -85,6 +86,7 @@ namespace FlipFriends.Network
         private QuantumBoxViews boxes;
         private QuantumDeviceViews devices;
         private QuantumMotionViews motions;
+        private QuantumConveyorToggleIcons conveyorIcons;
         private QuantumCannonViews cannons;
         [SerializeField] private QuantumCameraRig.Settings cameraSettings = new();
         private QuantumCameraRig cameraRig;
@@ -114,6 +116,7 @@ namespace FlipFriends.Network
             boxes = new QuantumBoxViews(transform, boxSprite != null ? boxSprite : whiteSprite, boxSprite == null);
             devices = new QuantumDeviceViews(transform, whiteSprite, status.font, flow.Content);
             motions = new QuantumMotionViews(transform, whiteSprite, flow.Content);
+            conveyorIcons = new QuantumConveyorToggleIcons(transform, conveyorToggleIcon, flow.Content);
             cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
             cameraRig = new QuantumCameraRig(transform, cameraSettings);
             bool hasTerrainArt = flow.RunningOfficialStage is { } official && TryAddOfficialTerrain(official) ||
@@ -634,6 +637,7 @@ namespace FlipFriends.Network
             if (frame.Predicted != null) boxes?.Draw(frame.Predicted);
             if (frame.Predicted != null) devices?.Draw(frame.Predicted);
             if (frame.Predicted != null) motions?.Draw(frame.Predicted);
+            if (frame.Predicted != null) conveyorIcons?.Draw(frame.Predicted);
             if (frame.Predicted != null) cannons?.Draw(frame.Predicted);
             if (frame.Predicted != null)
             {
@@ -805,6 +809,7 @@ namespace FlipFriends.Network
             boxes?.Dispose();
             devices?.Dispose();
             motions?.Dispose();
+            conveyorIcons?.Dispose();
             cannons?.Dispose();
             cameraRig?.Dispose();
             tileSprites.Dispose();
