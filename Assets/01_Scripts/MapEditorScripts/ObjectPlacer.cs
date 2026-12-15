@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FlipFriends.Network;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,10 +14,12 @@ public class ObjectPlacer : MonoBehaviour
 
     [SerializeField] private float gridSize = 1f;
     [SerializeField] private ObjectTransformEditor transformEditor;
+    [SerializeField] private MapVisualTheme theme;
 
     private readonly List<PlacedObjectView> placedObjects = new();
     private GameObject ghost;
-    private Sprite clippedSlopeUpperSprite;
+    private MapObjectDisplay display;
+    private bool isTerrainDirty;
     private string currentPrefabID;
     private string ghostPrefabID;
     private bool isGhostMirrored;
@@ -33,6 +36,10 @@ public class ObjectPlacer : MonoBehaviour
         }
 
         instance = this;
+        if (theme == null)
+            Debug.LogError("ObjectPlacer에 맵 그림(MapVisualTheme)이 연결되어 있지 않습니다.", this);
+        display = new MapObjectDisplay(theme);
+        display.CreateBackdrop(transform);
     }
 
     private void Start()
@@ -59,14 +66,23 @@ public class ObjectPlacer : MonoBehaviour
     {
         if (instance == this)
             instance = null;
-        if (clippedSlopeUpperSprite != null)
-            Destroy(clippedSlopeUpperSprite);
+        display?.Dispose();
     }
 
     private void Update()
     {
         UpdateGhostPosition();
     }
+
+    private void LateUpdate()
+    {
+        if (!isTerrainDirty) return;
+        // 드래그 한 번에 여러 칸이 바뀌어도 이웃 면은 프레임마다 한 번만 다시 계산한다.
+        isTerrainDirty = false;
+        display.RefreshTerrainFaces(placedObjects);
+    }
+
+    public Sprite GetPaletteIcon(PaletteEntry entry) => display?.RenderIcon(entry);
 
     public void OnPaletteChanged(string prefabID)
     {
@@ -100,6 +116,7 @@ public class ObjectPlacer : MonoBehaviour
         }
 
         placedObjects.Clear();
+        isTerrainDirty = true;
     }
 
     public void ResetTransientState()
@@ -228,6 +245,7 @@ public class ObjectPlacer : MonoBehaviour
 
             transformEditor?.ClearSelection();
             placedObjects.RemoveAt(i);
+            isTerrainDirty = true;
             MapEditorManager.instance?.RemoveObject(view.Data);
             Destroy(view.gameObject);
         }
@@ -273,6 +291,7 @@ public class ObjectPlacer : MonoBehaviour
             return;
         }
 
+        isTerrainDirty = true;
         MapEditorManager.instance?.RemoveObject(view.Data);
         Destroy(view.gameObject);
     }
@@ -342,17 +361,17 @@ public class ObjectPlacer : MonoBehaviour
         MapEditorPalette palette = MapEditorManager.instance?.palette;
         if (!CanDisplay(data, palette, out PaletteEntry entry)) return;
 
-        Sprite thumbnail = entry.thumbnail;
-        if (thumbnail == null)
+        if (entry.thumbnail == null)
         {
             Debug.LogWarning($"썸네일이 없어 오브젝트를 표시할 수 없습니다. prefabID: {data.prefabID}");
             return;
         }
 
-        GameObject obj = CreateSpriteObject(entry, thumbnail, data.position?.ToVector3() ?? Vector3.zero, data.rotation, data.scale?.ToVector3() ?? Vector3.one);
+        GameObject obj = display.Create(entry, data.position?.ToVector3() ?? Vector3.zero, data.rotation, data.scale?.ToVector3() ?? Vector3.one);
         PlacedObjectView view = obj.AddComponent<PlacedObjectView>();
         view.Initialize(data);
         placedObjects.Add(view);
+        isTerrainDirty = true;
     }
 
     private bool CanDisplay(
@@ -377,24 +396,17 @@ public class ObjectPlacer : MonoBehaviour
         if (string.IsNullOrEmpty(currentPrefabID)) return;
         if (!TryResolvePlacement(GetWorldMousePosition(), out PaletteEntry entry, out bool isMirrored)) return;
 
-        Sprite thumbnail = entry.thumbnail;
-        if (thumbnail == null) return;
+        if (entry.thumbnail == null) return;
 
         ghostPrefabID = entry.id;
         isGhostMirrored = isMirrored;
-        ghost = CreateSpriteObject(
+        ghost = display.Create(
             entry,
-            thumbnail,
             GetSnappedWorldPosition(),
             entry.IsPlacementGroupMember ? 0f : previewRotation,
             GetPlacementScale(entry, isMirrored));
         ghost.name = "Ghost";
 
-        SpriteRenderer sr = ghost.GetComponent<SpriteRenderer>();
-        Color c = sr.color;
-        c.a = 0.5f;
-        sr.color = c;
-        sr.sortingOrder = 10;
         foreach (var partRenderer in ghost.GetComponentsInChildren<SpriteRenderer>())
         {
             var partColor = partRenderer.color;
@@ -402,59 +414,6 @@ public class ObjectPlacer : MonoBehaviour
             partRenderer.color = partColor;
             partRenderer.sortingOrder = 10;
         }
-    }
-
-    private GameObject CreateSpriteObject(
-        PaletteEntry entry,
-        Sprite sprite,
-        Vector3 position,
-        float rotation,
-        Vector3 scale)
-    {
-        GameObject obj = new GameObject("PlacedObject");
-        obj.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation));
-        obj.transform.localScale = scale;
-
-        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
-        sr.sprite = sprite;
-
-        Sprite[] composite = entry?.CompositeDisplaySprites;
-        Vector2[] offsets = entry?.CompositeDisplayOffsets;
-        if (composite != null && composite.Length > 0)
-        {
-            sr.enabled = false;
-            for (int index = 0; index < composite.Length; index++)
-            {
-                if (composite[index] == null) continue;
-                var part = new GameObject($"Display Part {index + 1}");
-                part.transform.SetParent(obj.transform, false);
-                if (offsets != null && index < offsets.Length)
-                    part.transform.localPosition = offsets[index];
-                Sprite partSprite = composite[index];
-                if (partSprite.name == "gemini_gentle_slope_upper")
-                    partSprite = GetSlopeUpperSpriteWithoutFootEdge(partSprite);
-                part.AddComponent<SpriteRenderer>().sprite = partSprite;
-            }
-        }
-
-        return obj;
-    }
-
-    private Sprite GetSlopeUpperSpriteWithoutFootEdge(Sprite source)
-    {
-        if (clippedSlopeUpperSprite != null) return clippedSlopeUpperSprite;
-        Rect rect = source.rect;
-        if (rect.width <= 1f) return source;
-        Vector2 pivot = new(
-            (source.pivot.x - 1f) / (rect.width - 1f),
-            source.pivot.y / rect.height);
-        clippedSlopeUpperSprite = Sprite.Create(
-            source.texture,
-            new Rect(rect.x + 1f, rect.y, rect.width - 1f, rect.height),
-            pivot,
-            source.pixelsPerUnit);
-        clippedSlopeUpperSprite.name = source.name + "_발치선제거";
-        return clippedSlopeUpperSprite;
     }
 
     private void UpdateGhostPosition()
@@ -480,10 +439,8 @@ public class ObjectPlacer : MonoBehaviour
             return;
         }
 
-        ghost.transform.SetPositionAndRotation(
-            ghost.transform.position,
-            Quaternion.Euler(0f, 0f, previewRotation));
-        ghost.transform.localScale = previewScale;
+        // 깃발은 반전해도 그림이 뒤집히지 않으므로 배율만 바꾸지 않고 다시 만든다.
+        RecreateGhost();
     }
 
     private void ResetPlacementTransform()

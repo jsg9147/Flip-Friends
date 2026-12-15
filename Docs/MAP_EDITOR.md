@@ -47,10 +47,11 @@
 - 변환된 FP 지형은 세션 전용 동적 맵의 정적 콜라이더와 QuantumPlay 표시에 함께 쓰인다. 도착 또는 메뉴 종료 시 러너를 정리하고 MapEditor로 복귀한다. 테스트 플레이는 저장 파일을 쓰지 않는다.
 - 편집 상태(MapData 복사본, 저장 파일명)는 `MapEditorDraftStore`가 씬 전환 동안 맡고, `MapEditorManager.Awake`가 한 번 꺼내 복원한다.
 - Quantum 테스트 플레이는 `MapRenderBounds`로 추락 경계를 계산한다. 경계를 벗어난 플레이어는 시작점으로, 상자는 배치 위치로 돌아간다.
-- `MapBoundsPreview`(MapEditor 씬)가 배치 가능 범위를 흰 사각형으로, 추락 경계를 위가 열린 빨간 ㄷ자로 그린다. 추락 경계는 런타임과 같은 `MapRenderBounds` 계산이며, 이동·회전·크기 변경도 데이터 서명 비교로 바로 반영한다. 에디터 화면은 썸네일을 그리므로 선이 썸네일 크기와 어긋나 보일 수 있다.
+- `MapBoundsPreview`(MapEditor 씬)가 배치 가능 범위를 흰 사각형으로, 추락 경계를 위가 열린 빨간 ㄷ자로 그린다. 추락 경계는 런타임과 같은 `MapRenderBounds` 계산이며, 이동·회전·크기 변경도 데이터 서명 비교로 바로 반영한다. 경계는 새 그림이 아니라 팔레트 프리팹의 렌더러 크기로 계산한다.
 - Main의 Quantum 준비 화면에서 저장한 맵을 선택할 수 있다. HUD 테스트 플레이에서 사용하는 Quantum 팔레트 지원 범위가 적용된다. 수신한 친구 맵은 세션 동안만 유지된다.
 - 로비 선택과 자동 공유는 `Docs/CUSTOM_MAP_NETWORK.md`가 담당한다.
-- 새 맵 에디터 레이아웃에 사용할 팔레트 썸네일 5종과 회전·반전·테스트 아이콘 3종을 같은 Codex 폴더에 추가했다. 썸네일은 Quantum 팔레트 버튼에 연결하고 맵 캔버스의 배치·미리보기에는 기존 스프라이트를 사용한다. 회전·반전·테스트 아이콘은 기존 HUD 버튼에 연결했다.
+- 새 맵 에디터 레이아웃에 사용할 팔레트 썸네일 5종과 회전·반전·테스트 아이콘 3종을 같은 Codex 폴더에 추가했다. 회전·반전·테스트 아이콘은 기존 HUD 버튼에 연결했다. 썸네일은 아래 공용 그림으로 그릴 수 없는 항목(대포)에만 쓴다.
+- **맵 그림은 `ForestVisualTheme.asset`(`MapVisualTheme`) 한 곳에서 바꾼다.** 플레이 화면, 게임 내 MapEditor(`MapObjectDisplay`: 배치물·고스트·팔레트 아이콘·배경), 공식 맵 에디터(`OfficialMapPreview`)가 함께 쓴다. 공식 맵 에디터는 저장되지 않는 복제본만 그리므로 프리팹은 바뀌지 않으며, 창의 ‘플레이 화면 그림으로 보기’로 끌 수 있다.
 
 ## 핵심 흐름
 ```text
@@ -67,6 +68,7 @@ MapEditorManager
 - `Assets/07_ScriptableObject/QuantumMapEditorPalette.asset`
 
 ## 검증
+- 2026-12-16 그림 통일: Unity 재컴파일 오류 0, Edit Mode 236/236, `RunOffline`, `CheckPublished` 통과. 두 에디터와 테스트 플레이를 캡처로 비교했고([예시](Images/map-editor-forest.png)) 공식 맵 에디터의 클릭 선택·배치·실행 취소 반영을 API로 확인했다. 실제 마우스 조작은 미실행이다. Prefab Mode의 Auto Save가 켜져 있으면 시험 배치도 바로 저장된다.
 - Unity Edit Mode 236/236 통과. 공식 편집기 검사에서 기믹 9종 배치·저장·재변환, 연결 누락 거부, 새 묶음 등록과 삭제, 내부 참조·상대 위치 보존, 반복 배치 시 그룹과 저장 지점 번호 분리, Prefab Mode 실행 취소·다시 실행을 확인했다.
 - 배치 검사에서 Main 씬을 열고 Prefab Mode 타일 편집·실행 취소·다시 실행·저장본 읽기를 확인했다. 제목 없는 미저장 씬이 있으면 Unity가 베이크용 씬 추가를 거부하므로 먼저 저장한다.
 - Unity 6000.6.8f1에서 `OfficialMapEditorChecks.CheckPublished`로 본편 21개·시험 8개 해시 일치, 임시 맵 생성·중복 번호 거부·복사·타일 편집·장치 연결·저장 후 재변환·원본 보존을 확인했다. 편집기 검사만 실행하려면 `Tools/Flip Friends/Quantum/공식 맵 편집기 검사`를 쓴다.
@@ -77,7 +79,6 @@ MapEditorManager
 - 2026-11-15 HUD 씬 이전: 지정 SDK 빌드·Unity 재컴파일 오류 0건, 새 Play 첫 Main `RunOffline` 통과. 실행 중 배치하던 값 그대로 씬에 옮긴 뒤 1920×1080 캡처가 이전과 같고, 1280×720·1680×1050·2560×1080에서 잘림이 없음을 확인했다. `맵 관리`(x 184)·상태 문구(x 470)를 패널 장식에서 띄우고 테스트 안내를 오른쪽 아래 앵커로 바꿨다. 불러오기 팝업·테스트 플레이(QuantumPlay) 진입도 캡처로 확인했다.
 - 2026-11-15 HUD 키보드 탐색: 지정 SDK 빌드·Unity 재컴파일·Console 오류 0건, 새 Play 첫 Main `RunOffline` 통과. Main `맵 에디터` 진입 후 Input System 키 이벤트만으로 ↓(배치→지우개)·←(팔레트)·↓·Enter(도착 지점 선택)·↑↑(입력란, 편집 꺼짐)·→→(불러오기)·Enter(목록 첫 항목)·→(삭제)·Enter(확인 팝업, 취소 선택)·Esc(삭제 버튼 복귀)·Esc(팝업 닫힘, 불러오기 복귀)·입력란 Enter(편집 시작)를 확인하고 `Temp/FocusCaptures/M*.png`로 캡처했다. 실제 패드는 미실행이다.
 - 2026-11-15 HUD 공통 프리팹: 지정 SDK 빌드·Unity 재컴파일·Console 오류 0건. 새 Play 첫 Main `RunOffline` 통과 뒤 Main `맵 에디터` 버튼 → HUD `테스트 플레이`(QuantumPlay) → `메뉴로 종료` → MapEditor(러너 0) → `나가기` → Main을 버튼 콜백으로 확인했다. HUD·불러오기·삭제 확인 팝업을 1600×900으로 캡처했고 지우개/배치 선택 프레임 전환과 확인 팝업 취소를 확인했다. 직접 마우스 배치·실제 삭제·다른 해상도는 실행하지 않았다.
-- MapEditor HUD·PaletteUI·기본 예시 맵 변경을 포함해 `Assembly-CSharp.csproj` 빌드 오류 0건을 확인했다. 경고는 기존 프로젝트 경고 154건이다. 변경된 실행 중 UI의 Game View 캡처와 직접 조작은 아직 확인하지 않았다.
 - 2026-11-15 Mirror 제거 후 Main→MapEditor 진입, 7개 오브젝트 편집본의 HUD 테스트 플레이(QuantumPlay 러너1)→메뉴 종료→MapEditor 복귀(러너0·편집본 7개 복원)→Main 복귀를 Play 모드 API로 확인했다. 수동 조작은 미실행이다. Codex 커밋 `4355286`이 추가한 HUD의 `rotate_icon`·`flip_icon`·`test_icon`에 없는 스크립트 GUID 참조(Missing Script 3개)가 있다.
 - 2026-11-14 팔레트 분리: Unity 재컴파일 오류0. Quantum 매니페스트6종이 새 팔레트로 변환·`ValidateAndApply`를 통과하고 저장 해시와 일치했다. 기존 Mirror 팔레트는 변환기가 `NetworkIdentity`로 거부한다. 준비 화면 전환 중 클릭이 버려지므로 `QuantumProductChecks.Click`은 버튼이 실제로 누를 수 있을 때까지 기다린다. 이 수정 뒤 새 Play 첫 Main 검사 `RunOffline`이 전체 통과했다(장치·복귀·상호작용·이동·정적/로프 재생, Main 왕복, 잔존·Unity 오류0). MapEditor HUD 테스트 플레이 수동 확인은 미실행이다.
 - Quantum 준비 화면의 저장 맵 선택과 오프라인 시작, 미지원 및 잘못된 버전 거부, 준비 화면에서 2.0 파일 내용 보존, 수신 후 Maps에 파일을 쓰지 않는 동작을 확인했다. [개발 Photon과 미실행 조건](CUSTOM_MAP_NETWORK.md#검증).

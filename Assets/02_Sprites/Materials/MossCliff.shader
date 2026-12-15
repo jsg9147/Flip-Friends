@@ -7,6 +7,7 @@ Shader "FlipFriends/Moss Cliff"
         _Moss ("Moss", 2D) = "white" {}
         [PerRendererData] _GridOrigin ("Grid Origin", Vector) = (0,0,0,0)
         [PerRendererData] _OneWay ("One Way", Float) = 0
+        [PerRendererData] _Highlight ("Editor highlight, strength", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -28,6 +29,7 @@ Shader "FlipFriends/Moss Cliff"
             SAMPLER(sampler_Moss);
             float4 _GridOrigin;
             float _OneWay;
+            half4 _Highlight;
 
             struct Varyings
             {
@@ -54,7 +56,7 @@ Shader "FlipFriends/Moss Cliff"
                 if (_OneWay > 0.5)
                 {
                     half3 amber = lerp(half3(0.60, 0.23, 0.035), half3(1, 0.84, 0.30), shape.r);
-                    return half4(amber, shape.a * input.faces.a);
+                    return half4(lerp(amber, _Highlight.rgb, _Highlight.a), shape.a * input.faces.a);
                 }
                 // 카메라 줌과 무관하게 원본 16 PPU 격자에 고정한다.
                 float2 p = (floor(input.grid * 16.0) + 0.5) / 16.0;
@@ -77,7 +79,7 @@ Shader "FlipFriends/Moss Cliff"
                         if (y > 0.9375) rock = max(rock, half3(0.53, 0.89, 0.10));
                     }
                 }
-                return half4(rock, shape.a * input.faces.a);
+                return half4(lerp(rock, _Highlight.rgb, _Highlight.a), shape.a * input.faces.a);
             }
             ENDHLSL
         }

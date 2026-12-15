@@ -3,9 +3,14 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer))]
 public class PlacedObjectView : MonoBehaviour
 {
+    // 지형 셰이더는 렌더러 색을 노출된 면 정보로 쓰므로 선택 표시는 별도 속성으로 전달한다.
+    private static readonly int Highlight = Shader.PropertyToID("_Highlight");
+    private const float HighlightStrength = 0.45f;
+
     private PlacedObjectData data;
     private SpriteRenderer spriteRenderer;
-    private Color originalColor;
+    private SpriteRenderer[] renderers;
+    private Color[] originalColors;
 
     public PlacedObjectData Data => data;
     public SpriteRenderer SpriteRenderer => spriteRenderer;
@@ -20,9 +25,8 @@ public class PlacedObjectView : MonoBehaviour
 
         data = placedObjectData;
         spriteRenderer = GetComponent<SpriteRenderer>();
-        originalColor = spriteRenderer.color;
-        if (spriteRenderer != null && GetComponentsInChildren<SpriteRenderer>(true).Length > 1)
-            spriteRenderer.enabled = false;
+        renderers = GetComponentsInChildren<SpriteRenderer>(true);
+        originalColors = System.Array.ConvertAll(renderers, renderer => renderer.color);
         ApplyDataToTransform();
     }
 
@@ -34,10 +38,22 @@ public class PlacedObjectView : MonoBehaviour
             return;
         }
 
-        spriteRenderer.color = isSelected ? selectionColor : originalColor;
-        foreach (var renderer in GetComponentsInChildren<SpriteRenderer>(true))
-            if (renderer != spriteRenderer)
-                renderer.color = isSelected ? selectionColor : originalColor;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer renderer = renderers[i];
+            if (renderer.sharedMaterial == null || !renderer.sharedMaterial.HasProperty(Highlight))
+            {
+                renderer.color = isSelected ? selectionColor : originalColors[i];
+                continue;
+            }
+
+            var properties = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(properties);
+            Vector4 highlight = selectionColor;
+            highlight.w = isSelected ? HighlightStrength : 0f;
+            properties.SetVector(Highlight, highlight);
+            renderer.SetPropertyBlock(properties);
+        }
     }
 
     public void SetPosition(Vector3 position)

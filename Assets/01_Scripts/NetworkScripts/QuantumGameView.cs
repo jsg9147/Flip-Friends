@@ -42,22 +42,13 @@ namespace FlipFriends.Network
         private readonly (Hint Kind, int Target, string Primary, string Secondary)[] currentHints =
             new (Hint, int, string, string)[QuantumGameContent.MaxPlayers];
         private readonly StringBuilder hintText = new();
-        [SerializeField] private Sprite playerSprite;
+        [SerializeField] private MapVisualTheme theme;
         [SerializeField] private AnimationClip[] playerClips;
-        [SerializeField] private Material slimeGel;
         [SerializeField] private Material slimeEffectsMaterial;
-        [SerializeField] private Material finishFlag;
-        [SerializeField] private Material canopyRope;
-        [SerializeField] private Material forestCrate;
-        [SerializeField] private QuantumMotionViews.Art motionArt;
         [SerializeField] private AudioClip jumpClip;
         [SerializeField] private AudioClip shrinkClip;
         [SerializeField] private AudioClip finishClip;
         [Header("지형·오브젝트 스프라이트 (비우면 색 사각형)")]
-        [SerializeField] private Sprite terrainSprite;
-        [SerializeField] private Sprite[] legacyFullTiles;
-        [SerializeField] private Material cliffMaterial;
-        [SerializeField] private Material backdropMaterial;
         [SerializeField] private TileBase[] terrainTileAssets;
         [Header("맵 에셋에 원본 타일맵이 없을 때 윤곽 모양별 타일 번호")]
         [SerializeField, Range(0, 22)] private int fullCellTile = 0;
@@ -124,7 +115,7 @@ namespace FlipFriends.Network
         {
             var flow = QuantumGameFlow.Instance;
             if (flow?.Content == null) { ReturnToMenu(); return; }
-            players = new QuantumPlayerViews(transform, playerSprite, playerClips, slimeGel);
+            players = new QuantumPlayerViews(transform, theme.PlayerSprite, playerClips, theme.SlimeGel);
             effects = gameObject.AddComponent<AudioSource>();
             effects.playOnAwake = false;
             effects.volume = PlayerPrefs.GetFloat("SFXVolume", 1f);
@@ -138,25 +129,16 @@ namespace FlipFriends.Network
                 slimeEffects = new QuantumSlimeEffects(transform, whiteSprite, slimeEffectsMaterial);
                 players.Effects = slimeEffects;
             }
-            if (backdropMaterial != null)
-            {
-                var backdrop = new GameObject("Hollow Backdrop").AddComponent<SpriteRenderer>();
-                backdrop.transform.SetParent(transform, false);
-                backdrop.sprite = whiteSprite;
-                backdrop.sharedMaterial = backdropMaterial;
-                backdrop.sortingOrder = short.MinValue;
-                // 셰이더가 각 분할 카메라의 화면 전체로 펼치는 배경은 시작점에서 멀어져도 컬링하지 않는다.
-                backdrop.localBounds = new Bounds(Vector3.zero, new Vector3(100000, 100000, 1));
-            }
-            boxes = forestCrate != null ? new QuantumBoxViews(transform, whiteSprite, false, forestCrate)
+            theme.CreateBackdrop(transform, whiteSprite);
+            boxes = theme.ForestCrate != null ? new QuantumBoxViews(transform, whiteSprite, false, theme.ForestCrate)
                 : new QuantumBoxViews(transform, boxSprite != null ? boxSprite : whiteSprite, boxSprite == null);
             devices = new QuantumDeviceViews(transform, whiteSprite, status.font, flow.Content);
-            motions = new QuantumMotionViews(transform, whiteSprite, flow.Content, motionArt);
+            motions = new QuantumMotionViews(transform, whiteSprite, flow.Content, theme.MotionArt);
             conveyorIcons = new QuantumConveyorToggleIcons(transform, conveyorToggleIcon, flow.Content);
             cannons = new QuantumCannonViews(transform, whiteSprite, flow.Content);
             cameraRig = new QuantumCameraRig(transform, cameraSettings);
             bool hasTerrainArt = flow.RunningOfficialStage is { } official && TryAddOfficialTerrain(official) ||
-                terrainSprite != null && TryAddTerrainTilemap(flow.Content);
+                theme.TerrainSprite != null && TryAddTerrainTilemap(flow.Content);
             if (!hasTerrainArt)
                 foreach (var box in flow.Content.Boxes) AddBox(box, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
             foreach (var box in flow.Content.Ropes) AddRope(box);
@@ -176,7 +158,7 @@ namespace FlipFriends.Network
             bool hasOriginalOneWay = flow.RunningOfficialStage is { } officialStage && officialStage.SourceStagePrefab != null;
             if (!hasOriginalOneWay)
                 foreach (var platform in flow.Content.OneWayVisuals)
-                    ApplyOneWayMaterial(AddTiled("일방통행 표시 " + platform.id, platform.renderCenter, platform.renderSize, platform.sprite));
+                    theme.ApplyOneWay(AddTiled("일방통행 표시 " + platform.id, platform.renderCenter, platform.renderSize, platform.sprite));
             if (!hasTerrainArt && flow.Content.TerrainContours != null)
             foreach (var contour in flow.Content.TerrainContours)
             for (int i = 0; i < contour.Vertices.Length; i++)
@@ -409,42 +391,8 @@ namespace FlipFriends.Network
                     if (flipX) tilemap.SetTransformMatrix(cell, Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(-1f, 1f, 1f)));
                 }
             }
-            ApplyCliffMaterial(tilemap, renderer);
+            theme.ApplyCliff(tilemap, renderer);
             return true;
-        }
-
-        private void ApplyOneWayMaterial(Renderer renderer)
-        {
-            if (cliffMaterial == null) return;
-            renderer.sharedMaterial = cliffMaterial;
-            var properties = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(properties);
-            properties.SetFloat("_OneWay", 1);
-            renderer.SetPropertyBlock(properties);
-        }
-
-        private bool IsFullTile(Sprite sprite) => sprite != null &&
-            (sprite == terrainSprite || legacyFullTiles != null && Array.IndexOf(legacyFullTiles, sprite) >= 0);
-
-        private void ApplyCliffMaterial(Tilemap map, TilemapRenderer renderer)
-        {
-            if (cliffMaterial == null || terrainSprite == null) return;
-            renderer.sharedMaterial = cliffMaterial;
-            var properties = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(properties);
-            properties.SetVector("_GridOrigin", map.CellToWorld(Vector3Int.zero));
-            renderer.SetPropertyBlock(properties);
-
-            // 런타임 복제본에서만 정사각형 칸의 노출된 위·아래 면을 R/G로 전달한다.
-            // 경사와 부분 타일은 원래 알파와 가장자리를 쓰도록 B를 그대로 남긴다.
-            foreach (var cell in map.cellBounds.allPositionsWithin)
-            {
-                if (!IsFullTile(map.GetSprite(cell))) continue;
-                bool hasTop = !IsFullTile(map.GetSprite(cell + Vector3Int.up));
-                bool hasBottom = !IsFullTile(map.GetSprite(cell + Vector3Int.down));
-                map.RemoveTileFlags(cell, TileFlags.LockColor);
-                map.SetColor(cell, new Color(hasTop ? 1 : 0, hasBottom ? 1 : 0, 0, 1));
-            }
         }
 
         private void AddTerrainPiece(QuantumTerrainPieceVisual piece)
@@ -456,7 +404,7 @@ namespace FlipFriends.Network
             part.transform.localScale = new Vector3(piece.Scale.x, piece.Scale.y, 1f);
             var renderer = part.AddComponent<SpriteRenderer>();
             renderer.sprite = piece.Sprite;
-            if (cliffMaterial != null) renderer.sharedMaterial = cliffMaterial;
+            theme.ApplyCliff(renderer, MapVisualTheme.CellGridOrigin);
             renderer.sortingOrder = 0;
         }
 
@@ -468,7 +416,7 @@ namespace FlipFriends.Network
             part.transform.position = new Vector3(firstCell.x + (flipX ? 0.5f : 2.5f), firstCell.y, 0f);
             var renderer = part.AddComponent<SpriteRenderer>();
             renderer.sprite = GetSlopeUpperSpriteWithoutFootEdge();
-            if (cliffMaterial != null) renderer.sharedMaterial = cliffMaterial;
+            theme.ApplyCliff(renderer, MapVisualTheme.CellGridOrigin);
             renderer.flipX = flipX;
             renderer.sortingOrder = 0;
         }
@@ -508,8 +456,8 @@ namespace FlipFriends.Network
                 tilemapRenderer.enabled = terrain;
                 if (terrain && tilemap == null) tilemapRenderer.enabled = false;
                 if (!tilemapRenderer.enabled || groundCollider == null) continue;
-                if (groundCollider.CompareTag("Ground")) ApplyCliffMaterial(tilemap, tilemapRenderer);
-                else if (groundCollider.CompareTag("Through")) ApplyOneWayMaterial(tilemapRenderer);
+                if (groundCollider.CompareTag("Ground")) theme.ApplyCliff(tilemap, tilemapRenderer);
+                else if (groundCollider.CompareTag("Through")) theme.ApplyOneWay(tilemapRenderer);
             }
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
                 if (renderer is not TilemapRenderer && renderer.GetComponent<TextMeshPro>() == null) renderer.enabled = false;
@@ -676,15 +624,11 @@ namespace FlipFriends.Network
         // 로프 판정 폭은 스프라이트보다 좁다. 줄 그림은 스프라이트 원래 폭으로 두고 높이만 반복한다.
         private void AddRope(QuantumMapBox box)
         {
-            if (canopyRope != null)
+            if (theme.CanopyRope != null)
             {
-                // 나란한 두 줄 사이의 장치 안내와 매달린 슬라임이 잘 보이도록 굵기를 제한한다.
-                const float maxWidth = 0.25f;
-                var size = ToVector(box.Size);
-                size.x = Mathf.Min(size.x, maxWidth);
-                var rope = AddSprite("Canopy Rope", ToVector(box.Center), size, whiteSprite);
-                rope.sharedMaterial = canopyRope;
-                rope.color = new Color32(205, 217, 212, 255);
+                var rope = AddSprite("Canopy Rope", ToVector(box.Center), MapVisualTheme.RopeSize(ToVector(box.Size)), whiteSprite);
+                rope.sharedMaterial = theme.CanopyRope;
+                rope.color = MapVisualTheme.RopeTint;
                 rope.sortingOrder = 1;
                 return;
             }
@@ -697,12 +641,10 @@ namespace FlipFriends.Network
             var center = ToVector(box.Center);
             var size = ToVector(box.Size);
             float side = size.y;
-            if (finishFlag != null)
+            if (theme.FinishFlag != null)
             {
-                // 원화의 48도트 중 깃대 중심은 왼쪽에서 38.5도트 위치다.
-                const float poleOffset = 14.5f / 48;
-                var flag = AddSprite("Star Flag", center - Vector2.right * (side * poleOffset), Vector2.one * side, whiteSprite);
-                flag.sharedMaterial = finishFlag;
+                var flag = AddSprite("Star Flag", MapVisualTheme.FlagCenter(center, side), Vector2.one * side, whiteSprite);
+                flag.sharedMaterial = theme.FinishFlag;
                 return;
             }
             if (goalSprite == null) { AddBox(box, new Color(0.3f, 0.9f, 0.4f, 0.6f), "도착점 표시"); return; }

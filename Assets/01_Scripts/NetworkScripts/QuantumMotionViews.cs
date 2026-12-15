@@ -23,7 +23,7 @@ namespace FlipFriends.Network
             [SerializeField] private Material toggleOn;
             [SerializeField] private Sprite[] thornSprites;
 
-            internal (Material idle, Material active) SelectSwitch(FlipFriendsStageSwitchConfig config, Sprite original)
+            public (Material idle, Material active) SelectSwitch(FlipFriendsStageSwitchConfig config, Sprite original)
             {
                 // 별도의 모양을 가진 전환 장치와 복합 감지 구역은 기존 표식을 유지한다.
                 if (!config.IsDoor)
@@ -32,7 +32,7 @@ namespace FlipFriends.Network
                 return (config.DetectPlayers ? playerPad : cratePad, pressedPad);
             }
 
-            internal Material Select(QuantumMotionSource source)
+            public Material Select(QuantumMotionSource source)
             {
                 // 레이저와 트램펄린은 이동 장치와 같은 경로를 쓰므로 원본 애니메이션을 유지한다.
                 if (source.spriteFrames?.Length > 0) return null;
@@ -55,7 +55,7 @@ namespace FlipFriends.Network
         private readonly Dictionary<int, TilemapRenderer> toggleTilemaps = new();
         private readonly Dictionary<int, (Transform root, Vector3 origin, Animator[] segments, SpriteRenderer[] sprites)> conveyorVisuals = new();
         private readonly QuantumMapConversion content;
-        internal static readonly Color HazardTint = new Color32(255, 103, 79, 255);
+        public static readonly Color HazardTint = new Color32(255, 103, 79, 255);
         private static readonly Color ClockwiseColor = new(.35f, .43f, .88f, 1);
         private static readonly Color CounterclockwiseColor = new(.86f, .29f, .3f, 1);
 

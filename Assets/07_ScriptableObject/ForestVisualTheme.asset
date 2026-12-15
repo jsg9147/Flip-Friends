@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 413649e5fc241714db15bf27758ea803, type: 3}
+  m_Name: ForestVisualTheme
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Network.MapVisualTheme
+  playerSprite: {fileID: 21300000, guid: dd308fd9013882041bfa7934d5bf101b, type: 3}
+  slimeGel: {fileID: 2100000, guid: 5a00b5179bb152f46a67034a84ade011, type: 2}
+  finishFlag: {fileID: 2100000, guid: cab829f75858563429b2cf7805453031, type: 2}
+  canopyRope: {fileID: 2100000, guid: f24d202350aaca14b980901c990ecf4a, type: 2}
+  forestCrate: {fileID: 2100000, guid: 3ea42fdc324ce7447b2b764b3fc781f5, type: 2}
+  motionArt:
+    lift: {fileID: 2100000, guid: 94c20f0914399f3408af626910b59d3d, type: 2}
+    dropBlock: {fileID: 2100000, guid: a200f4693a126204b9c9f3475856be32, type: 2}
+    emberBurr: {fileID: 2100000, guid: bc6ab93d755dce0468a86a37ea5a7f0a, type: 2}
+    cratePad: {fileID: 2100000, guid: 1add6c9102f403d4caaa38275b0c009f, type: 2}
+    playerPad: {fileID: 2100000, guid: 90740233a10183843a37cef6c990c410, type: 2}
+    pressedPad: {fileID: 2100000, guid: f3ff02e6d2bdf2847bfc005e14564420, type: 2}
+    toggleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
+    toggleOff: {fileID: 2100000, guid: 56bddc1ddf3ba7d4cb8ae3b77b50b8a1, type: 2}
+    toggleOn: {fileID: 2100000, guid: e4c5b01407b56604a83b6a490261200f, type: 2}
+    thornSprites:
+    - {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+    - {fileID: 2509678531057146819, guid: 2eae93fd10cd581449b5f893dfe64071, type: 3}
+  terrainSprite: {fileID: 3644197827239678683, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+  legacyFullTiles:
+  - {fileID: 6425079932770063860, guid: 2ae395c95a7d53843b8a65291039a5a2, type: 3}
+  - {fileID: 1917720122, guid: d82224df82b9fa04e85a289ec972439f, type: 3}
+  - {fileID: -1774709895, guid: 691ad1d8be8e86b42817d403eec8351f, type: 3}
+  cliffMaterial: {fileID: 2100000, guid: 06ba5cb4ce6f231459ab5af219a4420a, type: 2}
+  backdropMaterial: {fileID: 2100000, guid: 6964d045f2df31241a41c6b52b3d4f46, type: 2}

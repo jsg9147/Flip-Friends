@@ -175,15 +175,19 @@ public class PaletteUI : MonoBehaviour
         }
 
         var icon = btnObj.transform.Find("Icon");
+        // 배치되는 그림과 같은 재질로 그린 아이콘을 먼저 쓰고, 새 그림이 없는 항목만 저장된 아이콘을 쓴다.
+        Sprite rendered = ObjectPlacer.instance != null ? ObjectPlacer.instance.GetPaletteIcon(entry) : null;
         if (icon == null)
         {
             Debug.LogWarning($"팔레트 버튼에 Icon 자식이 없습니다: {entry.id}", btnObj);
         }
-        else if (entry.paletteIcon != null || entry.thumbnail != null)
+        else if (rendered != null || entry.paletteIcon != null || entry.thumbnail != null)
         {
             Image image = icon.GetComponent<Image>();
-            image.sprite = entry.paletteIcon != null ? entry.paletteIcon : entry.thumbnail;
-            if (entry.paletteIcon != null || isGrid)
+            image.sprite = rendered != null ? rendered : entry.paletteIcon != null ? entry.paletteIcon : entry.thumbnail;
+            // 프리팹의 회색 틴트는 옛 흰 타일용이라 새 그림에는 원래 색을 쓴다.
+            if (rendered != null) image.color = Color.white;
+            if (rendered != null || entry.paletteIcon != null || isGrid)
                 image.preserveAspect = true;
         }
         else

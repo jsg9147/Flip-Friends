@@ -592,7 +592,7 @@ public static class QuantumOfficialStageWriter
             renderAngle = renderAngle, sprite = renderer.sprite, flipX = renderer.flipX };
     }
 
-    private static SpriteRenderer GetDeviceRenderer(Component device)
+    internal static SpriteRenderer GetDeviceRenderer(Component device)
     {
         var ownRenderer = device.GetComponent<SpriteRenderer>();
         var child = (device.transform.Find("Visual") ?? device.transform.Find("Sprite"))?.GetComponent<SpriteRenderer>();

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using FlipFriends.Maps;
+using FlipFriends.Network;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,6 +35,8 @@ public sealed class OfficialMapEditorWindow : EditorWindow
     private GUIContent[] gimmickLabels;
     private GameObject selectedGimmick;
     private bool showRegistration;
+    private OfficialMapPreview preview;
+    private bool isPreviewEnabled = true;
     private string fileName = "", displayName = "";
 
     [MenuItem("Tools/Flip Friends/공식 맵 에디터")]
@@ -52,6 +55,33 @@ public sealed class OfficialMapEditorWindow : EditorWindow
         SceneView.duringSceneGui -= OnScene;
         Undo.undoRedoPerformed -= ResetStatus;
         CancelDrag();
+        ClosePreview();
+    }
+
+    private void ClosePreview()
+    {
+        preview?.Dispose();
+        preview = null;
+    }
+
+    // Prefab Mode를 닫거나 다른 맵을 열면 이전 복제본을 정리하고 원본 그리기를 되돌린다.
+    private void UpdatePreview()
+    {
+        var stage = isPreviewEnabled && !EditorApplication.isPlayingOrWillChangePlaymode ? Current() : null;
+        if (preview != null && preview.Stage != stage) ClosePreview();
+        if (stage == null) return;
+        if (preview == null)
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<MapVisualTheme>(MapVisualTheme.AssetPath);
+            if (theme == null)
+            {
+                isPreviewEnabled = false;
+                Debug.LogWarning($"맵 그림 에셋을 찾지 못해 원본 그림으로 표시합니다. {MapVisualTheme.AssetPath}");
+                return;
+            }
+            preview = new OfficialMapPreview(stage, theme);
+        }
+        preview.Refresh();
     }
 
     private void OnProjectChange() { paths = null; Repaint(); }
@@ -80,6 +110,7 @@ public sealed class OfficialMapEditorWindow : EditorWindow
     private void OnInspectorUpdate()
     {
         if (editing != Current()) Repaint();
+        UpdatePreview();
     }
 
     private void OnGUI()
@@ -179,7 +210,17 @@ public sealed class OfficialMapEditorWindow : EditorWindow
             EditorGUILayout.HelpBox("시작점과 도착점을 각각 하나 이상 두세요.", MessageType.Warning);
 
         EditorGUILayout.Space(8);
-        EditorGUILayout.LabelField("Scene 도구", EditorStyles.boldLabel);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            EditorGUILayout.LabelField("Scene 도구", EditorStyles.boldLabel);
+            bool isEnabled = GUILayout.Toggle(isPreviewEnabled, "플레이 화면 그림으로 보기", GUILayout.ExpandWidth(false));
+            if (isEnabled != isPreviewEnabled)
+            {
+                isPreviewEnabled = isEnabled;
+                UpdatePreview();
+                SceneView.RepaintAll();
+            }
+        }
         int next = GUILayout.SelectionGrid(brush == Brush.Gimmick ? -1 : (int)brush, Labels, 5, GUILayout.Height(54));
         if (next >= 0 && next != (int)brush) SetBrush((Brush)next);
         DrawPalette(root);
@@ -302,6 +343,8 @@ public sealed class OfficialMapEditorWindow : EditorWindow
 
     private void OnScene(SceneView view)
     {
+        // 창이 다른 탭에 가려 OnGUI가 돌지 않아도 방금 연 맵의 그림은 바뀌어야 한다.
+        if (Event.current.type == EventType.Layout) UpdatePreview();
         if (EditorApplication.isPlayingOrWillChangePlaymode || editing == null || editing != Current()) return;
         var root = editing.prefabContentsRoot;
         var e = Event.current;
