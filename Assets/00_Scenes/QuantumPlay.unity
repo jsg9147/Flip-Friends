@@ -157,10 +157,34 @@ MonoBehaviour:
   - {fileID: 7400000, guid: 2cd6279c024091340b1bd952dd99c8cf, type: 2}
   - {fileID: 7400000, guid: 81c417ff9af99834abac0d1b3f0cf745, type: 2}
   - {fileID: 7400000, guid: 8fad234c723386c4ab15a6513cfb1113, type: 2}
+  slimeGel: {fileID: 2100000, guid: 5a00b5179bb152f46a67034a84ade011, type: 2}
+  slimeEffectsMaterial: {fileID: 2100000, guid: 53104c94225908346863b520e4bf52c9, type: 2}
+  finishFlag: {fileID: 2100000, guid: cab829f75858563429b2cf7805453031, type: 2}
+  canopyRope: {fileID: 2100000, guid: f24d202350aaca14b980901c990ecf4a, type: 2}
+  forestCrate: {fileID: 2100000, guid: 3ea42fdc324ce7447b2b764b3fc781f5, type: 2}
+  motionArt:
+    lift: {fileID: 2100000, guid: 94c20f0914399f3408af626910b59d3d, type: 2}
+    dropBlock: {fileID: 2100000, guid: a200f4693a126204b9c9f3475856be32, type: 2}
+    emberBurr: {fileID: 2100000, guid: bc6ab93d755dce0468a86a37ea5a7f0a, type: 2}
+    cratePad: {fileID: 2100000, guid: 1add6c9102f403d4caaa38275b0c009f, type: 2}
+    playerPad: {fileID: 2100000, guid: 90740233a10183843a37cef6c990c410, type: 2}
+    pressedPad: {fileID: 2100000, guid: f3ff02e6d2bdf2847bfc005e14564420, type: 2}
+    toggleSprite: {fileID: 86894960, guid: f93fb462736f11740981080742fb12a1, type: 3}
+    toggleOff: {fileID: 2100000, guid: 56bddc1ddf3ba7d4cb8ae3b77b50b8a1, type: 2}
+    toggleOn: {fileID: 2100000, guid: e4c5b01407b56604a83b6a490261200f, type: 2}
+    thornSprites:
+    - {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+    - {fileID: 2509678531057146819, guid: 2eae93fd10cd581449b5f893dfe64071, type: 3}
   jumpClip: {fileID: 8300000, guid: f741aec410173784ea7b4a1173b5cace, type: 3}
   shrinkClip: {fileID: 8300000, guid: 89189582c9b313a4682c9ee27760adc3, type: 3}
   finishClip: {fileID: 8300000, guid: 61bbb79df60179e4f9d624bdd3124efa, type: 3}
   terrainSprite: {fileID: 3644197827239678683, guid: 4e021f219933b3743a9861c4d2e6de13, type: 3}
+  legacyFullTiles:
+  - {fileID: 6425079932770063860, guid: 2ae395c95a7d53843b8a65291039a5a2, type: 3}
+  - {fileID: 1917720122, guid: d82224df82b9fa04e85a289ec972439f, type: 3}
+  - {fileID: -1774709895, guid: 691ad1d8be8e86b42817d403eec8351f, type: 3}
+  cliffMaterial: {fileID: 2100000, guid: 06ba5cb4ce6f231459ab5af219a4420a, type: 2}
+  backdropMaterial: {fileID: 2100000, guid: 6964d045f2df31241a41c6b52b3d4f46, type: 2}
   terrainTileAssets:
   - {fileID: 11400000, guid: 2a6d3828fa88c15428e49f1ff1d85a9e, type: 2}
   - {fileID: 11400000, guid: fec0c55774f50c344aed90c6b3811b23, type: 2}
@@ -207,6 +231,7 @@ MonoBehaviour:
   mapTitleText: {fileID: 714492302}
   statusPanel: {fileID: 1326129065}
   resultBanner: {fileID: 341057799}
+  resultMessageText: {fileID: 407777336}
   retryButton: {fileID: 1541040090}
   resultMenuButton: {fileID: 1701302307}
   cameraSettings:
@@ -231,7 +256,6 @@ Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
-  resultMessageText: {fileID: 407777336}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 311721674}
   serializedVersion: 2
