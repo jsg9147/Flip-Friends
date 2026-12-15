@@ -648,7 +648,7 @@ public static class QuantumOfficialStageWriter
         return items;
     }
 
-    private static void ValidateComponents(GameObject root, string stageId)
+    internal static void ValidateComponents(GameObject root, string stageId)
     {
         foreach (var component in root.GetComponentsInChildren<Component>(true))
         {
