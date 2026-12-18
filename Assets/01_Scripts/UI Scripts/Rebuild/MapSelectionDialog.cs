@@ -15,6 +15,7 @@ using Navigation = UnityEngine.UI.Navigation;
 public sealed class MapSelectionDialog : MonoBehaviour
 {
     private const float RowHeight = 72f;
+    private const float CourseHeight = 132f;
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
     private static readonly Color32 WarningColor = new(166, 43, 51, 255);
@@ -48,6 +49,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
         public string Name { get; }
         public int OfficialIndex { get; }
         public SavedMapListEntry Saved { get; }
+        public TMP_Text RouteHint { get; set; }
 
         public Choice(string name, int officialIndex, SavedMapListEntry saved)
         {
@@ -71,6 +73,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private static bool HasSavedTab => !DemoBuild.IsActive;
     private static MapTab LastTab => HasSavedTab ? MapTab.Saved : MapTab.Coop;
     private Texture2D previewTexture;
+    private Texture2D courseTexture;
     private int soloCount;
     private int coopCount;
     private int savedCount;
@@ -173,6 +176,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
         foreach (var row in rows)
         {
             row.Button.Text = ChoiceName(row.Choice);
+            if (row.Choice.RouteHint != null)
+                row.Choice.RouteHint.text = RouteText(row.Choice);
             if (row.Badge != null)
                 row.Badge.text = BadgeText(row.Choice);
         }
@@ -225,6 +230,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
             if (isApplied) badge = AddRowBadge(row, BadgeText(choice), BadgeBackgroundColor, BadgeTextColor);
             else if (choice == dailyPick) badge = AddRowBadge(row, BadgeText(choice), BadgeTextColor, BadgeBackgroundColor);
             else if (isInvalid) badge = AddRowBadge(row, GameLanguage.Source("오류"), WarningColor, new Color32(246, 241, 220, 255));
+            if (choice.OfficialIndex >= 0 && !DemoBuild.IsActive)
+                FormatCourse(row, choice, rows.Count + 1, badge);
             row.Button.onClick.AddListener(() => SelectDraft(choice));
             rows.Add((row, choice, badge));
         }
@@ -275,6 +282,41 @@ public sealed class MapSelectionDialog : MonoBehaviour
                 : GameLanguage.Source("다른 탭에서 맵을 선택할 수 있습니다.");
         if (emptyActionButton != null)
             emptyActionButton.gameObject.SetActive(!IsShowingSaved && savedCount > 0);
+    }
+
+    private string RouteText(Choice choice) =>
+        GameLanguage.Lookup("route." + flow.OfficialStages[choice.OfficialIndex].StageId, string.Empty);
+
+    private void FormatCourse(PixelButton row, Choice choice, int number, TMP_Text badge)
+    {
+        var hint = RouteText(choice);
+        if (string.IsNullOrEmpty(hint)) return;
+        ((RectTransform)row.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, CourseHeight);
+        var index = AddRowBadge(row, number.ToString("00"), BadgeBackgroundColor, BadgeTextColor);
+        var plate = (RectTransform)index.transform.parent;
+        plate.name = "Course Number";
+        plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0, .5f);
+        plate.sizeDelta = new Vector2(54, 42);
+        plate.anchoredPosition = new Vector2(26, 20);
+        index.fontSizeMax = 23;
+        if (badge != null)
+            ((RectTransform)badge.transform.parent).anchoredPosition = new Vector2(-24, 20);
+        var title = row.Label.rectTransform;
+        title.anchorMin = new Vector2(0, .5f);
+        title.anchorMax = new Vector2(1, .5f);
+        title.offsetMin = new Vector2(94, -2);
+        title.offsetMax = new Vector2(badge == null ? -24 : -124, 44);
+        row.SetFontRange(18, 28);
+
+        var subtitle = Instantiate(row.Label, row.transform);
+        subtitle.name = "Route Hint";
+        subtitle.raycastTarget = false;
+        subtitle.text = hint;
+        subtitle.fontSizeMin = 15;
+        subtitle.fontSizeMax = 20;
+        subtitle.rectTransform.offsetMin = new Vector2(28, -48);
+        subtitle.rectTransform.offsetMax = new Vector2(-24, -8);
+        choice.RouteHint = subtitle;
     }
 
     private static TMP_Text AddRowBadge(PixelButton row, string text, Color32 backgroundColor, Color32 textColor)
@@ -353,7 +395,11 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void SelectDraft(Choice choice)
     {
         draft = choice;
-        foreach (var (button, item, _) in rows) button.SetHighlighted(item == draft);
+        foreach (var (button, item, _) in rows)
+        {
+            button.SetHighlighted(item == draft);
+            if (item.RouteHint != null) item.RouteHint.color = button.Label.color;
+        }
 
         terrainPreview.enabled = false;
         confirmButton.Button.interactable = false;
@@ -373,7 +419,8 @@ public sealed class MapSelectionDialog : MonoBehaviour
         {
             try
             {
-                string encoded;
+                string encoded = null;
+                terrainPreview.texture = previewTexture;
                 string appliedTag = IsCurrentlyApplied(choice) ? GameLanguage.Source(" · 현재 적용 중") : string.Empty;
                 if (choice.Saved != null)
                 {
@@ -393,7 +440,14 @@ public sealed class MapSelectionDialog : MonoBehaviour
                 {
                     var stage = flow.OfficialStages[choice.OfficialIndex];
                     detailInfo.text = GameLanguage.Source("공식 맵 · 최소 {0}명 · 최대 {1}명{2}", stage.MinimumPlayers, QuantumGameContent.MaxPlayers, appliedTag);
-                    encoded = QuantumLobbyPreview.Encode(stage.ValidateAndApply(new RuntimeConfig()));
+                    var map = stage.ValidateAndApply(new RuntimeConfig());
+                    if (choice.RouteHint != null)
+                    {
+                        courseTexture ??= CoursePreview.CreateTexture();
+                        CoursePreview.Paint(courseTexture, stage, map);
+                        terrainPreview.texture = courseTexture;
+                    }
+                    else encoded = QuantumLobbyPreview.Encode(map);
                     if (MapCompletionTarget.TryCreateOfficial("official." + stage.StageId, stage.CompletionRevision, out var target))
                     {
                         int players = Math.Max(stage.MinimumPlayers, lobbyAtOpen?.MemberCount ?? (isOnlineCreation ? 1 : flow.PlayerCount));
@@ -409,7 +463,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
                     }
                 }
 
-                terrainPreview.enabled = QuantumLobbyPreview.TryPaint(previewTexture, encoded,
+                terrainPreview.enabled = terrainPreview.texture == courseTexture || QuantumLobbyPreview.TryPaint(previewTexture, encoded,
                     TerrainColor, TerrainBackgroundColor);
                 confirmButton.Button.interactable = terrainPreview.enabled;
                 SetPreviewPlaceholder(terrainPreview.enabled ? string.Empty : GameLanguage.Source("지형 미리보기를 표시할 수 없습니다"));
@@ -505,5 +559,6 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void OnDestroy()
     {
         if (previewTexture != null) Destroy(previewTexture);
+        if (courseTexture != null) Destroy(courseTexture);
     }
 }
