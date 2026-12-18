@@ -80,10 +80,11 @@ namespace FlipFriends.Network
             public (Material idle, Material active) SelectSwitch(FlipFriendsStageSwitchConfig config, Sprite original)
             {
                 // 별도의 모양을 가진 전환 장치와 복합 감지 구역은 기존 표식을 유지한다.
-                // 전용 그림이 없는 버튼은 색 사각형 대신 감지판 그림을 쓴다.
-                if (!config.IsDoor && pressedPad != null && (original == null || IsPlaceholder(original))) return (cratePad, pressedPad);
                 if (!config.IsDoor)
-                    return toggleSprite != null && original == toggleSprite && toggleOn != null ? (toggleOff, toggleOn) : default;
+                {
+                    bool isToggle = original == null || IsPlaceholder(original) || original == toggleSprite;
+                    return isToggle && toggleOff != null && toggleOn != null ? (toggleOff, toggleOn) : default;
+                }
                 if (config.DetectPlayers == config.DetectBoxes || pressedPad == null) return default;
                 return (config.DetectPlayers ? playerPad : cratePad, pressedPad);
             }
@@ -108,6 +109,7 @@ namespace FlipFriends.Network
         private static readonly Color DropWarning = new Color32(255, 90, 60, 255);
         private readonly SpriteRenderer[] views;
         private readonly SpriteRenderer[] switches;
+        private const float ToggleLiftRatio = 0.08f;
         private readonly (Material idle, Material active)[] switchArt;
         private readonly SpriteRenderer[] resetButtons;
         private readonly bool[] doors;
@@ -118,6 +120,10 @@ namespace FlipFriends.Network
         public static readonly Color HazardTint = new Color32(255, 103, 79, 255);
         private static readonly Color ClockwiseColor = new(.35f, .43f, .88f, 1);
         private static readonly Color CounterclockwiseColor = new(.86f, .29f, .3f, 1);
+
+        // 얇은 판정의 아랫면에 버튼 끝을 맞추고 그림만 가로 폭 기준 정사각형으로 표시한다.
+        public static Vector2 ToggleCenter(Vector2 center, Vector2 size) =>
+            center + Vector2.up * ((size.x - size.y) * 0.5f);
 
         public QuantumMotionViews(Transform parent, Sprite fallback, QuantumMapConversion source, MapVisualTheme theme)
         {
@@ -147,10 +153,13 @@ namespace FlipFriends.Network
                 if (button.IsDoor && button.Target >= 0) doors[button.Target] = true;
                 var go = new GameObject("스위치 표시 " + button.Id);
                 go.transform.SetParent(parent, false);
-                go.transform.position = new Vector3(button.Center.X.AsFloat, button.Center.Y.AsFloat);
-                go.transform.localScale = new Vector3(2 * button.HalfSize.X.AsFloat, 2 * button.HalfSize.Y.AsFloat, 1);
+                var center = new Vector2(button.Center.X.AsFloat, button.Center.Y.AsFloat);
+                var size = new Vector2(2 * button.HalfSize.X.AsFloat, 2 * button.HalfSize.Y.AsFloat);
                 var renderer = go.AddComponent<SpriteRenderer>();
                 switchArt[i] = art?.SelectSwitch(button, visual.idleSprite) ?? default;
+                bool isToggle = !button.IsDoor && switchArt[i].idle != null;
+                go.transform.position = isToggle ? ToggleCenter(center, size) : center;
+                go.transform.localScale = new Vector3(size.x, isToggle ? size.x : size.y, 1);
                 renderer.sprite = switchArt[i].idle != null || visual.idleSprite == null ? fallback : visual.idleSprite;
                 if (switchArt[i].idle != null)
                 {
@@ -312,7 +321,13 @@ namespace FlipFriends.Network
                     }
                     if (!config.IsDoor)
                     {
-                        renderer.transform.position = new Vector2(position.X.AsFloat, position.Y.AsFloat);
+                        var size = new Vector2(2 * config.HalfSize.X.AsFloat, 2 * config.HalfSize.Y.AsFloat);
+                        var origin = ToggleCenter(new Vector2(position.X.AsFloat, position.Y.AsFloat), size);
+                        // 그룹 상태는 다른 버튼으로도 바뀌므로 이 버튼의 마지막 작동 틱만 사용한다.
+                        int elapsed = frame.Number - (button.ReadyFrame - config.CooldownTicks);
+                        float progress = button.ReadyFrame > 0 ? Mathf.Clamp01(elapsed / (float)FlipFriendsMotionSystem.SwitchRecoveryTicks) : 0f;
+                        float lift = 4f * progress * (1f - progress) * size.x * ToggleLiftRatio;
+                        renderer.transform.position = origin + Vector2.up * lift;
                         continue;
                     }
                     // 눌린 높이가 바뀌어도 바닥과 함께 움직이며 실제 감지 영역의 중심을 유지한다.

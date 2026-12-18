@@ -5,6 +5,7 @@ namespace Quantum
     public unsafe class FlipFriendsMotionSystem : SystemMainThread
     {
         private static readonly FP Tolerance = FP.FromRaw(16);
+        public const int SwitchRecoveryTicks = 10;
 
         public override void Update(Frame frame)
         {
@@ -133,13 +134,18 @@ namespace Quantum
                         if (!box.RespawnPending && box.RespawnFrame != frame.Number &&
                             Overlap(transform.Position, box.HalfSize, buttonCenter, config.HalfSize)) contacts++;
                 }
+                bool isNewHit = state->Contacts == 0 && contacts > 0;
                 state->Contacts = contacts;
                 if (config.IsDoor)
                 {
                     state->Active = contacts > 0;
                     continue;
                 }
-                if (contacts == 0 || frame.Number < state->ReadyFrame) continue;
+                // 계속 누를 때만 작성한 반복 간격을 적용하고, 다시 점프하면 버튼 복귀 직후부터 받는다.
+                int ready = state->ReadyFrame;
+                if (isNewHit && config.CooldownTicks > SwitchRecoveryTicks)
+                    ready -= config.CooldownTicks - SwitchRecoveryTicks;
+                if (contacts == 0 || frame.Number < ready) continue;
                 state->ReadyFrame = frame.Number + config.CooldownTicks;
                 if (config.Target < 0) { FlipFriendsConveyorSystem.Toggle(frame, config.ConveyorAnchor); continue; }
                 var motions = frame.Filter<FlipFriendsMotion>();

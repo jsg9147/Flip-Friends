@@ -63,7 +63,8 @@ internal sealed class OfficialMapPreview : IDisposable
 
     private void OnTilesChanged(Tilemap map, Tilemap.SyncTile[] tiles)
     {
-        if (map != null && map.gameObject.scene == stage.scene && !IsPreview(map.transform)) isTerrainDirty = true;
+        // 로프 끝 장식은 위아래 지형에 따라 달라지므로 장치도 다시 그린다.
+        if (map != null && map.gameObject.scene == stage.scene && !IsPreview(map.transform)) isTerrainDirty = areDevicesDirty = true;
         if (isTerrainDirty) SceneView.RepaintAll();
     }
 
@@ -132,6 +133,8 @@ internal sealed class OfficialMapPreview : IDisposable
     private void RebuildDevices()
     {
         devices = NewGroup("Devices", devices, hiddenDevices);
+        var ropes = stage.prefabContentsRoot.GetComponentsInChildren<QuantumStageRope>();
+        var solidMaps = Array.FindAll(stage.prefabContentsRoot.GetComponentsInChildren<Tilemap>(), IsSolidMap);
         foreach (var item in stage.prefabContentsRoot.GetComponentsInChildren<MonoBehaviour>())
         {
             if (item == null || !item.enabled) continue;
@@ -147,6 +150,10 @@ internal sealed class OfficialMapPreview : IDisposable
                     break;
                 case QuantumStageRope rope when theme.CanopyRope != null:
                     Add(item, position, MapVisualTheme.RopeSize(rope.Size), theme.CanopyRope, 1).color = MapVisualTheme.RopeTint;
+                    foreach (var part in theme.AddRopeEnds(devices.transform, whiteSprite, position, rope.Size,
+                        point => Array.Exists(solidMaps, map => map.HasTile(map.WorldToCell(point))),
+                        point => Array.Exists(ropes, other => other.enabled && new Rect((Vector2)other.transform.position - other.Size * 0.5f, other.Size).Contains(point))))
+                        part.gameObject.hideFlags = HideFlags.HideAndDontSave;
                     break;
                 case QuantumStageBox when theme.ForestCrate != null:
                     Add(item, position, Vector2.one * QuantumStageBox.Size, theme.ForestCrate, 11);
@@ -173,6 +180,12 @@ internal sealed class OfficialMapPreview : IDisposable
             if (original.enabled && original.sprite != null && !hiddenDevices.Contains(original)) AddCopy(original, original.color);
     }
 
+    // 플레이 화면과 같이 판정이 있는 고정 지형과 일방통행만 로프를 거는 곳으로 본다.
+    private static bool IsSolidMap(Tilemap map) =>
+        map.TryGetComponent<TilemapRenderer>(out var renderer) && renderer.enabled &&
+        map.GetComponent<TilemapCollider2D>() != null && map.GetComponent<QuantumStageTerrainToggle>() == null &&
+        (map.CompareTag("Ground") || map.CompareTag("Through"));
+
     private void AddSwitch(QuantumStageSwitch button)
     {
         if (button.Target == null && button.Conveyor == null || !button.TryGetComponent<BoxCollider2D>(out var area)) return;
@@ -183,7 +196,10 @@ internal sealed class OfficialMapPreview : IDisposable
         {
             IsDoor = source.isDoor, DetectPlayers = source.detectPlayers, DetectBoxes = source.detectBoxes,
         }, idleSprite).idle;
-        if (material != null) Add(button, button.transform.TransformPoint(area.offset), area.size, material, 7);
+        if (material == null) return;
+        Vector2 center = button.transform.TransformPoint(area.offset);
+        if (source.isDoor) Add(button, center, area.size, material, 7);
+        else Add(button, QuantumMotionViews.ToggleCenter(center, area.size), Vector2.one * area.size.x, material, 7);
     }
 
     private void AddConveyor(QuantumStageConveyor belt)
