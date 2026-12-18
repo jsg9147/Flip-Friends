@@ -10,6 +10,7 @@ public sealed class MapObjectDisplay : IDisposable
 {
     private const string OneWayPrefix = "terrain.oneway.";
     private const string TerrainPrefix = "terrain.";
+    private const string RopeArtName = "Canopy Rope";
     private const string SlopeUpperSpriteName = "gemini_gentle_slope_upper";
     private const int IconPixels = 96;
     private const int IconDeviceLength = 2;
@@ -25,6 +26,7 @@ public sealed class MapObjectDisplay : IDisposable
     private readonly MapDeviceDisplay devices;
     private Sprite clippedSlopeUpperSprite;
     private Material iconMaterial;
+    private GameObject ropeEnds;
 
     public MapObjectDisplay(MapVisualTheme theme)
     {
@@ -95,6 +97,36 @@ public sealed class MapObjectDisplay : IDisposable
             view.SpriteRenderer.color = MapVisualTheme.CliffFaces(
                 !occupied.Contains(cell + Vector2Int.up), !occupied.Contains(cell + Vector2Int.down));
         }
+        RefreshRopeEnds(views);
+    }
+
+    // 로프 끝 장식은 위아래 이웃에 따라 달라지므로 배치가 바뀔 때마다 전부 다시 만든다.
+    private void RefreshRopeEnds(IReadOnlyList<PlacedObjectView> views)
+    {
+        if (theme == null) return;
+        if (ropeEnds == null) ropeEnds = Own(new GameObject("Rope Ends"));
+        foreach (Transform previous in ropeEnds.transform) Object.Destroy(previous.gameObject);
+
+        var solid = new HashSet<Vector2Int>();
+        var ropes = new List<Bounds>();
+        foreach (PlacedObjectView view in views)
+        {
+            if (view == null || view.Data == null) continue;
+            if (view.Data.prefabID == QuantumMapConverter.Rope)
+            {
+                Transform art = view.transform.Find(RopeArtName);
+                if (art != null && art.TryGetComponent(out SpriteRenderer rope)) ropes.Add(rope.bounds);
+            }
+            else if (view.Data.prefabID.StartsWith(TerrainPrefix, StringComparison.Ordinal))
+            {
+                solid.Add(CellOf(view));
+            }
+        }
+
+        foreach (Bounds rope in ropes)
+            theme.AddRopeEnds(ropeEnds.transform, whiteSprite, rope.center, rope.size,
+                point => solid.Contains(Vector2Int.RoundToInt(point)),
+                point => ropes.Exists(other => other.Contains(new Vector3(point.x, point.y, other.center.z))));
     }
 
     // 아이콘 카메라에는 씬의 2D 조명이 닿지 않아 기본 스프라이트 재질이 검게 찍힌다.
@@ -175,8 +207,8 @@ public sealed class MapObjectDisplay : IDisposable
         {
             if (theme.PlayerSprite == null || theme.SlimeGel == null) return false;
             SpriteRenderer slime = AddPart(parent, "Slime", Vector2.zero, Vector2.one, theme.PlayerSprite);
-            theme.ApplySpawnSlime(slime);
             slime.sortingOrder = 2;
+            theme.ApplySpawnSlime(slime);
             return true;
         }
 
@@ -194,7 +226,7 @@ public sealed class MapObjectDisplay : IDisposable
 
         if (entry.id == QuantumMapConverter.Rope && theme.CanopyRope != null)
         {
-            SpriteRenderer rope = AddPart(parent, "Canopy Rope", area.offset, MapVisualTheme.RopeSize(area.size), whiteSprite);
+            SpriteRenderer rope = AddPart(parent, RopeArtName, area.offset, MapVisualTheme.RopeSize(area.size), whiteSprite);
             rope.sharedMaterial = theme.CanopyRope;
             rope.color = MapVisualTheme.RopeTint;
             rope.sortingOrder = 1;

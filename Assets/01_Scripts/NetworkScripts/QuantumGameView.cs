@@ -115,7 +115,7 @@ namespace FlipFriends.Network
         {
             var flow = QuantumGameFlow.Instance;
             if (flow?.Content == null) { ReturnToMenu(); return; }
-            players = new QuantumPlayerViews(transform, theme.PlayerSprite, playerClips, theme.SlimeGel);
+            players = new QuantumPlayerViews(transform, theme.PlayerSprite, playerClips, theme.SlimeGel, theme.Expressions);
             effects = gameObject.AddComponent<AudioSource>();
             effects.playOnAwake = false;
             effects.volume = PlayerPrefs.GetFloat("SFXVolume", 1f);
@@ -141,7 +141,7 @@ namespace FlipFriends.Network
                 theme.TerrainSprite != null && TryAddTerrainTilemap(flow.Content);
             if (!hasTerrainArt)
                 foreach (var box in flow.Content.Boxes) AddBox(box, new Color(0.2f, 0.4f, 0.4f), "정적 지형 표시");
-            foreach (var box in flow.Content.Ropes) AddRope(box);
+            foreach (var box in flow.Content.Ropes) AddRope(box, flow.Content);
             foreach (var box in flow.Content.Goals) AddGoal(box);
             foreach (var trap in flow.Content.TrapVisuals)
                 if (!flow.Content.MotionVisuals.Exists(m => m.id == trap.id)) AddTrap(trap);
@@ -622,7 +622,7 @@ namespace FlipFriends.Network
         }
 
         // 로프 판정 폭은 스프라이트보다 좁다. 줄 그림은 스프라이트 원래 폭으로 두고 높이만 반복한다.
-        private void AddRope(QuantumMapBox box)
+        private void AddRope(QuantumMapBox box, QuantumMapConversion content)
         {
             if (theme.CanopyRope != null)
             {
@@ -630,10 +630,30 @@ namespace FlipFriends.Network
                 rope.sharedMaterial = theme.CanopyRope;
                 rope.color = MapVisualTheme.RopeTint;
                 rope.sortingOrder = 1;
+                theme.AddRopeEnds(transform, whiteSprite, ToVector(box.Center), ToVector(box.Size),
+                    point => IsSolidAt(content, point), point => content.Ropes.Exists(other => Contains(other, point)));
                 return;
             }
             if (ropeSprite == null) { AddBox(box, new Color(0.85f, 0.65f, 0.3f), "로프 표시"); return; }
             AddTiled("로프 표시", ToVector(box.Center), new Vector2(ropeSprite.bounds.size.x, box.Size.Y.AsFloat), ropeSprite);
+        }
+
+        // 로프 끝 장식만 고르는 표시용 검사다. 판정은 시뮬레이션의 윤곽을 그대로 쓴다.
+        private static bool IsSolidAt(QuantumMapConversion content, Vector2 point)
+        {
+            if (content.OneWayVisuals.Exists(platform => new Rect(platform.renderCenter - platform.renderSize * 0.5f, platform.renderSize).Contains(point)))
+                return true;
+            if (content.TerrainContours is { Length: > 0 } contours)
+                return FlipFriendsTerrain.Overlaps(contours, new Photon.Deterministic.FPVector2(
+                    Photon.Deterministic.FP.FromFloat_UNSAFE(point.x), Photon.Deterministic.FP.FromFloat_UNSAFE(point.y)), default);
+            return content.Boxes.Exists(other => Contains(other, point));
+        }
+
+        private static bool Contains(QuantumMapBox box, Vector2 point)
+        {
+            Vector2 half = ToVector(box.Size) * 0.5f;
+            Vector2 offset = point - ToVector(box.Center);
+            return Mathf.Abs(offset.x) <= half.x && Mathf.Abs(offset.y) <= half.y;
         }
 
         private void AddGoal(QuantumMapBox box)

@@ -50,7 +50,7 @@
 - Main의 Quantum 준비 화면에서 저장한 맵을 선택할 수 있다. HUD 테스트 플레이에서 사용하는 Quantum 팔레트 지원 범위가 적용된다. 수신한 친구 맵은 세션 동안만 유지된다.
 - 로비 선택과 자동 공유는 `Docs/CUSTOM_MAP_NETWORK.md`가 담당한다.
 - 새 맵 에디터 레이아웃에 사용할 팔레트 썸네일 5종과 회전·반전·테스트 아이콘 3종을 같은 Codex 폴더에 추가했다. 회전·반전·테스트 아이콘은 기존 HUD 버튼에 연결했다. 썸네일은 아래 공용 그림으로 그릴 수 없는 항목에만 쓴다.
-- **맵 그림은 `ForestVisualTheme.asset`(`MapVisualTheme`) 한 곳에서 바꾼다.** 플레이 화면, 게임 내 MapEditor(`MapObjectDisplay`: 배치물·고스트·팔레트 아이콘·배경), 공식 맵 에디터(`OfficialMapPreview`)가 함께 쓴다. 공식 맵 에디터는 저장되지 않는 복제본만 그리므로 프리팹은 바뀌지 않으며, 창의 ‘플레이 화면 그림으로 보기’로 끌 수 있다. 기믹 프리팹과 맵 데이터는 옛 그림을 계속 참조하고, `GimmickSprites`가 테마의 교체표(옛 그림→새 그림)로 표시할 때만 바꾼다. 새 그림은 `Assets/02_Sprites/Generated/Gemini/Gimmicks/`에 있다.
+- **맵 그림은 `ForestVisualTheme.asset`(`MapVisualTheme`) 한 곳에서 바꾼다.** 플레이 화면, 게임 내 MapEditor(`MapObjectDisplay`: 배치물·고스트·팔레트 아이콘·배경), 공식 맵 에디터(`OfficialMapPreview`)가 함께 쓴다. 공식 맵 에디터는 저장되지 않는 복제본만 그리므로 프리팹은 바뀌지 않으며, 창의 ‘플레이 화면 그림으로 보기’로 끌 수 있다. 기믹 프리팹과 맵 데이터는 옛 그림을 계속 참조하고, `GimmickSprites`가 테마의 교체표(옛 그림→새 그림)로 표시할 때만 바꾼다. 새 그림은 `Assets/02_Sprites/Generated/Gemini/Gimmicks/`에 있다. 로프 끝 장식도 `MapVisualTheme.AddRopeEnds` 한 규칙을 쓴다. 위가 지형이면 천장 고리, 허공이면 나뭇가지를 달고, 아래가 허공이면 술을 단다. 다른 로프와 이어진 끝은 비운다. 판정과 추락 경계는 바꾸지 않는다(`gemini_rope_*`, `Rope*Anchor.mat`·`RopeEndTassel.mat`).
 
 ## 핵심 흐름
 ```text
@@ -67,6 +67,7 @@ MapEditorManager
 - `Assets/07_ScriptableObject/QuantumMapEditorPalette.asset`
 
 ## 검증
+- 2026-12-18 Unity 6000.6.8f1 재컴파일 오류 0건. 플레이 화면의 덩굴 전망대에서 나뭇가지 장식과 바닥에 닿은 끝의 술 생략을, 같은 화면의 시험 로프에서 천장 고리·술을, 게임 내 MapEditor 기본 예시에서 나뭇가지·술을 확인했다([캡처](Images/rope-anchors.png)). 공식 맵 에디터 미리보기와 MapEditor에서 배치를 바꿀 때의 갱신은 화면으로 확인하지 않았다.
 - 2026-12-16 그림 통일: Unity 재컴파일 오류 0, Edit Mode 236/236, `RunOffline`, `CheckPublished` 통과. 두 에디터와 테스트 플레이를 캡처로 비교했고([예시](Images/map-editor-forest.png)) 공식 맵 에디터의 클릭 선택·배치·실행 취소 반영을 API로 확인했다. 실제 마우스 조작은 미실행이다. Prefab Mode의 Auto Save가 켜져 있으면 시험 배치도 바로 저장된다.
 - Unity Edit Mode 236/236 통과. 공식 편집기 검사에서 기믹 9종 배치·저장·재변환, 연결 누락 거부, 새 묶음 등록과 삭제, 내부 참조·상대 위치 보존, 반복 배치 시 그룹과 저장 지점 번호 분리, Prefab Mode 실행 취소·다시 실행을 확인했다.
 - 배치 검사에서 Main 씬을 열고 Prefab Mode 타일 편집·실행 취소·다시 실행·저장본 읽기를 확인했다. 제목 없는 미저장 씬이 있으면 Unity가 베이크용 씬 추가를 거부하므로 먼저 저장한다.

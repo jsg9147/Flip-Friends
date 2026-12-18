@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -18,19 +19,28 @@ namespace FlipFriends.Network
         // 원화의 48도트 중 깃대 중심은 왼쪽에서 38.5도트 위치다.
         private const float FlagPoleOffset = 14.5f / 48;
 
-        private static readonly int Face = Shader.PropertyToID("_Face");
-        // 플레이 화면에서 가만히 서 있는 슬라임의 웃는 표정과 눈높이.
-        private static readonly Vector4 IdleFace = new(0f, 0.42f, 0f, 0.065f);
         private static readonly Color SpawnTint = new(0f, 1f, 1f, 0.85f);
 
         // 정사각 칸의 중심이 정수 좌표인 사용자 맵의 격자 원점.
         public static readonly Vector3 CellGridOrigin = new(-0.5f, -0.5f, 0f);
         public static readonly Color RopeTint = new Color32(205, 217, 212, 255);
+        // 로프 끝 장식 원화 한 픽셀의 월드 크기. 매듭이 줄 굵기(0.25)보다 조금 넓어지는 배율이다.
+        private const float RopeEndPixelSize = 0.003f;
+        // 매듭이 줄 끝을 덮도록 판정 끝에서 안쪽으로 겹치는 길이.
+        private const float RopeTopOverlap = 0.16f;
+        private const float RopeTailOverlap = 0.12f;
+        // 로프 끝에서 이만큼 밖을 지형·다른 로프인지 검사한다. 한 칸보다 짧아 옆 칸을 잘못 보지 않는다.
+        private const float RopeProbeDistance = 0.2f;
+        private const int RopeEndOrder = 2;
 
         [SerializeField] private Sprite playerSprite;
         [SerializeField] private Material slimeGel;
+        [SerializeField] private SlimeExpressions expressions = new();
         [SerializeField] private Material finishFlag;
         [SerializeField] private Material canopyRope;
+        [SerializeField] private Material ropeCeilingAnchor;
+        [SerializeField] private Material ropeBranchAnchor;
+        [SerializeField] private Material ropeEndTassel;
         [SerializeField] private Material forestCrate;
         [SerializeField] private QuantumMotionViews.Art motionArt;
         [SerializeField] private GimmickSprites gimmickSprites = new();
@@ -41,6 +51,7 @@ namespace FlipFriends.Network
 
         public Sprite PlayerSprite => playerSprite;
         public Material SlimeGel => slimeGel;
+        public SlimeExpressions Expressions => expressions;
         public Material FinishFlag => finishFlag;
         public Material CanopyRope => canopyRope;
         public Material ForestCrate => forestCrate;
@@ -49,6 +60,54 @@ namespace FlipFriends.Network
         public Sprite TerrainSprite => terrainSprite;
 
         public static Vector2 RopeSize(Vector2 area) => new(Mathf.Min(area.x, MaxRopeWidth), area.y);
+
+        // 로프가 허공에 떠 보이지 않도록 끝에 판정 없는 장식을 단다. 위가 지형이면 천장 고리, 허공이면 나뭇가지에 묶고,
+        // 아래가 허공이면 술을 단다. 다른 로프와 이어진 끝은 한 줄로 보이도록 비운다. 세 화면이 같은 규칙을 쓴다.
+        public List<SpriteRenderer> AddRopeEnds(Transform parent, Sprite whiteSprite, Vector2 center, Vector2 area,
+            Func<Vector2, bool> isSolid, Func<Vector2, bool> isRope)
+        {
+            var parts = new List<SpriteRenderer>();
+            float top = center.y + area.y * 0.5f;
+            float bottom = center.y - area.y * 0.5f;
+            var above = new Vector2(center.x, top + RopeProbeDistance);
+            var below = new Vector2(center.x, bottom - RopeProbeDistance);
+            if (!isRope(above))
+            {
+                var art = isSolid(above) ? ropeCeilingAnchor : ropeBranchAnchor;
+                Vector2 size = RopeEndSize(art);
+                AddRopeEnd(parts, parent, whiteSprite, "Rope Anchor", art,
+                    new Vector2(center.x, top - RopeTopOverlap + size.y * 0.5f), size);
+            }
+            if (!isRope(below) && !isSolid(below))
+            {
+                Vector2 size = RopeEndSize(ropeEndTassel);
+                AddRopeEnd(parts, parent, whiteSprite, "Rope Tassel", ropeEndTassel,
+                    new Vector2(center.x, bottom + RopeTailOverlap - size.y * 0.5f), size);
+            }
+            return parts;
+        }
+
+        // 원화에서 잘라 쓰는 영역(_Region)의 픽셀 수로 크기를 정해 그림 비율이 늘어나지 않게 한다.
+        private static Vector2 RopeEndSize(Material art)
+        {
+            if (art == null || art.GetTexture("_Art") is not Texture texture) return Vector2.zero;
+            Vector4 region = art.GetVector("_Region");
+            return new Vector2(region.x * texture.width, region.y * texture.height) * RopeEndPixelSize;
+        }
+
+        private static void AddRopeEnd(List<SpriteRenderer> parts, Transform parent, Sprite whiteSprite, string name,
+            Material art, Vector2 center, Vector2 size)
+        {
+            if (art == null || size == Vector2.zero) return;
+            var renderer = new GameObject(name).AddComponent<SpriteRenderer>();
+            renderer.transform.SetParent(parent, false);
+            renderer.transform.position = center;
+            renderer.transform.localScale = new Vector3(size.x, size.y, 1);
+            renderer.sprite = whiteSprite;
+            renderer.sharedMaterial = art;
+            renderer.sortingOrder = RopeEndOrder;
+            parts.Add(renderer);
+        }
 
         // 깃발은 판정 높이를 한 변으로 하는 정사각형이며 깃대가 판정 중심에 온다.
         public static Vector2 FlagCenter(Vector2 goalCenter, float side) => goalCenter - Vector2.right * (side * FlagPoleOffset);
@@ -72,10 +131,7 @@ namespace FlipFriends.Network
             renderer.sprite = playerSprite;
             renderer.sharedMaterial = slimeGel;
             renderer.color = SpawnTint;
-            var properties = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(properties);
-            properties.SetVector(Face, IdleFace);
-            renderer.SetPropertyBlock(properties);
+            expressions.Attach(renderer);
         }
 
         public void ApplyOneWay(Renderer renderer)

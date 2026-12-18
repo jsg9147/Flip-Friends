@@ -5,7 +5,7 @@ Shader "FlipFriends/Forest Mechanism"
         [PerRendererData] _MainTex ("Quad", 2D) = "white" {}
         _Art ("Art", 2D) = "white" {}
         _Region ("Width, height, columns, rows", Vector) = (1,1,32,32)
-        _CenterStyle ("Atlas center, flag/rope/player switch", Vector) = (0.5,0.5,0,0)
+        _CenterStyle ("Atlas center, flag/rope/player switch/tassel/branch, fringe cleanup", Vector) = (0.5,0.5,0,0)
         _GreenKey ("Green key", Float) = 0
         [PerRendererData] _DropAspect ("Drop block width / height", Float) = 0
     }
@@ -59,6 +59,14 @@ Shader "FlipFriends/Forest Mechanism"
                     i.uv.y += wave * saturate(0.76 - i.uv.x) * 0.075;
                 }
                 if (_CenterStyle.z == 2) i.uv.y = frac(i.uv.y);
+                if (_CenterStyle.z == 4)
+                {
+                    // 로프 술은 묶인 윗부분을 고정하고 끝만 흔든다. 로프마다 위상을 달리해 함께 움직이지 않게 한다.
+                    float phase = unity_ObjectToWorld._m03 * 1.7;
+                    float sway = sin(floor(_Time.y * 8) * 0.45 + phase);
+                    float loose = saturate(0.62 - i.uv.y);
+                    i.uv.x -= sway * loose * loose * 0.18;
+                }
                 // 낙하 발판 양끝의 금속 테두리 6도트는 고정하고 가운데 화살표만 반복한다.
                 if (_DropAspect > 1)
                 {
@@ -74,6 +82,17 @@ Shader "FlipFriends/Forest Mechanism"
                 half3 art = SAMPLE_TEXTURE2D(_Art, sampler_Art, (uv - 0.5) * _Region.xy + _CenterStyle.xy).rgb;
                 half key = _GreenKey > 0.5 ? art.g - max(art.r,art.b) : min(art.r,art.b) - art.g;
                 clip(0.4 - key);
+                // JPEG 원화의 색상 키 경계에 남은 자홍 번짐을 외곽선 색으로 덮는다. 켠 재질에만 적용한다.
+                if (_CenterStyle.w > 0.5 && key > 0.12) art = half3(0.02, 0.15, 0.2);
+                if (_CenterStyle.z == 5)
+                {
+                    // 나뭇가지 양끝은 도트 단위 체크무늬로 사라지며 어두워져 배경 숲에서 뻗어 나온 것처럼 보인다.
+                    float2 cell = floor(i.uv * _Region.zw);
+                    float edge = saturate(min(i.uv.x, 1 - i.uv.x) / 0.22);
+                    float dither = (fmod(cell.x + cell.y, 2) * 2 + fmod(cell.y, 2) + 0.5) / 4;
+                    clip(edge - dither * 0.9);
+                    art *= lerp(0.4, 1, edge);
+                }
                 if (_CenterStyle.z == 3 && art.r > art.b)
                     art = art.bgr;
                 if (_DropAspect > 0)
