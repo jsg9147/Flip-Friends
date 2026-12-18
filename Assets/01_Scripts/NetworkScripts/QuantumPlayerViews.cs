@@ -8,11 +8,10 @@ namespace FlipFriends.Network
     public sealed class QuantumPlayerViews : IDisposable
     {
         private enum Pose { Idle, Move, Rise, Fall, Climb, Hurt, Shrink }
-        private enum Face { Smile, Cheer, Surprise, Strain }
-
         private sealed class PlayerView
         {
             public SpriteRenderer Body;
+            public SpriteRenderer Face;
             public Pose Pose;
             public int PoseStart;
             public int Landing = -100;
@@ -25,7 +24,8 @@ namespace FlipFriends.Network
         private readonly List<EntityRef> removed = new();
         private readonly Material gel;
         private readonly MaterialPropertyBlock properties = new();
-        private static readonly int FaceProperty = Shader.PropertyToID("_Face");
+        private readonly SlimeExpressions expressions;
+        private static readonly int HighlightHeight = Shader.PropertyToID("_HighlightHeight");
         private readonly Transform parent;
         private readonly Sprite sprite;
         private readonly bool ownsSprite;
@@ -35,10 +35,11 @@ namespace FlipFriends.Network
         public int Count => views.Count;
         internal QuantumSlimeEffects Effects { get; set; }
 
-        public QuantumPlayerViews(Transform parent, Sprite sprite = null, AnimationClip[] clips = null, Material gel = null)
+        public QuantumPlayerViews(Transform parent, Sprite sprite = null, AnimationClip[] clips = null, Material gel = null, SlimeExpressions expressions = null)
         {
             this.parent = parent;
             this.gel = gel;
+            this.expressions = expressions;
             this.clips = clips;
             localColor = PlayerColorPalette.ReadSavedColor();
             ownsSprite = sprite == null;
@@ -63,7 +64,7 @@ namespace FlipFriends.Network
                     renderer.color = Colors[(int)player.Player % Colors.Length];
                     renderer.sortingOrder = 10;
                     if (gel != null) renderer.sharedMaterial = gel;
-                    state = new PlayerView { Body = renderer };
+                    state = new PlayerView { Body = renderer, Face = expressions?.Attach(renderer) };
                     views.Add(entity, state);
                 }
                 var body = state.Body;
@@ -102,12 +103,11 @@ namespace FlipFriends.Network
                 }
                 if (body.sprite == null) body.sprite = sprite;
                 view.transform.position = new Vector3(transform.Position.X.AsFloat, transform.Position.Y.AsFloat, 0);
-                body.flipX = player.Facing < 0;
-                ApplyPose(state, player, tick, age);
                 // 피격 연출은 이벤트가 아니라 프레임의 무적 틱에서 다시 계산한다. 예측 재시뮬레이션으로 중복 재생되지 않는다.
                 var color = colorOwner == player.Player ? localColor : Colors[(int)player.Player % Colors.Length];
                 if (player.InvincibleTicks > 0 && player.InvincibleTicks / 6 % 2 == 1) color.a = 0.35f;
                 body.color = color;
+                ApplyPose(state, player, tick, age);
                 Effects?.Trail(tick, player, body, ref state.LastTrail);
             }
             removed.Clear();
@@ -147,32 +147,37 @@ namespace FlipFriends.Network
             var size = body.sprite.bounds.size;
             float width = player.ShrinkTicks > 0 ? 0.8f : 1 - stretch * 0.65f;
             float height = player.ShrinkTicks > 0 ? 0.5f : 1 + stretch;
-            body.transform.localScale = new Vector3(width / size.x, height / size.y, 1);
+            // 자식 표정과 몸의 광택을 같은 축으로 반전한다.
+            body.flipX = false;
+            float facing = player.Facing < 0 ? -1f : 1f;
+            body.transform.localScale = new Vector3(facing * width / size.x, height / size.y, 1);
+
             // 압축 시 발 위치를 고정해 발판에 파묻히거나 뜨지 않게 한다.
             if (player.IsGrounded || player.ShrinkTicks > 0)
                 body.transform.position += Vector3.up * ((height - 1) * 0.5f);
 
-            if (gel == null) return;
-            Face face = state.Pose switch
+            if (state.Face == null) return;
+            bool isBlinking = (tick + (int)player.Player * 43) % 191 < 6;
+            Sprite expression = state.Pose switch
             {
-                Pose.Hurt or Pose.Shrink => Face.Strain,
-                Pose.Rise => Face.Cheer,
-                Pose.Fall => Face.Surprise,
-                _ when carried => Face.Cheer,
-                _ when player.Held.IsValid => Face.Strain,
-                _ when landing => Face.Cheer,
-                _ => Face.Smile
+                Pose.Climb => null,
+                Pose.Hurt or Pose.Shrink => expressions.Strain,
+                Pose.Rise => expressions.Cheer,
+                Pose.Fall => expressions.Surprise,
+                _ when carried => expressions.Cheer,
+                _ when player.Held.IsValid => expressions.Strain,
+                _ when landing => expressions.Cheer,
+                _ => isBlinking ? expressions.Blink : expressions.Smile
             };
-            bool blink = face == Face.Smile && (tick + (int)player.Player * 43) % 191 < 6;
             float eyeHeight = state.Pose switch
             {
                 Pose.Rise => 0.48f,
                 Pose.Fall => 0.39f,
                 Pose.Shrink or Pose.Climb => 0.33f,
-                _ => 0.42f
+                _ => SlimeExpressions.IdleHeight
             };
-            properties.SetVector(FaceProperty, new Vector4((int)face, eyeHeight, blink ? 1 : 0,
-                state.Pose == Pose.Climb ? 0 : 0.065f));
+            SlimeExpressions.SetPose(state.Face, expression, eyeHeight, body.color.a);
+            properties.SetFloat(HighlightHeight, eyeHeight + 0.20f);
             body.SetPropertyBlock(properties);
         }
 
