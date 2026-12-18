@@ -73,8 +73,60 @@ namespace FlipFriends.Maps
             config.MotionResets = MotionResets.ToArray();
             config.StageSwitches = StageSwitches.ToArray();
             config.Conveyors = Conveyors.ToArray();
+            LinkStageSwitches(config);
             config.Cannons = Cannons.ToArray();
             config.OneWays = OneWays.ToArray();
+        }
+
+        // 저장된 연결과 해시는 보존하고, 플레이용 복사본에서만 On/Off 장치를 한 그룹으로 묶는다.
+        private static void LinkStageSwitches(Quantum.RuntimeConfig config)
+        {
+            var groups = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var button in config.StageSwitches)
+            {
+                if (button.IsDoor) continue;
+                groups.Add(button.Target >= 0 ? config.Motions[button.Target].ToggleGroup
+                    : config.Conveyors[button.ConveyorAnchor].Group);
+            }
+            if (groups.Count < 2) return;
+
+            int terrain = Array.FindIndex(config.Motions, m => m.Kind == 4 && groups.Contains(m.ToggleGroup));
+            int belt = Array.FindIndex(config.Conveyors, b => groups.Contains(b.Group));
+            string group = terrain >= 0 ? config.Motions[terrain].ToggleGroup : config.Conveyors[belt].Group;
+            // 혼합 장치가 여러 개면 가장 짧은 자동 주기를 공유한다.
+            int period = 0;
+            void IncludePeriod(int ticks)
+            {
+                if (ticks > 0 && (period == 0 || ticks < period)) period = ticks;
+            }
+            foreach (var part in config.Motions)
+                if (part.Kind == 4 && groups.Contains(part.ToggleGroup)) IncludePeriod(part.ToggleTicks);
+            foreach (var conveyor in config.Conveyors)
+                if (groups.Contains(conveyor.Group)) IncludePeriod(conveyor.GroupTicks);
+
+            for (int i = 0; i < config.Motions.Length; i++)
+            {
+                ref var part = ref config.Motions[i];
+                if (part.Kind != 4 || !groups.Contains(part.ToggleGroup)) continue;
+                part.ToggleGroup = group;
+                part.ToggleTicks = period;
+            }
+            for (int i = 0; i < config.Conveyors.Length; i++)
+            {
+                ref var conveyor = ref config.Conveyors[i];
+                if (!groups.Contains(conveyor.Group)) continue;
+                conveyor.Group = group;
+                conveyor.GroupTicks = period;
+                conveyor.TerrainAnchor = terrain;
+                conveyor.BeltAnchor = terrain < 0 ? belt : -1;
+            }
+            for (int i = 0; i < config.StageSwitches.Length; i++)
+            {
+                ref var button = ref config.StageSwitches[i];
+                if (button.IsDoor) continue;
+                button.Target = terrain;
+                button.ConveyorAnchor = terrain < 0 ? belt : -1;
+            }
         }
 
         public void ApplyFallBoundary(Quantum.RuntimeConfig config)

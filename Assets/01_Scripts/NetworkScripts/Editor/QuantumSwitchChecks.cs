@@ -102,13 +102,18 @@ public static class QuantumSwitchChecks
 
     private static void RequireTransitions(Frame frame)
     {
-        var revisions = new Dictionary<string, int>();
+        var revisions = new List<int>();
+        int door = frame.RuntimeConfig.StageSwitches.First(s => s.IsDoor).Target;
+        int doorRevision = 0;
         var states = frame.Filter<FlipFriendsMotion>();
         while (states.Next(out _, out var state))
-            revisions[frame.RuntimeConfig.Motions[state.ContentIndex].ToggleGroup] = state.Revision;
+        {
+            if (state.ContentIndex == door) doorRevision = state.Revision;
+            else if (frame.RuntimeConfig.Motions[state.ContentIndex].Kind == 4) revisions.Add(state.Revision);
+        }
         int complete = frame.FlipFriendsCompletedFrame;
-        Require(complete > 0 && revisions["manual"] == 1 && revisions["door"] >= 2 && revisions["mixed"] >= 1,
-            $"수동={revisions["manual"]}, 문={revisions["door"]}, 혼합={revisions["mixed"]}, 완료={complete}");
+        Require(complete > 0 && revisions.Count == 3 && revisions.All(r => r > 0 && r == revisions[0]) && doorRevision >= 2,
+            $"연동 발판={string.Join(",", revisions)}, 문={doorRevision}, 완료={complete}");
     }
 
     public static async void Run()

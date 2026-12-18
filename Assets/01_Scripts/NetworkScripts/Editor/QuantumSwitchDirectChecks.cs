@@ -10,7 +10,7 @@ internal static class QuantumSwitchDirectChecks
     {
         var configs = frame.RuntimeConfig.StageSwitches;
         int doorIndex = Array.FindIndex(configs, c => c.IsDoor);
-        int mixedIndex = Array.FindIndex(configs, c => frame.RuntimeConfig.Motions[c.Target].ToggleGroup == "mixed");
+        int mixedIndex = Array.FindIndex(configs, c => !c.IsDoor);
         var door = configs[doorIndex];
         var mixed = configs[mixedIndex];
         var doorEntity = Motion(frame, door.Target);
@@ -146,21 +146,23 @@ internal static class QuantumSwitchDirectChecks
         frame.Set(first, p1);
         motionConfigs[mixed.Target].ToggleTicks = frame.Number - frame.FlipFriendsMotionStartedFrame;
         system.Update(frame);
-        Check(Mixed().Cycle == 1 && Mixed().Collidable, "자동과 수동 동일 틱의 두 반전 상쇄");
+        Check(Mixed().Cycle == 1 && Mixed().Collidable == motionConfigs[mixed.Target].InitialActive, "자동과 수동 동일 틱의 두 반전 상쇄");
 
         frame.RuntimeConfig.StageSwitches = configs.Append(mixed).ToArray();
         var duplicate = frame.Create();
         frame.Add(duplicate, new FlipFriendsStageSwitch { ContentIndex = configs.Length });
         Ready(0);
         system.Update(frame);
-        Check(Mixed().Cycle == 1 && Mixed().Collidable,
-            "서로 다른 스위치의 두 요청 상쇄");
+        Check(Mixed().Cycle == 0 && Mixed().Collidable != motionConfigs[mixed.Target].InitialActive,
+            "서로 다른 스위치의 동시 입력도 한 번만 반전");
 
-        int manualIndex = Array.FindIndex(configs, c => frame.RuntimeConfig.Motions[c.Target].ToggleGroup == "manual");
+        int manualIndex = Array.FindIndex(configs, mixedIndex + 1, c => !c.IsDoor);
         var manual = configs[manualIndex];
         var manualButton = Switch(frame, manualIndex);
-        int initiallySolid = Array.FindIndex(motionConfigs, c => c.ToggleGroup == "manual" && c.InitialActive);
-        int initiallyOpen = Array.FindIndex(motionConfigs, c => c.ToggleGroup == "manual" && !c.InitialActive);
+        Check(manual.Target == mixed.Target && Button().Active && frame.Get<FlipFriendsStageSwitch>(manualButton).Active,
+            "다른 연결의 버튼 표시도 동시에 켜짐");
+        int initiallySolid = Array.FindIndex(motionConfigs, c => c.Kind == 4 && c.ToggleGroup == motionConfigs[mixed.Target].ToggleGroup && c.InitialActive);
+        int initiallyOpen = Array.FindIndex(motionConfigs, c => c.Kind == 4 && c.ToggleGroup == motionConfigs[mixed.Target].ToggleGroup && !c.InitialActive);
         bool Solid(int index) => frame.Get<FlipFriendsMotion>(Motion(frame, index)).Collidable;
         Place(first, manual.Center - new FPVector2(0, manual.HalfSize.Y + FlipFriendsInteractionSystem.HalfSize(p1).Y));
         Place(box, motionConfigs[initiallySolid].Origin);
@@ -174,6 +176,13 @@ internal static class QuantumSwitchDirectChecks
         Place(box, outside);
         system.Update(frame);
         Check(!Solid(initiallySolid) && Solid(initiallyOpen), "상쇄된 점유 대기 요청은 이탈 뒤 재실행되지 않음");
+        Place(first, manual.Center - new FPVector2(0, manual.HalfSize.Y + FlipFriendsInteractionSystem.HalfSize(p1).Y));
+        manualState.ReadyFrame = 0;
+        frame.Set(manualButton, manualState);
+        system.Update(frame);
+        Check(!Button().Active && !frame.Get<FlipFriendsStageSwitch>(manualButton).Active &&
+            Solid(initiallySolid) && !Solid(initiallyOpen), "다른 버튼으로 전체 끄기와 발판 복원");
+        Place(first, outside);
 
         var origin = Door().Position - new FPVector2(FP.FromString("1.5"), 0);
         var platform = new FlipFriendsMotionConfig

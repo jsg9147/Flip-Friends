@@ -16,11 +16,9 @@ namespace FlipFriends.Network
         private const int BlinkTicks = 5;
 
         private readonly List<(int Conveyor, SpriteRenderer Renderer)> icons = new();
-        private readonly QuantumMapConversion content;
 
         public QuantumConveyorToggleIcons(Transform parent, Sprite icon, QuantumMapConversion source)
         {
-            content = source;
             if (icon == null) return;
             for (int i = 0; i < source.Conveyors.Count; i++)
             {
@@ -38,7 +36,7 @@ namespace FlipFriends.Network
         {
             foreach (var (index, renderer) in icons)
             {
-                var config = content.Conveyors[index];
+                var config = frame.RuntimeConfig.Conveyors[index];
                 if (!TryGetMotion(frame, config.Motion, out var motion) || !motion.Collidable)
                 {
                     renderer.enabled = false;
@@ -51,9 +49,9 @@ namespace FlipFriends.Network
         }
 
         // 자동 반전 주기가 없거나(스위치 전용) 아직 장치가 시작하지 않았으면 -1이다.
-        private int TicksUntilAutoToggle(Frame frame, FlipFriendsConveyorConfig config)
+        private static int TicksUntilAutoToggle(Frame frame, FlipFriendsConveyorConfig config)
         {
-            int period = config.TerrainAnchor >= 0 ? content.Motions[config.TerrainAnchor].ToggleTicks : config.GroupTicks;
+            int period = config.TerrainAnchor >= 0 ? frame.RuntimeConfig.Motions[config.TerrainAnchor].ToggleTicks : config.GroupTicks;
             int started = frame.FlipFriendsMotionStartedFrame;
             if (period <= 0 || started == 0) return -1;
             return period - (frame.Number - started) % period;

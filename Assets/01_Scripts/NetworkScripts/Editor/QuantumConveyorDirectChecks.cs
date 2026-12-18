@@ -196,7 +196,7 @@ internal static class QuantumConveyorDirectChecks
         manualNow = BeltState(manualIndex).Clockwise;
         Press();
         system.Update(frame);
-        Check(BeltState(manualIndex).Clockwise == manualNow, "서로 다른 버튼의 두 요청 상쇄");
+        Check(BeltState(manualIndex).Clockwise != manualNow, "서로 다른 버튼의 동시 요청도 한 번만 반전");
         frame.Destroy(duplicate);
         frame.RuntimeConfig.StageSwitches = switches;
 

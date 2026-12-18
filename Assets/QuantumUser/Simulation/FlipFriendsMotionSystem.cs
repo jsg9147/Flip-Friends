@@ -101,6 +101,7 @@ namespace Quantum
         {
             var configs = frame.RuntimeConfig.StageSwitches;
             if (configs == null || configs.Length == 0) return;
+            bool hasToggled = false;
             var switches = frame.Filter<FlipFriendsStageSwitch>();
             while (switches.NextUnsafe(out _, out var state))
             {
@@ -147,6 +148,9 @@ namespace Quantum
                     ready -= config.CooldownTicks - SwitchRecoveryTicks;
                 if (contacts == 0 || frame.Number < ready) continue;
                 state->ReadyFrame = frame.Number + config.CooldownTicks;
+                // 각 버튼은 따로 복귀하지만 같은 틱의 입력은 전체에 한 번만 적용한다.
+                if (hasToggled) continue;
+                hasToggled = true;
                 if (config.Target < 0) { FlipFriendsConveyorSystem.Toggle(frame, config.ConveyorAnchor); continue; }
                 var motions = frame.Filter<FlipFriendsMotion>();
                 while (motions.NextUnsafe(out _, out var target))
@@ -180,7 +184,7 @@ namespace Quantum
                 bool first = true;
                 for (int j = 0; j < i; j++) if (configs[j].Kind == 4 && configs[j].ToggleGroup == c.ToggleGroup) first = false;
                 if (!first) continue;
-                // 같은 버튼의 접촉은 한 요청이다. 서로 다른 버튼의 반전과 자동 위상을 합산한 뒤 한 번만 적용한다.
+                // 전체 수동 요청과 자동 위상을 합산한 뒤 한 번만 적용한다.
                 bool odd = c.ToggleTicks > 0 && ((f.Number - f.FlipFriendsMotionStartedFrame) / c.ToggleTicks & 1) != 0;
                 bool canChange = true;
                 bool isDoor = false;

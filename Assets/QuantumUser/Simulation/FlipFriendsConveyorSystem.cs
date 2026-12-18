@@ -28,7 +28,7 @@ namespace Quantum
             }
         }
 
-        // 벨트만 있는 그룹의 수동 반전. 같은 틱의 여러 요청은 홀짝으로 합산되어 Update에서 한 번 적용된다.
+        // 벨트 전용 그룹도 지형과 같은 틱에 수동 반전을 적용한다.
         public static void Toggle(Frame frame, int anchor)
         {
             var belts = frame.Filter<FlipFriendsConveyor>();
