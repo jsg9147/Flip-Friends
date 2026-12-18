@@ -283,7 +283,7 @@ public static class QuantumOfficialStageWriter
         throw new InvalidOperationException($"{id}: 지원하지 않는 이동 장치 애니메이션입니다.");
     }
 
-    // 원본 벨트는 오프셋(1.5,0)인 트리거 Box였지만 플레이어 레이에는 고체였다. 작성 경로는 오프셋0 고체 Box로 판정을 명시한다.
+    // 원본 벨트는 트리거였지만 플레이어 레이에는 고체였다. 고체 Box의 오프셋을 판정 중심에 반영한다.
     private static QuantumConveyorSource ReadConveyor(QuantumStageConveyor belt, GameObject root, string stageId)
     {
         string id = stageId + "/" + PathOf(belt.transform, root);

@@ -88,7 +88,33 @@ public static class QuantumConveyorChecks
                     var fixedBelt = root.GetComponentsInChildren<QuantumStageConveyor>().First(b => b.name == "고정 벨트");
                     var movingBelt = root.GetComponentsInChildren<QuantumStageConveyor>().First(b => b.name == "이동 벨트");
                     if (test == "트리거") fixedBelt.GetComponent<BoxCollider2D>().isTrigger = true;
-                    if (test == "오프셋") fixedBelt.GetComponent<BoxCollider2D>().offset = new Vector2(1.5f, 0);
+                    if (test == "오프셋")
+                    {
+                        var collider = fixedBelt.GetComponent<BoxCollider2D>();
+                        collider.offset = new Vector2(1.5f, 0);
+                        var data = QuantumOfficialStageWriter.Read(root).Data;
+                        string id = data.stageId + "/" + AnimationUtility.CalculateTransformPath(fixedBelt.transform, root.transform);
+                        var source = data.motions.Single(m => m.id == id);
+                        Require(source.origin == (Vector2)fixedBelt.transform.position + collider.offset &&
+                            source.size == collider.size, "고정 벨트 오프셋과 충돌 크기");
+                        // 옆으로만 옮기면 지형 홈을 벗어난다. 작성은 허용하되 실제 겹침은 변환에서 막아야 한다.
+                        bool hasOverlap = false;
+                        try { Convert(data); }
+                        catch (InvalidOperationException error)
+                        {
+                            hasOverlap = error.Message.Contains(id) && error.Message.Contains("고정 지형과 겹칩니다");
+                        }
+                        Require(hasOverlap, "오프셋으로 고정 지형에 겹친 벨트 거부");
+                        collider.offset = new Vector2(1.5f, 2);
+                        var shifted = Convert(QuantumOfficialStageWriter.Read(root).Data);
+                        var before = converted.Motions.Single(m => m.Id == id);
+                        var after = shifted.Motions.Single(m => m.Id == id);
+                        Require(after.Origin == before.Origin + new FPVector2(FP.FromString("1.5"), 2) &&
+                            after.HalfSize == before.HalfSize && shifted.ContentHash != converted.ContentHash,
+                            "고정 벨트 오프셋의 판정 위치와 해시 반영");
+                        results.Add("고정 벨트 오프셋 위치·크기·해시 및 지형 겹침 거부");
+                        continue;
+                    }
                     if (test == "회전") fixedBelt.transform.eulerAngles = new Vector3(0, 0, 30);
                     if (test == "다중") fixedBelt.gameObject.AddComponent<CircleCollider2D>();
                     if (test == "지형혼합") fixedBelt.gameObject.AddComponent<QuantumStageTerrainToggle>();
