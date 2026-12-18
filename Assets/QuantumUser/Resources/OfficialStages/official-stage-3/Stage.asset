@@ -20,7 +20,8 @@ MonoBehaviour:
     - {x: 1, y: 0}
     - {x: 2, y: 0}
     - {x: 3, y: 0}
-    boxes: []
+    boxes:
+    - {x: 12.5, y: 13.5}
     goals:
     - center: {x: 3.6599998, y: 35.5}
       size: {x: 0.625, y: 1}
@@ -29,6 +30,7 @@ MonoBehaviour:
       size: {x: 0.3499999, y: 5}
     - center: {x: -12.5, y: 26.48}
       size: {x: 0.35000038, y: 5}
+    boxOnlyTerrain: []
     traps:
     - id: official-stage-3/Thorns/Thron 16x16_0
       origin: {x: 7, y: 6.31}
@@ -42,6 +44,7 @@ MonoBehaviour:
       - {x: 7.5, y: 5.81}
       renderCenter: {x: 7, y: 6.31}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: 88134247fab75ea44884020f41aae76c, type: 3}
       flipX: 0
     - id: official-stage-3/Thorns/Thron 16x16_0/Collision Piece 2
@@ -56,6 +59,7 @@ MonoBehaviour:
       - {x: 6.5, y: 5.81}
       renderCenter: {x: 7, y: 6.31}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: 88134247fab75ea44884020f41aae76c, type: 3}
       flipX: 0
     - id: official-stage-3/Thorns/Thron 16x16_0/Collision Piece 3
@@ -70,6 +74,7 @@ MonoBehaviour:
       - {x: 7.5, y: 5.81}
       renderCenter: {x: 7, y: 6.31}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: 88134247fab75ea44884020f41aae76c, type: 3}
       flipX: 0
     - id: official-stage-3/Thorns/Thron 16x16_0 (1)
@@ -83,6 +88,7 @@ MonoBehaviour:
       - {x: 18, y: 22.28}
       renderCenter: {x: 17.5, y: 22.78}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: 27a20dddb21d8614699e581712706e89, type: 3}
       flipX: 0
     - id: official-stage-3/Thorns/Thron 16x16_0 (2)
@@ -96,6 +102,7 @@ MonoBehaviour:
       - {x: 8, y: 22.28}
       renderCenter: {x: 7.5, y: 22.78}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: 27a20dddb21d8614699e581712706e89, type: 3}
       flipX: 0
     - id: official-stage-3/Thorns/Thron 16x16_0 (3)
@@ -109,6 +116,7 @@ MonoBehaviour:
       - {x: -2, y: 22.28}
       renderCenter: {x: -2.5, y: 22.78}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: 27a20dddb21d8614699e581712706e89, type: 3}
       flipX: 0
     - id: official-stage-3/MoveTraps/Move Trap
@@ -123,6 +131,7 @@ MonoBehaviour:
       - {x: 10.15, y: 0.35}
       renderCenter: {x: 10.5, y: 0}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
       flipX: 0
     - id: official-stage-3/MoveTraps/Move Trap (2)
@@ -137,6 +146,7 @@ MonoBehaviour:
       - {x: 0.1500001, y: 16.85}
       renderCenter: {x: 0.5, y: 16.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
       flipX: 0
     - id: official-stage-3/MoveTraps/Move Trap (3)
@@ -151,6 +161,7 @@ MonoBehaviour:
       - {x: -7.8500004, y: 16.85}
       renderCenter: {x: -7.5, y: 16.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
       flipX: 0
     - id: official-stage-3/MoveTraps/Move Trap (4)
@@ -165,6 +176,7 @@ MonoBehaviour:
       - {x: 4.15, y: 19.85}
       renderCenter: {x: 4.5, y: 19.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
       flipX: 0
     - id: official-stage-3/MoveTraps/Move Trap (5)
@@ -179,6 +191,7 @@ MonoBehaviour:
       - {x: 24.15, y: 20.75}
       renderCenter: {x: 24.5, y: 20.4}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
       flipX: 0
     - id: official-stage-3/MoveTraps/Move Trap (6)
@@ -193,6 +206,7 @@ MonoBehaviour:
       - {x: 4.15, y: 24.85}
       renderCenter: {x: 4.5, y: 24.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
       flipX: 0
     - id: official-stage-3/MoveTraps/Move Trap (9)
@@ -207,9 +221,19 @@ MonoBehaviour:
       - {x: -15.85, y: 24.85}
       renderCenter: {x: -15.5, y: 24.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
       flipX: 0
-    launchers: []
+    launchers:
+    - id: official-stage-3/Bounce
+      kind: 0
+      origin: {x: 14.5, y: 12.5}
+      center: {x: 14.5, y: 12.5}
+      radius: 1
+      vertices: []
+      renderCenter: {x: 14.5, y: 12.5}
+      renderSize: {x: 2, y: 2}
+      sprite: {fileID: 21300000, guid: 3b8d0918704bb1f46b4c9882a162c60b, type: 3}
     motions:
     - id: official-stage-3/MoveTraps/Move Trap
       kind: 1
@@ -231,12 +255,26 @@ MonoBehaviour:
       disappearAfterComplete: 0
       disableColliderWhenFalling: 0
       randomRotation: 0
+      isOneWay: 0
       renderCenter: {x: 10.5, y: 0}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      rotationProfile: []
+      spriteFrames: []
+      toggleTilemapPath:
+      conveyorVisualPath:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-3/MoveTraps/Move Trap (2)
       kind: 1
       origin: {x: 0.5, y: 16.5}
@@ -257,12 +295,26 @@ MonoBehaviour:
       disappearAfterComplete: 0
       disableColliderWhenFalling: 0
       randomRotation: 0
+      isOneWay: 0
       renderCenter: {x: 0.5, y: 16.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      rotationProfile: []
+      spriteFrames: []
+      toggleTilemapPath:
+      conveyorVisualPath:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-3/MoveTraps/Move Trap (3)
       kind: 1
       origin: {x: -7.5, y: 16.5}
@@ -283,12 +335,26 @@ MonoBehaviour:
       disappearAfterComplete: 0
       disableColliderWhenFalling: 0
       randomRotation: 0
+      isOneWay: 0
       renderCenter: {x: -7.5, y: 16.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      rotationProfile: []
+      spriteFrames: []
+      toggleTilemapPath:
+      conveyorVisualPath:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-3/MoveTraps/Move Trap (4)
       kind: 1
       origin: {x: 4.5, y: 19.5}
@@ -309,12 +375,26 @@ MonoBehaviour:
       disappearAfterComplete: 0
       disableColliderWhenFalling: 0
       randomRotation: 0
+      isOneWay: 0
       renderCenter: {x: 4.5, y: 19.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      rotationProfile: []
+      spriteFrames: []
+      toggleTilemapPath:
+      conveyorVisualPath:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-3/MoveTraps/Move Trap (5)
       kind: 1
       origin: {x: 24.5, y: 20.4}
@@ -335,12 +415,26 @@ MonoBehaviour:
       disappearAfterComplete: 0
       disableColliderWhenFalling: 0
       randomRotation: 0
+      isOneWay: 0
       renderCenter: {x: 24.5, y: 20.4}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      rotationProfile: []
+      spriteFrames: []
+      toggleTilemapPath:
+      conveyorVisualPath:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-3/MoveTraps/Move Trap (6)
       kind: 1
       origin: {x: 4.5, y: 24.5}
@@ -361,12 +455,26 @@ MonoBehaviour:
       disappearAfterComplete: 0
       disableColliderWhenFalling: 0
       randomRotation: 0
+      isOneWay: 0
       renderCenter: {x: 4.5, y: 24.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      rotationProfile: []
+      spriteFrames: []
+      toggleTilemapPath:
+      conveyorVisualPath:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     - id: official-stage-3/MoveTraps/Move Trap (9)
       kind: 1
       origin: {x: -15.5, y: 24.5}
@@ -387,12 +495,26 @@ MonoBehaviour:
       disappearAfterComplete: 0
       disableColliderWhenFalling: 0
       randomRotation: 0
+      isOneWay: 0
       renderCenter: {x: -15.5, y: 24.5}
       renderSize: {x: 1, y: 1}
+      renderAngle: 0
       sprite: {fileID: 21300000, guid: ccddae9c51cfb9d46b2dd031ae25fe1b, type: 3}
+      warningShake:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      warningShakeDuration: 0
+      rotationProfile: []
+      spriteFrames: []
+      toggleTilemapPath:
+      conveyorVisualPath:
       toggleGroup: 
       toggleInterval: 0
       initialActive: 0
+      isTiledSprite: 0
     motionResets: []
     switches: []
     conveyors: []
@@ -468,6 +590,6 @@ MonoBehaviour:
   terrain: {fileID: 11400000, guid: a554e58f09700624f81c83523346091d, type: 2}
   devices: {fileID: 0}
   sourceStagePrefab: {fileID: 7605038470314047433, guid: b68878cc854bae946b26cd04fa3e208b, type: 3}
-  contentHash: 04e4420e75f90258b9547183f5c6e93a75c6461402fd3537e79c7d9a3a1c631e
+  contentHash: e26197d910252c8cb6f3882ddd01d041cafd2a97e80cb6dc9bce0354903a0ec1
   minimumPlayers: 1
   completionRevision: 1
