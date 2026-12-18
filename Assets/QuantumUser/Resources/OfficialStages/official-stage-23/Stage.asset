@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20383465417881e4faa925e49e8018fc, type: 3}
+  m_Name: Stage
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumOfficialStageAsset
+  displayName: "\uB369\uAD74 \uC804\uB9DD\uB300"
+  data:
+    stageId: official-stage-23
+    spawns:
+    - {x: -10.5, y: 0.55}
+    - {x: -9.375, y: 0.55}
+    - {x: -8.25, y: 0.55}
+    - {x: -7.125, y: 0.55}
+    boxes: []
+    goals:
+    - center: {x: 9, y: 17}
+      size: {x: 4, y: 2}
+    ropes:
+    - center: {x: -7, y: 2.5}
+      size: {x: 1, y: 5}
+    - center: {x: 4, y: 7}
+      size: {x: 1, y: 6}
+    - center: {x: -5, y: 12.5}
+      size: {x: 1, y: 5}
+    boxOnlyTerrain: []
+    traps: []
+    launchers: []
+    motions: []
+    motionResets: []
+    switches: []
+    conveyors: []
+    cannons: []
+    oneWays: []
+    renderBounds:
+      m_Center: {x: -1, y: 7, z: 0.5}
+      m_Extent: {x: 13, y: 9, z: 0.5}
+  bakedMap: {fileID: 11400000, guid: b2287577e1ee1be4f9c35e338e1bf7e7, type: 2}
+  terrain: {fileID: 11400000, guid: 30ec7a34183ab6d4ab59592f164e2a4e, type: 2}
+  devices: {fileID: 0}
+  sourceStagePrefab: {fileID: 5040469111660189643, guid: 3971e0343797100499ae19be86137c2c, type: 3}
+  contentHash: fb6e540f3cb73dd1435b16742f1eadabbb16c978599e668df27880cc157313a3
+  minimumPlayers: 1
+  completionRevision: 1

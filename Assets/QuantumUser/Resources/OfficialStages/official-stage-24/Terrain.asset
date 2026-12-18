@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e064d949a3f6b543bb50c6be840d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FlipFriends.Maps.QuantumMapTerrain
+  contours:
+  - id: official-stage-24/Ground/075e344370a379cfd8bc56a9474a67b8f26c6649cfe800c0863fe50fc213887d
+    vertices:
+    - {x: -2.999971, y: 9}
+    - {x: -3, y: 10.99997}
+    - {x: 2.999971, y: 11}
+    - {x: 2.999971, y: 9}
+  - id: official-stage-24/Ground/040d0808cde7124f5bf0c911f61f61f4c356a74c6195593cb2c902a701cccbdc
+    vertices:
+    - {x: -6.000029, y: -2}
+    - {x: -6.000029, y: 0}
+    - {x: -14, y: -0.000029300001}
+    - {x: -13.999971, y: -2}
+  - id: official-stage-24/Ground/db62ad2ed233fab8db2f076ec6926ef844c48096ca67825add6c0a5bcdfc320b
+    vertices:
+    - {x: 0, y: 1.9999708}
+    - {x: 0.000029300001, y: -1}
+    - {x: 5.999971, y: -1}
+    - {x: 5.999971, y: 2}
+  - id: official-stage-24/Ground/fbeb74b401081b61f28e59a5d49d6f1c40272b92f0bfa7bc5dd689b905af5ea4
+    vertices:
+    - {x: 16.999971, y: 2}
+    - {x: 16.999971, y: 4}
+    - {x: 12, y: 3.999971}
+    - {x: 12.00003, y: 2}
+  - id: official-stage-24/Ground/5e35f9744fa9f6a3b0bd49327660f419d2b78b163994ca9b476c72377a77512c
+    vertices:
+    - {x: 9, y: 8.99997}
+    - {x: 9.00003, y: 8}
+    - {x: 13.999971, y: 8}
+    - {x: 13.999971, y: 9}
+  renderCenter: {x: 1.5, y: 4.5}
+  renderSize: {x: 31, y: 13}
+  authoringSignature: "official-stage-24/Ground;Merge;Outlines;Kinematic;Ground;\uBC18\uACBD0;5e7c857a6bab06a90ff605971b365e883ebcacbf263962ed5eb0d2ea0abcdecd"
