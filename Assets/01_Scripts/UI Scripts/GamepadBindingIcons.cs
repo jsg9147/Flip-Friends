@@ -58,8 +58,8 @@ internal static class GamepadBindingIcons
         {
             string movement = (icon, direction) switch
             {
-                ("left_stick" or "right_stick", "up") => " 위",
-                ("left_stick" or "right_stick", "down") => " 아래",
+                ("left_stick" or "right_stick", "up") => " " + GameLanguage.Lookup("play1.up", "Up"),
+                ("left_stick" or "right_stick", "down") => " " + GameLanguage.Lookup("play1.down", "Down"),
                 _ => ""
             };
             return $"<sprite name=\"{icon}\">{movement}";

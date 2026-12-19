@@ -35,8 +35,8 @@ namespace FlipFriends.Network
         public int PlayerCount { get; private set; }
         internal MapCompletionTarget CompletionTarget { get; set; }
 
-        internal (string Up, string Down, string Interact, string Jump, string Previous, string Next) GetPlayHints(int localSlot) =>
-            playerInput?.GetPlayHints(localSlot) ?? ("위", "아래", "들기", "점프", "1", "2");
+        internal (string Up, string Down, string Interact, string Jump, string Previous, string Next, string Move) GetPlayHints(int localSlot) =>
+            playerInput?.GetPlayHints(localSlot) ?? ("위", "아래", "들기", "점프", "1", "2", "← / →");
 
         internal CameraViewRequest ReadCameraViewRequest() =>
             IsInputEnabled && !waitsForNeutralInput
@@ -323,7 +323,7 @@ namespace FlipFriends.Network
             inputSubscription = QuantumCallback.SubscribeManual<CallbackPollInput>(callback =>
             {
                 if (callback.Game != Runner?.Game) return;
-                callback.SetInput(InputSource?.Invoke(callback.Frame, callback.PlayerSlot) ?? ReadInput(callback.PlayerSlot),
+                callback.SetInput(!IsInputEnabled ? default : InputSource?.Invoke(callback.Frame, callback.PlayerSlot) ?? ReadInput(callback.PlayerSlot),
                     DeterministicInputFlags.Repeatable);
             });
             ActiveInputSubscriptions++;

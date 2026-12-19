@@ -35,7 +35,11 @@ namespace FlipFriends.Network
             new(2f, 0.5f), new(-2f, -0.5f), new(2f, -0.5f)
         };
 
-        private enum Hint { None, Carry, EscapeWaiting, Escape, Goal, Spectate }
+        private enum Hint { None, Carry, EscapeWaiting, Escape, Goal, Spectate, Intro, Lift, Box, Switch }
+        private PlayMenu playMenu;
+        private PlayHudLayout hud;
+        private const int IntroductionTicks = StageChallenge.FramesPerSecond * 6;
+        private readonly bool[] hasJumped = new bool[QuantumGameContent.MaxPlayers];
 
         private readonly (Hint Kind, int Target, string Primary, string Secondary)[] displayedHints =
             new (Hint, int, string, string)[QuantumGameContent.MaxPlayers];
@@ -104,7 +108,6 @@ namespace FlipFriends.Network
         private const float StatusMaximumWidth = 820f;
         private const float StatusHorizontalPadding = 36f;
         private const float TitleOnlyHeight = 48f;
-        private const float HintLineHeight = 28f;
         private const float ResultButtonWidth = 248f;
         private const float ResultButtonWidthWithNext = 208f;
         private const float ResultButtonGap = 48f;
@@ -171,12 +174,19 @@ namespace FlipFriends.Network
                 edge.transform.localScale = new Vector3(delta.magnitude, 0.08f, 1);
                 var renderer = edge.AddComponent<SpriteRenderer>(); renderer.sprite = whiteSprite; renderer.color = Color.white;
             }
-            returnButton.onClick.AddListener(ReturnToMenu);
+            ResponsiveLayoutController.Attach(statusPanel, 1360);
+            hud = new PlayHudLayout(statusPanel, (RectTransform)returnButton.transform, status);
+            playMenu = new PlayMenu(returnButton, resultBanner, status, resultMenuButton, nextButton, ReturnToMenu, Retry);
+            returnButton.onClick.AddListener(ToggleMenu);
             retryButton.onClick.AddListener(Retry);
             resultMenuButton.onClick.AddListener(ReturnToMenu);
             nextButton.onClick.AddListener(Advance);
             inputManager = InputManager.instance;
-            if (inputManager != null) inputManager.OnMenuEvent += ReturnToMenu;
+            if (inputManager != null)
+            {
+                inputManager.OnMenuEvent += ToggleMenu;
+                inputManager.OnCancelEvent += CancelMenu;
+            }
             if (resultBanner != null) resultBanner.SetActive(false);
             status.text = string.Empty;
             GameLanguage.Changed += RefreshLanguage;
@@ -716,7 +726,7 @@ namespace FlipFriends.Network
                 cameraRig?.Draw(frame.Predicted, session.Runner.Game, session.Client != null, viewRequest, spectatorStep);
             }
             // 관전 대상은 cameraRig.Draw에서 갱신되므로 HUD 안내를 그 뒤에 맞춘다.
-            if (frame.Predicted != null && !isResultOpen) RefreshPlayHints(session, frame.Predicted);
+            if (frame.Predicted != null && !isResultOpen && !playMenu.IsOpen) RefreshPlayHints(session, frame.Predicted);
             if (session.Client != null && (!session.Client.IsConnectedAndReady ||
                 ((!isResultOpen || flow.Lobby == null) && session.Client.CurrentRoom?.PlayerCount != session.PlayerCount)))
             {
@@ -743,12 +753,14 @@ namespace FlipFriends.Network
 
         private void RefreshPlayHints(QuantumGameSession session, Frame frame)
         {
+            hud.BeginFrame();
+            int age = frame.Number - frame.FlipFriendsMotionStartedFrame;
             var game = session.Runner.Game;
             var localPlayers = game.GetLocalPlayers();
             var localSlots = game.GetLocalPlayerSlots();
             Array.Clear(currentHints, 0, currentHints.Length);
             var query = frame.Filter<Transform2D, FlipFriendsPlayer>();
-            while (query.Next(out _, out var transform, out var player))
+            while (query.Next(out var entity, out var transform, out var player))
             {
                 if (player.IsFinished || FlipFriendsRespawnSystem.IsBlocked(frame, player)) continue;
                 for (int index = 0; index < localPlayers.Count && index < localSlots.Count; index++)
@@ -756,6 +768,13 @@ namespace FlipFriends.Network
                     if (localPlayers[index] != player.Player) continue;
                     int slot = localSlots[index];
                     if (slot < 0 || slot >= currentHints.Length) break;
+                    hasJumped[slot] |= player.WasJumpHeld;
+                    var position = transform.Position + FlipFriendsInteractionSystem.Offset(player);
+                    hud.Track(slot, cameraRig.CameraForSlot(slot),
+                        new Vector3(position.X.AsFloat, (position.Y + FlipFriendsInteractionSystem.HalfSize(player).Y).AsFloat),
+                        playMenu.ShowNumbers && session.PlayerCount > 1 && age < IntroductionTicks,
+                        session.Client == null ? slot + 1 : (int)player.Player + 1);
+                    if (!playMenu.ShowHints) break;
                     var keys = session.GetPlayHints(slot);
                     if (player.Carrier.IsValid)
                         currentHints[slot] = frame.Number >= player.EscapeFrame
@@ -767,6 +786,12 @@ namespace FlipFriends.Network
                         currentHints[slot] = (Hint.Carry,
                             frame.TryGet<FlipFriendsPlayer>(player.Held, out var target) ? (int)target.Player + 1 : 0,
                             keys.Interact, keys.Down);
+                    else if (age < IntroductionTicks && !hasJumped[slot])
+                        currentHints[slot] = (Hint.Intro, 0, keys.Move, keys.Jump);
+                    else if (FlipFriendsInteractionSystem.TryGetPickupTarget(frame, entity, out var pickup))
+                        currentHints[slot] = (frame.Has<FlipFriendsPlayer>(pickup) ? Hint.Lift : Hint.Box, 0, keys.Interact, null);
+                    else if (BelowSwitch(frame, position))
+                        currentHints[slot] = (Hint.Switch, 0, keys.Jump, null);
                     break;
                 }
             }
@@ -776,28 +801,30 @@ namespace FlipFriends.Network
                 if (slot >= 0 && slot < currentHints.Length)
                 {
                     var keys = session.GetPlayHints(slot);
+                    hud.Spectate(slot, cameraRig.CameraForSlot(slot));
                     currentHints[slot] = (Hint.Spectate, (int)cameraRig.SpectatedPlayer.Value + 1, keys.Previous, keys.Next);
                 }
             }
 
-            bool changed = false;
-            for (int slot = 0; slot < currentHints.Length; slot++)
-            {
-                changed |= currentHints[slot] != displayedHints[slot];
-                displayedHints[slot] = currentHints[slot];
-            }
-            if (!changed) return;
-
-            hintText.Clear();
-            int count = 0;
             for (int slot = 0; slot < currentHints.Length; slot++)
             {
                 var hint = currentHints[slot];
-                if (hint.Kind == Hint.None) continue;
-                if (count > 0) hintText.Append(count % 2 == 0 ? "\n" : "  ·  ");
-                if (session.Client == null && session.PlayerCount > 1) hintText.Append(slot + 1).Append("P ");
+                if (displayedHints[slot] == hint) continue;
+                displayedHints[slot] = hint;
+                hintText.Clear();
+                if (hint.Kind != Hint.None && session.Client == null && session.PlayerCount > 1)
+                    hintText.Append(slot + 1).Append("P   ");
                 switch (hint.Kind)
                 {
+                    case Hint.Intro:
+                        hintText.Append(GameLanguage.Get("play1.intro", hint.Primary, hint.Secondary));
+                        break;
+                    case Hint.Box:
+                    case Hint.Lift:
+                    case Hint.Switch:
+                        hintText.Append(GameLanguage.Get(hint.Kind == Hint.Box ? "play1.box" :
+                            hint.Kind == Hint.Lift ? "play1.lift" : "play1.switch", hint.Primary));
+                        break;
                     case Hint.Carry:
                         if (hint.Target > 0) hintText.Append(GameLanguage.Source("{0}P 들고 있음 · ", hint.Target));
                         hintText.Append(GameLanguage.Source("{0} 던지기 / {1}+{0} 놓기", hint.Primary, hint.Secondary));
@@ -815,21 +842,44 @@ namespace FlipFriends.Network
                         hintText.Append(GameLanguage.Source("관전 중 · {0}P · {1}/{2} 전환", hint.Target, hint.Primary, hint.Secondary));
                         break;
                 }
-                count++;
+                hud.SetHint(slot, hintText.ToString());
             }
-            status.text = hintText.ToString();
-            ResizeStatusPanel();
+            hud.EndFrame();
+        }
+
+        private static bool BelowSwitch(Frame frame, Photon.Deterministic.FPVector2 position)
+        {
+            var buttons = frame.RuntimeConfig.StageSwitches;
+            if (buttons == null) return false;
+            foreach (var button in buttons)
+            {
+                if (button.IsDoor || !FlipFriendsMotionSystem.TryGetSwitchPosition(frame, button, out var center)) continue;
+                var delta = center - position;
+                if (delta.Y > 0 && delta.Y <= 3 && Photon.Deterministic.FPMath.Abs(delta.X) <= button.HalfSize.X)
+                    return true;
+            }
+            return false;
         }
 
         private void ResizeStatusPanel()
         {
-            bool hasHints = !string.IsNullOrEmpty(status.text);
-            float width = Mathf.Max(mapTitleText.preferredWidth, hasHints ? status.preferredWidth : 0f);
+            float width = mapTitleText.preferredWidth;
             statusPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
                 Mathf.Clamp(width + StatusHorizontalPadding, StatusMinimumWidth, StatusMaximumWidth));
-            float hintHeight = hasHints ? HintLineHeight * (status.text.Contains('\n') ? 2 : 1) : 0f;
-            statusPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, TitleOnlyHeight + hintHeight);
-            status.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, hintHeight);
+            statusPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, TitleOnlyHeight);
+            status.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 0);
+        }
+
+        private void ToggleMenu()
+        {
+            if (isReturning || isResultOpen) return;
+            playMenu.Back();
+            if (playMenu.IsOpen) hud.Hide();
+        }
+
+        private void CancelMenu()
+        {
+            if (playMenu.IsOpen) ToggleMenu();
         }
 
         public void ReturnToMenu() => Finish(isResultOpen ? CompletionMessage : "Quantum 플레이를 종료했습니다. 다시 시작할 수 있습니다.");
@@ -841,7 +891,7 @@ namespace FlipFriends.Network
         private async void Continue(Func<QuantumGameFlow, System.Threading.Tasks.Task> start)
         {
             var flow = QuantumGameFlow.Instance;
-            if (isReturning || !isResultOpen || flow?.CanRetryStage != true) return;
+            if (isReturning || flow?.CanRetryStage != true) return;
             isReturning = true;
             try { await start(flow); }
             catch (Exception error) { Debug.LogException(error, this); }
@@ -863,6 +913,8 @@ namespace FlipFriends.Network
 
         private void ShowCompletion(QuantumGameFlow flow, QuantumGameSession session, Frame verified)
         {
+            playMenu.Close();
+            hud.Hide();
             isResultOpen = true;
             if (session.CompletionTarget.IsValid) MapCompletionProgress.TryRecord(session.CompletionTarget);
             session.IsInputEnabled = false;
@@ -937,8 +989,12 @@ namespace FlipFriends.Network
         {
             if (clippedSlopeUpperSprite != null) Destroy(clippedSlopeUpperSprite);
             GameLanguage.Changed -= RefreshLanguage;
-            if (inputManager != null) inputManager.OnMenuEvent -= ReturnToMenu;
-            if (returnButton != null) returnButton.onClick.RemoveListener(ReturnToMenu);
+            if (inputManager != null)
+            {
+                inputManager.OnMenuEvent -= ToggleMenu;
+                inputManager.OnCancelEvent -= CancelMenu;
+            }
+            if (returnButton != null) returnButton.onClick.RemoveListener(ToggleMenu);
             if (retryButton != null) retryButton.onClick.RemoveListener(Retry);
             if (resultMenuButton != null) resultMenuButton.onClick.RemoveListener(ReturnToMenu);
             if (nextButton != null) nextButton.onClick.RemoveListener(Advance);

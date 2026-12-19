@@ -91,6 +91,7 @@ public class MapEditorHUD : MonoBehaviour
     // 배치는 MapEditor 씬에 있다(1600×900 기준). 여기서는 동작만 연결한다.
     private void Start()
     {
+        ResponsiveLayoutController.Attach(statusText.transform, 1440);
         if (!ValidateReferences()) return;
 
         placeButton.Button.onClick.AddListener(() => ObjectTransformEditorMode(false));

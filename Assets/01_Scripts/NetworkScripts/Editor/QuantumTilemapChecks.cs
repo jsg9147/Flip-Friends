@@ -218,7 +218,7 @@ public static class QuantumTilemapChecks
         })) await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 55000);
         Require(carried && !QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "Main 운반Reset·전원도착·정리");
         flow.SelectMap(5); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-        Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+        await QuantumProductChecks.LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
         Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "재진입/메뉴종료 정리");
     }
     public static async void RunCloud()

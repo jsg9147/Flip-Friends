@@ -488,7 +488,7 @@ public static class QuantumHazardChecks
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 90000);
             Require(damage >= 3 && !QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "피격 시험 완료·피격 관측·정리");
             Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-            Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+            await QuantumProductChecks.LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "피격 시험 재진입/메뉴 정리");
             IntegrationStatus = $"통과: Main 실제 버튼 피격 시험 선택·플레이(피격{damage})·전원 완료·복귀·재진입·메뉴 종료·러너/입력0";
         }

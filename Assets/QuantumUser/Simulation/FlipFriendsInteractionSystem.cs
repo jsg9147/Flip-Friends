@@ -110,6 +110,18 @@ namespace Quantum
 
         public static bool TryPickup(Frame frame, EntityRef carrier)
         {
+            if (!TryGetPickupTarget(frame, carrier, out var selected)) return false;
+            var state = frame.Unsafe.GetPointer<FlipFriendsPlayer>(carrier);
+            state->Held = selected;
+            state->ReleaseFrame = frame.Number + 9;
+            state->PickupCount++;
+            return AttachPickup(frame, carrier, selected);
+        }
+
+        // 안내와 실제 들기가 같은 거리·방향·머리 위 공간을 검사하도록 탐색과 상태 변경을 분리한다.
+        public static bool TryGetPickupTarget(Frame frame, EntityRef carrier, out EntityRef selected)
+        {
+            selected = default;
             var state = frame.Unsafe.GetPointer<FlipFriendsPlayer>(carrier);
             if (state->IsFinished || FlipFriendsRespawnSystem.IsBlocked(frame, *state) || state->Held.IsValid || state->Carrier.IsValid) return false;
             var position = frame.Get<Transform2D>(carrier).Position;
@@ -117,7 +129,6 @@ namespace Quantum
             var center = position + Offset(*state);
             // 기존 머리 위 상자 감지 영역은 들기 종류와 무관하게 비어 있어야 한다.
             if (!CanOccupy(frame, position + HeldOffset, new FPVector2(FP.FromString("0.45"), FP.FromString("0.45")), carrier, default)) return false;
-            EntityRef selected = default;
             int bestRay = int.MaxValue;
             FP bestDistance = FP.MaxValue;
             int bestPlayer = int.MaxValue;
@@ -142,9 +153,11 @@ namespace Quantum
             if (!selected.IsValid ||
                 frame.TryGet<FlipFriendsBox>(selected, out var selectedBox) &&
                 FlipFriendsTerrain.Overlaps(frame.RuntimeConfig.BoxOnlyTerrain, position + HeldOffset, selectedBox.HalfSize)) return false;
-            state->Held = selected;
-            state->ReleaseFrame = frame.Number + 9;
-            state->PickupCount++;
+            return true;
+        }
+
+        private static bool AttachPickup(Frame frame, EntityRef carrier, EntityRef selected)
+        {
             if (frame.Unsafe.TryGetPointer<FlipFriendsPlayer>(selected, out var carried))
             {
                 carried->Carrier = carrier;

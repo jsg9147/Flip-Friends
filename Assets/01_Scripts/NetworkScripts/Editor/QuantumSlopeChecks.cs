@@ -99,7 +99,7 @@ public static class QuantumSlopeChecks
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 60000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "경사 완료 정리");
             Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-            Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+            await QuantumProductChecks.LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "경사 재진입/메뉴 정리");
             IntegrationStatus = "통과: Main 실제 버튼 경사 선택·플레이·전원 완료·복귀·재진입·러너/입력0";
         }

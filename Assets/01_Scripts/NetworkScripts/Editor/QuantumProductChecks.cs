@@ -337,7 +337,7 @@ public static class QuantumProductChecks
         flow.SelectMap(0);
         await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "종료 후 재진입");
-        await Click("Exit Play Button");
+        await LeavePlay();
         await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", "메뉴 종료");
         await AssertNoResidue();
         RequireOfflineSetup();
@@ -527,7 +527,7 @@ public static class QuantumProductChecks
         await AssertNoResidue();
         flow.SelectMap(2); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "상호작용 맵 재진입");
-        await Click("Exit Play Button");
+        await LeavePlay();
         await Wait(() => flow.State == QuantumGameState.Ready, "상호작용 재진입 종료");
         await AssertNoResidue();
     }
@@ -556,7 +556,7 @@ public static class QuantumProductChecks
         await AssertNoResidue();
         flow.SelectMap(3); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "복귀 맵 재진입");
-        await Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, "복귀 맵 메뉴 종료");
+        await LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, "복귀 맵 메뉴 종료");
         await AssertNoResidue();
     }
 
@@ -584,7 +584,7 @@ public static class QuantumProductChecks
         await AssertNoResidue();
         flow.SelectMap(4); await Click("Start Offline Button");
         await Wait(() => flow.State == QuantumGameState.Playing, "장치 맵 재진입");
-        await Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, "장치 맵 메뉴 종료");
+        await LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, "장치 맵 메뉴 종료");
         await AssertNoResidue();
         await Click("Back Button");
     }
@@ -755,6 +755,29 @@ public static class QuantumProductChecks
     }
 
     // 준비 화면은 화면 전환 중 CanvasGroup으로 입력을 막고 그동안의 클릭을 버린다. 실제로 누를 수 있을 때까지 기다린다.
+    internal static async Task LeavePlay()
+    {
+        await Click("Exit Play Button");
+        var session = QuantumGameFlow.Instance.Session;
+        Require(!session.IsInputEnabled && (session.Client != null || session.Runner.IsSessionUpdateDisabled),
+            "메뉴 입력 차단 및 로컬 정지");
+        if (session.Client == null)
+        {
+            int before = session.Runner.Game.Frames.Verified.Number;
+            await Task.Delay(350);
+            Require(session.Runner.Game.Frames.Verified.Number == before, "메뉴에서 확정 틱 정지");
+            await Click("Resume Button");
+            await Wait(() => session.Runner.Game.Frames.Verified.Number > before, "메뉴 닫기 후 재개");
+            Require(session.Runner.Game.Frames.Verified.Number - before < 20, "일시정지 시간 제외");
+            await Click("Exit Play Button");
+        }
+        await Click("Leave Stage Button");
+        await Click("Cancel Stage Action Button");
+        Require(session == QuantumGameFlow.Instance.Session, "나가기 취소 후 세션 유지");
+        await Click("Leave Stage Button");
+        await Click("Confirm Leave Button");
+    }
+
     internal static async Task Click(string name, int timeout = 5000)
     {
         Button button = null;

@@ -299,7 +299,7 @@ public static class QuantumLauncherChecks
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 90000);
             Require(launches >= 2 && !QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "발사 시험 완료·발사 관측·정리");
             Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-            Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+            await QuantumProductChecks.LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "발사 시험 재진입/메뉴 정리");
             IntegrationStatus = $"통과: Main 실제 버튼 발사 시험 선택·플레이(발사{launches})·전원 완료·복귀·재진입·메뉴 종료·러너/입력0";
         }

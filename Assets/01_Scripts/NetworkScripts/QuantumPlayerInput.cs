@@ -33,9 +33,10 @@ namespace FlipFriends.Network
         private InputActionAsset sharedKeyboardActions;
         private (string Previous, string Next) sharedKeyboardSpectatorHints;
         private readonly string savedBindings;
-        private readonly (string Up, string Down, string Interact, string Jump, string Previous, string Next)[] playHints;
-        private (string Up, string Down, string Interact, string Jump, string Previous, string Next) sharedGamepadHints;
+        private readonly (string Up, string Down, string Interact, string Jump, string Previous, string Next, string Move)[] playHints;
+        private (string Up, string Down, string Interact, string Jump, string Previous, string Next, string Move) sharedGamepadHints;
         private bool isSharedGamepadActive;
+        private string firstMove, secondMove;
         private bool isDisposed;
         public static int ActiveDeviceSubscriptions { get; private set; }
 
@@ -54,7 +55,7 @@ namespace FlipFriends.Network
         {
             if (assignments == null) throw new ArgumentNullException(nameof(assignments));
             slotKinds = new LocalInputDeviceKind[assignments.Count];
-            playHints = new (string, string, string, string, string, string)[assignments.Count];
+            playHints = new (string, string, string, string, string, string, string)[assignments.Count];
             for (int i = 0; i < assignments.Count; i++) slotKinds[i] = assignments[i];
             this.isSharedDeviceSlot = isSharedDeviceSlot;
             isSharedKeyboardMode = !isSharedDeviceSlot && HasSharedKeyboard(slotKinds);
@@ -279,24 +280,27 @@ namespace FlipFriends.Network
                 InputManager.BindingLabel(map.FindAction(NextCameraActionName), layout, null, fallbackNext, pad));
         }
 
-        private static (string Up, string Down, string Interact, string Jump, string Previous, string Next) BuildPlayHints(
+        private static (string Up, string Down, string Interact, string Jump, string Previous, string Next, string Move) BuildPlayHints(
             InputActionMap map, Gamepad pad)
         {
             string layout = pad == null ? "Keyboard" : "Gamepad";
             var movement = map.FindAction("Move");
             var spectator = BuildSpectatorHints(map, pad);
+            var left = InputManager.BindingLabel(movement, layout, "left", "←", pad);
+            var right = InputManager.BindingLabel(movement, layout, "right", "→", pad);
             return (
                 InputManager.BindingLabel(movement, layout, "up", "위", pad),
                 InputManager.BindingLabel(movement, layout, "down", "아래", pad),
                 InputManager.BindingLabel(map.FindAction("Interact"), layout, null, "들기", pad),
                 InputManager.BindingLabel(map.FindAction("Jump"), layout, null, "점프", pad),
                 spectator.Previous,
-                spectator.Next);
+                spectator.Next,
+                left == right ? left : left + " / " + right);
         }
 
-        internal (string Up, string Down, string Interact, string Jump, string Previous, string Next) GetPlayHints(int slot)
+        internal (string Up, string Down, string Interact, string Jump, string Previous, string Next, string Move) GetPlayHints(int slot)
         {
-            if (slot < 0 || slot >= slotKinds.Length) return ("위", "아래", "들기", "점프", "1", "2");
+            if (slot < 0 || slot >= slotKinds.Length) return ("위", "아래", "들기", "점프", "1", "2", "← / →");
             if (isSharedDeviceSlot && isSharedGamepadActive && sharedGamepadHints.Up != null)
                 return sharedGamepadHints;
             (string Previous, string Next) sharedSpectator =
@@ -304,17 +308,21 @@ namespace FlipFriends.Network
             if (isSharedKeyboardMode && slotKinds[slot] == LocalInputDeviceKind.Keyboard1)
             {
                 var hints = Player1SharedKeyboardBindings.GetPlayHints();
-                return (hints.Up, hints.Down, hints.Interact, hints.Jump, sharedSpectator.Previous, sharedSpectator.Next);
+                return (hints.Up, hints.Down, hints.Interact, hints.Jump, sharedSpectator.Previous, sharedSpectator.Next,
+                    firstMove ??= Player1SharedKeyboardBindings.GetDisplayString(Player2KeyboardAction.MoveLeft) + " / " +
+                    Player1SharedKeyboardBindings.GetDisplayString(Player2KeyboardAction.MoveRight));
             }
             if (slotKinds[slot] == LocalInputDeviceKind.Keyboard2)
             {
                 var hints = Player2KeyboardBindings.GetPlayHints();
-                return (hints.Up, hints.Down, hints.Interact, hints.Jump, sharedSpectator.Previous, sharedSpectator.Next);
+                return (hints.Up, hints.Down, hints.Interact, hints.Jump, sharedSpectator.Previous, sharedSpectator.Next,
+                    secondMove ??= Player2KeyboardBindings.GetDisplayString(Player2KeyboardAction.MoveLeft) + " / " +
+                    Player2KeyboardBindings.GetDisplayString(Player2KeyboardAction.MoveRight));
             }
             if (playHints[slot].Up != null) return playHints[slot];
             return slotKinds[slot] == LocalInputDeviceKind.Keyboard1
-                ? ("Up", "Down", "Z", "Space", "1", "2")
-                : ("위", "아래", "들기", "점프", "이전", "다음");
+                ? ("Up", "Down", "Z", "Space", "1", "2", "← / →")
+                : ("위", "아래", "들기", "점프", "이전", "다음", "← / →");
         }
 
         public Quantum.Input ReadSlot(int slot)

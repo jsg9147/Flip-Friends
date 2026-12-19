@@ -123,6 +123,15 @@ namespace FlipFriends.Network
         public PlayerRef? SpectatedPlayer => spectatedPlayer;
         public bool IsSpectating => spectatedPlayer.HasValue;
 
+        internal Camera CameraForSlot(int slot)
+        {
+            if (activeLayout == OfflineCameraLayoutKind.Single) return views[0].Camera;
+            foreach (var pane in paneAssignments)
+                if (pane.Slot == slot && pane.ContentKind == OfflineCameraPaneContentKind.FollowPlayer)
+                    return views[pane.PaneIndex].Camera;
+            return null;
+        }
+
         public QuantumCameraRig(Transform root, Settings settings)
         {
             this.root = root;

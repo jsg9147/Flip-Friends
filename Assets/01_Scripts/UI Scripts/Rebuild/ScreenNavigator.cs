@@ -173,6 +173,7 @@ public class ScreenNavigator : MonoBehaviour
 
     private void Awake()
     {
+        ResponsiveLayoutController.Attach(initialScreen != null ? initialScreen.transform : transform, 1600);
         RebuildLookup();
         HideAllScreens();
     }

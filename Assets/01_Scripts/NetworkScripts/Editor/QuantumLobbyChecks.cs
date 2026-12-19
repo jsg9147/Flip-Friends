@@ -503,9 +503,19 @@ public static class QuantumLobbyChecks
         var sessions = new[] { flow.Session, guest.Session };
         if (verifyRetry)
         {
+            await QuantumProductChecks.Click("Exit Play Button");
+            int before = flow.Session.Runner.Game.Frames.Verified.Number;
+            Require(!flow.Session.IsInputEnabled && !flow.Session.Runner.IsSessionUpdateDisabled,
+                "온라인 메뉴는 로컬 입력만 차단");
+            await WaitUntil(() => flow.Session.Runner.Game.Frames.Verified.Number > before, "온라인 메뉴 중 확정 틱 진행");
+            await QuantumProductChecks.Click("Resume Button");
+            Require(flow.Session.IsInputEnabled, "메뉴 닫기 후 온라인 입력 복원");
             await visitor.RetryAsync();
             Require(flow.Session == sessions[0] && guest.Session == sessions[1], "게스트 재시작 거부");
-            await flow.RetryStageAsync();
+            await Task.Yield();
+            await QuantumProductChecks.Click("Exit Play Button");
+            await QuantumProductChecks.Click("Restart Button");
+            await QuantumProductChecks.Click("Confirm Restart Button");
             await WaitUntil(() =>
             {
                 visitor.Tick();

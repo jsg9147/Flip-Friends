@@ -193,7 +193,7 @@ public static class QuantumOfficialStageChecks
         })) await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", MainTimeoutMs);
         Require(carried && !QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "Main 공식 운반Reset·전원도착·정리");
         SelectTest(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-        Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+        await QuantumProductChecks.LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
         Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "재진입/메뉴종료 정리");
         void SelectTest()
         {

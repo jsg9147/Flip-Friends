@@ -175,7 +175,7 @@ public static class QuantumMotionChecks
             await Wait(() => flow.State == QuantumGameState.Ready && SceneManager.GetActiveScene().name == "Main", 90000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "완료 복귀/정리");
             Select(); Click("Start Offline Button"); await Wait(() => flow.State == QuantumGameState.Playing, 10000);
-            Click("Exit Play Button"); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
+            await QuantumProductChecks.LeavePlay(); await Wait(() => flow.State == QuantumGameState.Ready, 10000);
             Require(!QuantumRunner.ActiveRunners.Any() && QuantumGameSession.ActiveInputSubscriptions == 0, "재진입 종료/정리");
             IntegrationStatus = "통과: Main 공식 선택·플레이·전원 완료·복귀·재진입·종료·러너/입력0";
         }
