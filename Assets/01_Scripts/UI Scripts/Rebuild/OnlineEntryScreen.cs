@@ -32,6 +32,8 @@ public sealed class OnlineEntryScreen : NavigableScreen
     private RectTransform panelRect;
     private float basePanelHeight;
     private bool isPublicRoom;
+    private bool configuring;
+    private PixelButton configureButton;
 
     protected override string FallbackScreenId => "main-menu";
     internal string DraftCode { get; set; } = string.Empty;
@@ -44,6 +46,18 @@ public sealed class OnlineEntryScreen : NavigableScreen
         base.Awake();
         panelRect = (RectTransform)entryPanel.transform;
         basePanelHeight = panelRect.rect.height;
+        configureButton = Instantiate(hostButton, panelRect);
+        configureButton.name = "Configure Host Button";
+        configureButton.Button.onClick.AddListener(() =>
+        {
+            configuring = true;
+            Refresh();
+            SelectDefault();
+        });
+        panelRect.Find("Subtitle").GetComponent<LocalizedLabel>().SetKey("front.help");
+        PositionAction(configureButton, 170);
+        PositionAction(joinCodeButton, 262);
+        PositionAction(inviteButton, 354);
         hostButton.Button.onClick.AddListener(() => RunRequest(() => flow.HostOnlineLobbyAsync(isPublicRoom)));
         mapSelectionButton.Button.onClick.AddListener(() => Navigator.OpenMapSelection(this, mapSelectionButton.Button, flow));
         visibilityButton.Button.onClick.AddListener(() =>
@@ -57,6 +71,11 @@ public sealed class OnlineEntryScreen : NavigableScreen
         backButton.Button.onClick.AddListener(OnCancel);
     }
 
+    private static void PositionAction(PixelButton action, float y)
+    {
+        ((RectTransform)action.transform).anchoredPosition = new Vector2(0, -y);
+    }
+
     internal void SetEntryNotice(bool display)
     {
         showNotice = display;
@@ -67,6 +86,7 @@ public sealed class OnlineEntryScreen : NavigableScreen
 
     protected override void OnShow()
     {
+        configuring = false;
         flow = QuantumGameFlow.Instance;
         previousMessageVersion = showNotice || flow.HasSteamInvite ? null : flow.MessageVersion;
         showNotice = false;
@@ -114,7 +134,11 @@ public sealed class OnlineEntryScreen : NavigableScreen
 
     protected override void OnCancel()
     {
-        if (!CancelOwnedRequest()) NavigateBack();
+        if (CancelOwnedRequest()) return;
+        if (!configuring) { NavigateBack(); return; }
+        configuring = false;
+        Refresh();
+        SelectDefault();
     }
 
     internal bool CancelOwnedRequest()
@@ -129,7 +153,7 @@ public sealed class OnlineEntryScreen : NavigableScreen
     {
         if (Navigator.IsModalOpen) return;
         UIInputModeController.RequestSelection(IsPending ? backButton.gameObject :
-            hostButton.Button.IsInteractable() ? hostButton.gameObject : mapSelectionButton.gameObject);
+            !configuring ? configureButton.gameObject : hostButton.Button.IsInteractable() ? hostButton.gameObject : mapSelectionButton.gameObject);
     }
 
     private string CreatableMessage()
@@ -147,6 +171,16 @@ public sealed class OnlineEntryScreen : NavigableScreen
         title.text = GameLanguage.Source(QuantumGameFlow.UseDevelopmentLobby ? "개발 온라인 플레이" : "온라인 플레이");
         bool pending = IsPending;
         if (!pending) ownsRequest = false;
+        panelRect.Find("Subtitle").gameObject.SetActive(!configuring);
+        configureButton.gameObject.SetActive(!configuring);
+        configureButton.Text = GameLanguage.Get("front.create");
+        configureButton.Button.interactable = !pending;
+        joinCodeButton.gameObject.SetActive(!configuring);
+        hostButton.gameObject.SetActive(configuring);
+        mapSelectionButton.gameObject.SetActive(configuring);
+        visibilityButton.gameObject.SetActive(configuring);
+        creationInfo.gameObject.SetActive(configuring);
+        if (configuring) title.text = configureButton.Text;
         var eligibility = flow.RoomCreationEligibility(isPublicRoom);
         hostButton.Button.interactable = !pending && eligibility.CanCreate;
         joinCodeButton.Button.interactable = mapSelectionButton.Button.interactable = visibilityButton.Button.interactable = !pending;
@@ -156,27 +190,29 @@ public sealed class OnlineEntryScreen : NavigableScreen
             ? CreatableMessage()
             : QuantumRoomCreationSelection.BlockMessage(eligibility.BlockReason));
         creationInfo.color = eligibility.CanCreate ? SoftInkColor : WarningColor;
-        bool hasInvite = flow.HasSteamInvite;
+        bool hasInvite = !configuring && flow.HasSteamInvite;
         inviteButton.gameObject.SetActive(hasInvite);
         inviteButton.Button.interactable = !pending;
         backButton.Text = ownsRequest && pending ? GameLanguage.Source("취소") : GameLanguage.Source("뒤로");
         string message = StatusMessage;
         status.text = message;
-        float panelHeight = basePanelHeight;
+        float panelHeight = basePanelHeight - (configuring ? 92 : 216);
         if (hasInvite) panelHeight += ((RectTransform)inviteButton.transform).rect.height + ActionGap;
         if (!string.IsNullOrEmpty(message)) panelHeight += status.rectTransform.rect.height + StatusGap;
         panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
         status.color = !pending && !string.IsNullOrEmpty(message) ? WarningColor : SoftInkColor;
 
+        var first = configuring ? mapSelectionButton.Button : configureButton.Button;
+        var last = configuring ? (hostButton.Button.interactable ? hostButton.Button : visibilityButton.Button)
+            : hasInvite ? inviteButton.Button : joinCodeButton.Button;
+        SetVertical(configureButton.Button, backButton.Button, joinCodeButton.Button);
+        SetVertical(joinCodeButton.Button, configureButton.Button, hasInvite ? inviteButton.Button : backButton.Button);
+        SetVertical(inviteButton.Button, joinCodeButton.Button, backButton.Button);
         SetVertical(mapSelectionButton.Button, backButton.Button, visibilityButton.Button);
         SetVertical(visibilityButton.Button, mapSelectionButton.Button,
-            hostButton.Button.interactable ? hostButton.Button : joinCodeButton.Button);
-        SetVertical(hostButton.Button, visibilityButton.Button, joinCodeButton.Button);
-        SetVertical(joinCodeButton.Button, hostButton.Button.interactable ? hostButton.Button : visibilityButton.Button,
-            hasInvite ? inviteButton.Button : backButton.Button);
-        SetVertical(inviteButton.Button, joinCodeButton.Button, backButton.Button);
-        SetVertical(backButton.Button, pending ? null : hasInvite ? inviteButton.Button : joinCodeButton.Button,
-            pending ? null : mapSelectionButton.Button);
+            hostButton.Button.interactable ? hostButton.Button : backButton.Button);
+        SetVertical(hostButton.Button, visibilityButton.Button, backButton.Button);
+        SetVertical(backButton.Button, pending ? null : last, pending ? null : first);
         var selected = EventSystem.current?.currentSelectedGameObject;
         if (selected == null || !selected.activeInHierarchy ||
             selected.TryGetComponent<Selectable>(out var button) && !button.IsInteractable())

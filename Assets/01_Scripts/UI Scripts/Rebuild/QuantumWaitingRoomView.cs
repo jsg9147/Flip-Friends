@@ -75,11 +75,18 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
         backdrop.rectTransform.sizeDelta = new Vector2(height * source.width / source.height, height);
     }
 
-    public void RefreshMap(string name, string encoded)
+    public void RefreshMap(string name, string encoded, Texture2D shot)
     {
         mapName.text = name ?? GameLanguage.Source("맵 선택 대기");
-        if (previousPreview != encoded || (encoded == null && mapImage.enabled))
+        if (shot != null)
         {
+            mapImage.texture = shot;
+            mapImage.enabled = true;
+            previousPreview = null;
+        }
+        else if (previousPreview != encoded || (encoded == null && mapImage.enabled))
+        {
+            mapImage.texture = preview;
             previousPreview = encoded;
             mapImage.enabled = QuantumLobbyPreview.TryPaint(preview, encoded, PreviewTerrainColor, PreviewColor);
         }

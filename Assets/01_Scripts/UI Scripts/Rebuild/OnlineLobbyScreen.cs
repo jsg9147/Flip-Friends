@@ -211,7 +211,7 @@ public sealed class OnlineLobbyScreen : NavigableScreen
         roomCode.text = GameLanguage.Source("방 코드  {0}", lobby.Code ?? GameLanguage.Source("발급 중…"));
         status.text = StatusMessage(lobby);
         ApplyStatusLayout(showModeButton, lobby.IsOwner && !starting, starting);
-        waitingRoomView.RefreshMap(flow.LocalizedLobbyMapName, lobby.Preview);
+        waitingRoomView.RefreshMap(flow.LocalizedLobbyMapName, lobby.Preview, flow.LobbyScreenshot);
         WireNavigation();
         SelectDefault();
     }

@@ -29,6 +29,15 @@ public class ScreenModeAdjuster : MonoBehaviour
 
     public FullScreenMode SelectedMode => SupportedModes[currentIndex];
     public bool HasSavedMode => hasSavedMode;
+    internal int AppliedIndex => appliedIndex;
+
+    internal void RestoreIndex(int index)
+    {
+        currentIndex = appliedIndex = index;
+        UpdateScreenModeText();
+        SelectionChanged?.Invoke();
+    }
+
     public bool HasPendingChange => currentIndex != appliedIndex;
 
     private void Awake()

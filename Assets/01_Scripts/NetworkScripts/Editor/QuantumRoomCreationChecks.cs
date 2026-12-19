@@ -50,6 +50,7 @@ public static class QuantumRoomCreationChecks
             navigator.OpenOnlineEntry();
             await Task.Yield();
             entry = (OnlineEntryScreen)navigator.CurrentScreen;
+            await QuantumProductChecks.Click("Configure Host Button");
             previousPublic = (bool)visibilityField.GetValue(entry);
             visibilityField.SetValue(entry, false);
             flow.RefreshLobby();

@@ -71,6 +71,23 @@ public class ScreenNavigator : MonoBehaviour
             CloseModal(false);
     }
 
+    internal SettingsDialog OpenSettingsDialog(Selectable opener, Action onClosed)
+    {
+        SettingsDialog dialog = null;
+        if (CurrentScreen == null || !BeginModal(CurrentScreen, opener, () =>
+            {
+                if (dialog != null) Destroy(dialog.gameObject);
+                onClosed?.Invoke();
+            }, () => CloseModal(true))) return null;
+        dialog = new GameObject("Settings Dialog", typeof(RectTransform), typeof(SettingsDialog)).GetComponent<SettingsDialog>();
+        dialog.transform.SetParent(mapSelectionDialog.transform.parent, false);
+        Sprite panelSprite = mapSelectionDialog.transform.childCount > 0
+            ? mapSelectionDialog.transform.GetChild(0).GetComponent<Image>()?.sprite
+            : null;
+        dialog.Initialize(mapSelectionDialog.OptionTemplate, panelSprite, () => CloseModal(true));
+        return dialog;
+    }
+
     private bool BeginModal(UIScreen owner, Selectable opener, Action hide, Action cancel)
     {
         if (IsModalOpen || CurrentScreen != owner || !opener.IsInteractable()) return false;

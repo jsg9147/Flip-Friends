@@ -16,6 +16,7 @@ public class SettingManager : MonoBehaviour
     [SerializeField] private PlayerColorPalette playerColorPalette;
 
     public event Action DisplayStateChanged;
+    internal event Action<bool> DisplayConfirmed;
 
     public bool HasPendingDisplayChanges =>
         (resolutionAdjuster != null && resolutionAdjuster.HasPendingChange)
@@ -78,7 +79,7 @@ public class SettingManager : MonoBehaviour
         }
     }
 
-    // APPLY 버튼이나 설정 화면 복귀 시 변경된 해상도·화면 모드만 확정한다
+    // 화면 변경은 확인 전까지 저장하지 않는다.
     public void ApplySettings()
     {
         ApplyPendingSettings();
@@ -91,7 +92,34 @@ public class SettingManager : MonoBehaviour
             return false;
         }
 
-        ApplyDisplaySettings(saveToPrefs: true);
+        var navigator = FindAnyObjectByType<ScreenNavigator>();
+        if (navigator == null || navigator.CurrentScreen == null || resolutionAdjuster == null) return false;
+        var opener = UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject?.GetComponent<Selectable>();
+        if (opener == null || !opener.isActiveAndEnabled || !opener.IsInteractable())
+            opener = navigator.CurrentScreen.GetComponentInChildren<Button>();
+        if (opener == null) return false;
+
+        int width = Screen.width, height = Screen.height;
+        var mode = Screen.fullScreenMode;
+        int resolutionIndex = resolutionAdjuster.AppliedIndex;
+        int modeIndex = screenModeAdjuster != null ? screenModeAdjuster.AppliedIndex : 0;
+        bool confirmed = false;
+        var dialog = navigator.OpenSettingsDialog(opener, () =>
+        {
+            if (confirmed) return;
+            resolutionAdjuster.RestoreIndex(resolutionIndex);
+            if (screenModeAdjuster != null) screenModeAdjuster.RestoreIndex(modeIndex);
+            Screen.SetResolution(width, height, mode);
+            DisplayConfirmed?.Invoke(false);
+        });
+        if (dialog == null) return false;
+        ApplyDisplaySettings(saveToPrefs: false);
+        dialog.ShowDisplay(() =>
+        {
+            ApplyDisplaySettings(saveToPrefs: true);
+            confirmed = true;
+            DisplayConfirmed?.Invoke(true);
+        });
         return true;
     }
 
@@ -118,7 +146,7 @@ public class SettingManager : MonoBehaviour
             sfxAdjuster.ResetToDefault();
         }
 
-        ApplyDisplaySettings(saveToPrefs: true);
+        ApplyPendingSettings();
     }
 
     private void ApplyDisplaySettings(bool saveToPrefs)

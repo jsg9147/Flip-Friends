@@ -24,6 +24,15 @@ public class ResolutionAdjuster : MonoBehaviour
     public event Action SelectionChanged;
 
     public bool HasSavedResolution => hasSavedResolution;
+    internal int AppliedIndex => appliedIndex;
+
+    internal void RestoreIndex(int index)
+    {
+        currentIndex = appliedIndex = index;
+        UpdateResolutionText();
+        SelectionChanged?.Invoke();
+    }
+
     public bool HasPendingChange => HasResolutions() && currentIndex != appliedIndex;
 
     // Start가 아니라 Awake에서 목록을 만든다. SettingManager.Start가 시작 적용을 부를 때 이미 로드돼 있어야 한다

@@ -57,8 +57,7 @@ namespace FlipFriends.Network
         public int SelectedMap { get; private set; } = -1;
         private readonly List<LocalInputDeviceKind> localSlots = new()
         {
-            LocalInputDeviceKind.Keyboard1,
-            LocalInputDeviceKind.Keyboard2
+            LocalInputDeviceKind.Keyboard1
         };
         private readonly Gamepad[] localGamepads = new Gamepad[QuantumGameContent.MaxPlayers];
         private string selectedMapPreview;
@@ -74,6 +73,11 @@ namespace FlipFriends.Network
         internal string LocalizedSelectedMapName => HasRejectedSavedMap ? GameLanguage.Source("선택할 수 없음")
             : SavedMapName ?? (SelectedContent is QuantumOfficialStageAsset stage ? LocalizedStageName(stage)
                 : GameLanguage.Source(SelectedContent?.DisplayName ?? "선택 안 함"));
+
+        internal Texture2D SelectedScreenshot => SavedMapName == null ? Screenshot(SelectedContent as QuantumOfficialStageAsset) : null;
+        internal Texture2D LobbyScreenshot => Lobby?.MapId is string id ? Screenshot(FindLobbyStage(id)) : null;
+        internal static Texture2D Screenshot(QuantumOfficialStageAsset stage) =>
+            stage == null ? null : Resources.Load<Texture2D>($"OfficialStages/{stage.StageId}/Preview");
 
         internal string LocalizedLobbyMapName => Lobby?.MapId is string id && FindLobbyStage(id) is { } stage
             ? LocalizedStageName(stage) : Lobby?.MapName;
@@ -760,6 +764,24 @@ namespace FlipFriends.Network
             }
         }
 
+        internal bool TryJoinLocal(Gamepad pad)
+        {
+            if (!CanAddLocalSlot) return false;
+            RefreshLocalGamepads();
+            var kind = localSlots.Contains(LocalInputDeviceKind.Keyboard1)
+                ? LocalInputDeviceKind.Keyboard2 : LocalInputDeviceKind.Keyboard1;
+            if (pad != null)
+            {
+                int index = Array.IndexOf(localGamepads, pad);
+                if (index < 0) return false;
+                kind = LocalInputDeviceKind.Gamepad1 + index;
+            }
+            if (localSlots.Contains(kind) || !IsLocalDeviceConnected(kind)) return false;
+            localSlots.Add(kind);
+            Changed?.Invoke();
+            return true;
+        }
+
         public bool AddLocalSlot()
         {
             if (!CanAddLocalSlot) return false;
@@ -827,9 +849,11 @@ namespace FlipFriends.Network
             if (kind == LocalInputDeviceKind.Keyboard1)
             {
                 if (!isConnected) return GameLanguage.Source("키보드 연결 안 됨");
-                return localSlots.Contains(LocalInputDeviceKind.Keyboard2)
-                    ? Player1SharedKeyboardBindings.FormatDeviceSummary()
-                    : GameLanguage.Source("설정된 키 배치");
+                if (localSlots.Contains(LocalInputDeviceKind.Keyboard2))
+                    return Player1SharedKeyboardBindings.FormatDeviceSummary();
+                using var input = new QuantumPlayerInput(1, 1);
+                var keys = input.GetPlayHints(0);
+                return GameLanguage.Get("play1.intro", keys.Move, keys.Jump);
             }
             if (kind == LocalInputDeviceKind.Keyboard2)
                 return isConnected ? Player2KeyboardBindings.FormatDeviceSummary() : GameLanguage.Source("키보드 연결 안 됨");

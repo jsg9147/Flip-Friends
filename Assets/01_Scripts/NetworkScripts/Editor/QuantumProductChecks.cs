@@ -252,6 +252,7 @@ public static class QuantumProductChecks
                 "시험 공식 맵만 등록되어 있으면 공식 맵 버튼과 초기 선택 없이 시작 차단 및 1줄 사유 표시");
         }
         // 명시적 로컬 슬롯 추가·장치 전환·제거 검증
+        if (flow.PlayerCount == 1) await Click("Slot 2 Add Button");
         int initialCount = flow.PlayerCount;
         await Click($"Slot {initialCount + 1} Add Button");
         Require(flow.PlayerCount == initialCount + 1, "오프라인 준비 슬롯 명시 추가");

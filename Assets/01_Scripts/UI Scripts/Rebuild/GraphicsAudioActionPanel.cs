@@ -44,6 +44,7 @@ public sealed class GraphicsAudioActionPanel : MonoBehaviour
         if (settingManager != null)
         {
             settingManager.DisplayStateChanged += HandleDisplayStateChanged;
+            settingManager.DisplayConfirmed += HandleConfirmation;
         }
 
         RefreshPendingStatus();
@@ -56,6 +57,7 @@ public sealed class GraphicsAudioActionPanel : MonoBehaviour
         if (settingManager != null)
         {
             settingManager.DisplayStateChanged -= HandleDisplayStateChanged;
+            settingManager.DisplayConfirmed -= HandleConfirmation;
         }
     }
 
@@ -81,7 +83,7 @@ public sealed class GraphicsAudioActionPanel : MonoBehaviour
         }
 
         bool applied = settingManager.ApplyPendingSettings();
-        SetStatusKey(applied ? AppliedKey : NoChangesKey);
+        SetStatusKey(applied ? string.Empty : NoChangesKey);
     }
 
     private void HandleResetClicked()
@@ -95,6 +97,8 @@ public sealed class GraphicsAudioActionPanel : MonoBehaviour
         settingManager.ResetGraphicsAndAudioSettings();
         SetStatusKey(ResetDoneKey);
     }
+
+    private void HandleConfirmation(bool kept) => SetStatusKey(kept ? AppliedKey : string.Empty);
 
     private void HandleDisplayStateChanged()
     {

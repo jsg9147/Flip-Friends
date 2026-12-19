@@ -116,6 +116,7 @@ namespace FlipFriends.Network
 
         private void Start()
         {
+            showClock = PlayerPrefs.GetInt("Play.ShowClock", 1) != 0;
             var flow = QuantumGameFlow.Instance;
             if (flow?.Content == null) { ReturnToMenu(); return; }
             players = new QuantumPlayerViews(transform, theme.PlayerSprite, playerClips, theme.SlimeGel, theme.Expressions);
@@ -740,8 +741,11 @@ namespace FlipFriends.Network
                 RefreshClock(frame.Verified);
         }
 
+        private bool showClock;
+
         private void RefreshClock(Frame frame)
         {
+            if (!showClock) return;
             int start = frame.FlipFriendsMotionStartedFrame;
             if (start <= 0) return;
             int seconds = StageChallenge.ElapsedFrames(start, frame.Number) / StageChallenge.FramesPerSecond;

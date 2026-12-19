@@ -49,11 +49,50 @@ public class MainMenuScreen : UIScreen
 
         var navigator = GetComponentInParent<ScreenNavigator>() ?? FindAnyObjectByType<ScreenNavigator>();
         if (navigator != null)
-            AddMenuButton(controller, templateButton, "Offline Button", "오프라인", 1, navigator.OpenOfflineSetup);
+            AddMenuButton(controller, templateButton, "Offline Button", "front.local", 1, navigator.OpenOfflineSetup);
         else Debug.LogError("오프라인 준비 화면을 열 ScreenNavigator가 없습니다.", this);
         if (DemoBuild.IsActive) HideMapEditorButton(controller, templateButton.transform.parent);
         else AddMenuButton(controller, templateButton, MapEditorButtonName, "맵 에디터",
             controller.tagetButtonList.Count - 1, OpenMapEditor);
+
+        var hint = Instantiate(templateButton.GetComponentInChildren<TMP_Text>(true), transform);
+        hint.name = "Play Hint";
+        hint.raycastTarget = false;
+        hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = new Vector2(.5f, .5f);
+        hint.rectTransform.anchoredPosition = new Vector2(0, -430);
+        hint.rectTransform.sizeDelta = new Vector2(960, 50);
+        hint.enableAutoSizing = true;
+        hint.fontSizeMin = 16;
+        hint.fontSizeMax = 24;
+        hint.alignment = TextAlignmentOptions.Center;
+        hint.color = new Color32(176, 226, 225, 255);
+        if (!hint.TryGetComponent<LocalizedLabel>(out var help)) help = hint.gameObject.AddComponent<LocalizedLabel>();
+        help.SetKey("front.titleHint");
+
+        for (int i = 0; i < controller.tagetButtonList.Count; i++)
+        {
+            var button = controller.tagetButtonList[i];
+            bool primary = i < 2;
+            if (!button.TryGetComponent<LayoutElement>(out var layout))
+                layout = button.gameObject.AddComponent<LayoutElement>();
+            layout.preferredHeight = primary ? 94 : 64;
+            layout.flexibleHeight = 0;
+            var label = button.GetComponentInChildren<TMP_Text>(true);
+            label.enableAutoSizing = true;
+            if (!primary)
+            {
+                if (button.TryGetComponent<PixelButton>(out var secondaryPixel))
+                    secondaryPixel.ApplyStandardLabelLayout();
+                label.fontSizeMin = 18;
+                label.fontSizeMax = 26;
+                continue;
+            }
+            if (!label.TryGetComponent<LocalizedLabel>(out var localized))
+                localized = label.gameObject.AddComponent<LocalizedLabel>();
+            localized.SetKey(i == 0 ? "front.online" : "front.local");
+            label.fontSizeMin = 20;
+            label.fontSizeMax = 36;
+        }
     }
 
     private static void HideMapEditorButton(ButtonSelectController controller, Transform buttonContainer)

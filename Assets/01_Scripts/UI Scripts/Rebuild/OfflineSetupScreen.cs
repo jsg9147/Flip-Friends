@@ -8,6 +8,8 @@ using UnityEngine.UI;
 using Navigation = UnityEngine.UI.Navigation;
 
 [DisallowMultipleComponent]
+// EventSystem(-1000)의 Submit보다 먼저 신규 참가 입력을 소비한다.
+[DefaultExecutionOrder(-1500)]
 public sealed class OfflineSetupScreen : NavigableScreen
 {
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
@@ -75,6 +77,9 @@ public sealed class OfflineSetupScreen : NavigableScreen
     private string cachedPreviewEncoded;
     private int pendingSlotFocusIndex = -1;
     private bool pendingFocusAddButton;
+    private int openedFrame;
+    private int lastCount;
+    private float joinedAt;
 
     protected override string FallbackScreenId => "main-menu";
 
@@ -97,11 +102,31 @@ public sealed class OfflineSetupScreen : NavigableScreen
         if (backButton != null)
             backButton.Button.onClick.AddListener(HandleBackClicked);
 
+        if (mapSourceBadgeBackground != null)
+        {
+            mapSourceBadgeBackground.rectTransform.anchoredPosition = new Vector2(448f, -146f);
+            mapSourceBadgeBackground.rectTransform.sizeDelta = new Vector2(128f, 32f);
+        }
+        if (mapSourceBadge != null) mapSourceBadge.fontSizeMin = 13f;
+        if (participantsHeaderLabel != null)
+            participantsHeaderLabel.rectTransform.sizeDelta = new Vector2(360f, 36f);
+        if (devicesSummaryLabel != null)
+        {
+            devicesSummaryLabel.rectTransform.anchoredPosition = new Vector2(984f, -146f);
+            devicesSummaryLabel.rectTransform.sizeDelta = new Vector2(344f, 32f);
+            devicesSummaryLabel.fontSizeMin = 13f;
+        }
+
         for (int i = 0; i < slotViews.Length; i++)
         {
             int slotIndex = i;
             var slot = slotViews[i];
             if (slot == null) continue;
+            if (slot.deviceSubLabel != null)
+            {
+                slot.deviceSubLabel.rectTransform.sizeDelta = new Vector2(268f, 28f);
+                slot.deviceSubLabel.fontSizeMin = 13f;
+            }
             if (slot.deviceButton != null)
                 slot.deviceButton.Button.onClick.AddListener(() => CycleSlotDevice(slotIndex, 1));
             if (slot.removeButton != null)
@@ -113,7 +138,9 @@ public sealed class OfflineSetupScreen : NavigableScreen
 
     protected override void OnShow()
     {
+        openedFrame = Time.frameCount;
         flow = QuantumGameFlow.Instance;
+        lastCount = flow?.PlayerCount ?? 0;
         cachedPreviewEncoded = null;
         pendingSlotFocusIndex = -1;
         pendingFocusAddButton = false;
@@ -145,6 +172,21 @@ public sealed class OfflineSetupScreen : NavigableScreen
     private void Update()
     {
         if (!IsVisible || flow == null || flow.IsBusy || Navigator != null && Navigator.IsModalOpen) return;
+        if (Time.frameCount > openedFrame && flow.CanAddLocalSlot)
+        {
+            bool joined = Keyboard.current?.enterKey.wasPressedThisFrame == true && flow.TryJoinLocal(null);
+            foreach (var pad in Gamepad.all)
+                if (pad.buttonSouth.wasPressedThisFrame) joined |= flow.TryJoinLocal(pad);
+            if (joined)
+            {
+                // 같은 입력으로 기존 포커스의 버튼까지 실행하지 않는다.
+                EventSystem.current?.SetSelectedGameObject(null);
+                pendingSlotFocusIndex = flow.PlayerCount - 1;
+                pendingFocusAddButton = false;
+                return;
+            }
+        }
+        if (pendingSlotFocusIndex >= 0) ApplyPendingFocus();
         int direction = AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) ? 1 :
             AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) ? -1 : 0;
         if (direction == 0) return;
@@ -159,6 +201,14 @@ public sealed class OfflineSetupScreen : NavigableScreen
                 return;
             }
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (joinedAt <= 0 || lastCount <= 0) return;
+        float t = Mathf.Clamp01((Time.unscaledTime - joinedAt) / .32f);
+        slotViews[lastCount - 1].slimeIcon.transform.localScale = Vector3.one * (1 + .22f * Mathf.Sin(t * Mathf.PI));
+        if (t >= 1) joinedAt = 0;
     }
 
     private void OpenMapSelection()
@@ -295,6 +345,16 @@ public sealed class OfflineSetupScreen : NavigableScreen
         if (mapSelectionButton != null)
             mapSelectionButton.Button.interactable = !isBusy;
 
+        var shot = hasMap ? flow.SelectedScreenshot : null;
+        if (shot != null)
+        {
+            mapPreviewImage.texture = shot;
+            mapPreviewImage.enabled = true;
+            mapPreviewPlaceholder.gameObject.SetActive(false);
+            cachedPreviewEncoded = null;
+            return;
+        }
+        mapPreviewImage.texture = previewTexture;
         string encoded = hasMap ? flow.SelectedMapPreview : null;
         if (encoded != cachedPreviewEncoded || (encoded == null && mapPreviewImage != null && mapPreviewImage.enabled))
         {
@@ -314,6 +374,10 @@ public sealed class OfflineSetupScreen : NavigableScreen
     {
         var slots = flow.LocalSlots;
         int activeCount = slots.Count;
+        if (activeCount != lastCount && lastCount > 0)
+            slotViews[lastCount - 1].slimeIcon.transform.localScale = Vector3.one;
+        if (activeCount != lastCount) joinedAt = activeCount > lastCount ? Time.unscaledTime : 0;
+        lastCount = activeCount;
         int connectedPads = Gamepad.all.Count;
         bool hasKeyboard = Keyboard.current != null;
 
@@ -339,6 +403,12 @@ public sealed class OfflineSetupScreen : NavigableScreen
             if (view == null) continue;
             bool isActive = i < activeCount;
             bool isFirstEmpty = !isActive && i == activeCount;
+            view.cardBorder.gameObject.SetActive(isActive || isFirstEmpty);
+            if (!isActive && !isFirstEmpty)
+            {
+                view.addButton.gameObject.SetActive(false);
+                continue;
+            }
             bool isDisconnected = isActive && !flow.IsLocalSlotConnected(i);
 
             if (view.cardBorder != null)
@@ -387,7 +457,7 @@ public sealed class OfflineSetupScreen : NavigableScreen
             else
             {
                 if (view.emptyHintLabel != null)
-                    view.emptyHintLabel.text = isFirstEmpty ? GameLanguage.Source("참가 대기 중") : GameLanguage.Source("{0}P 추가 후 사용할 수 있습니다", i);
+                    view.emptyHintLabel.text = GameLanguage.Get(hasKeyboard && flow.KeyboardSlots < 2 ? "front.join" : "front.pad");
                 if (view.addButton != null)
                 {
                     view.addButton.gameObject.SetActive(isFirstEmpty);

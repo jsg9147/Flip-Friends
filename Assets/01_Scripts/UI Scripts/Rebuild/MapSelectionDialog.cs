@@ -15,7 +15,8 @@ using Navigation = UnityEngine.UI.Navigation;
 public sealed class MapSelectionDialog : MonoBehaviour
 {
     private const float RowHeight = 72f;
-    private const float CourseHeight = 132f;
+    private const float CourseHeight = 248f;
+    private int columns = 1;
     private static readonly Color32 InkColor = new(7, 53, 56, 255);
     private static readonly Color32 SoftInkColor = new(44, 89, 93, 255);
     private static readonly Color32 WarningColor = new(166, 43, 51, 255);
@@ -79,6 +80,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private int savedCount;
     private bool isOnlineCreation;
 
+    internal PixelButton OptionTemplate => cancelButton;
     internal bool CanRemainOpen => flow != null && flow.Lobby == lobbyAtOpen && flow.CanChooseMap;
 
     private void Awake()
@@ -164,9 +166,9 @@ public sealed class MapSelectionDialog : MonoBehaviour
 
     private void UpdateTabLabels()
     {
-        soloTab.Text = GameLanguage.Source("1인맵 ({0})", soloCount);
-        coopTab.Text = GameLanguage.Source("2인맵 ({0})", coopCount);
-        savedTab.Text = GameLanguage.Source("저장 맵 ({0})", savedCount);
+        soloTab.Text = GameLanguage.Get("front.general") + $" ({soloCount})";
+        coopTab.Text = GameLanguage.Get("front.coop") + $" ({coopCount})";
+        savedTab.Text = GameLanguage.Get("front.custom") + $" ({savedCount})";
     }
 
     private void OnLanguageChanged(UnityEngine.Localization.Locale locale)
@@ -233,10 +235,22 @@ public sealed class MapSelectionDialog : MonoBehaviour
             if (choice.OfficialIndex >= 0 && !DemoBuild.IsActive)
                 FormatCourse(row, choice, rows.Count + 1, badge);
             row.Button.onClick.AddListener(() => SelectDraft(choice));
+            if (!isOnlineCreation && lobbyAtOpen == null)
+            {
+                var trigger = row.gameObject.AddComponent<EventTrigger>();
+                var click = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+                click.callback.AddListener(data =>
+                {
+                    if (data is PointerEventData { clickCount: 2, button: PointerEventData.InputButton.Left } &&
+                        draft == choice) Confirm();
+                });
+                trigger.triggers.Add(click);
+            }
             rows.Add((row, choice, badge));
         }
 
         UpdateEmptyState();
+        LayoutCards();
         mapList.StopMovement();
         LayoutRebuilder.ForceRebuildLayoutImmediate(mapList.content);
         mapList.verticalNormalizedPosition = 1;
@@ -290,33 +304,91 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void FormatCourse(PixelButton row, Choice choice, int number, TMP_Text badge)
     {
         var hint = RouteText(choice);
-        if (string.IsNullOrEmpty(hint)) return;
-        ((RectTransform)row.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, CourseHeight);
+        var shot = QuantumGameFlow.Screenshot(flow.OfficialStages[choice.OfficialIndex]);
+        var image = new GameObject("Stage Preview", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+        image.transform.SetParent(row.transform, false);
+        image.raycastTarget = false;
+        image.texture = shot;
+        image.enabled = shot != null;
+        var rank = AddRowBadge(row, GameLanguage.Get("front.difficulty") + " " + number + "/3",
+            BadgeBackgroundColor, BadgeTextColor);
+        var rankPlate = (RectTransform)rank.transform.parent;
+        rankPlate.SetParent(image.transform, false);
+        rankPlate.anchorMin = rankPlate.anchorMax = rankPlate.pivot = Vector2.zero;
+        rankPlate.anchoredPosition = Vector2.zero;
+        rankPlate.sizeDelta = new Vector2(114, 28);
         var index = AddRowBadge(row, number.ToString("00"), BadgeBackgroundColor, BadgeTextColor);
         var plate = (RectTransform)index.transform.parent;
         plate.name = "Course Number";
-        plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0, .5f);
-        plate.sizeDelta = new Vector2(54, 42);
-        plate.anchoredPosition = new Vector2(26, 20);
-        index.fontSizeMax = 23;
+        plate.anchorMin = plate.anchorMax = plate.pivot = Vector2.up;
+        plate.sizeDelta = new Vector2(42, 32);
+        plate.anchoredPosition = new Vector2(16, -16);
         if (badge != null)
-            ((RectTransform)badge.transform.parent).anchoredPosition = new Vector2(-24, 20);
-        var title = row.Label.rectTransform;
-        title.anchorMin = new Vector2(0, .5f);
-        title.anchorMax = new Vector2(1, .5f);
-        title.offsetMin = new Vector2(94, -2);
-        title.offsetMax = new Vector2(badge == null ? -24 : -124, 44);
-        row.SetFontRange(18, 28);
-
+        {
+            var status = (RectTransform)badge.transform.parent;
+            status.SetAsLastSibling();
+            status.anchorMin = status.anchorMax = status.pivot = Vector2.one;
+            status.anchoredPosition = new Vector2(-16, -16);
+        }
+        row.SetFontRange(16, 23);
         var subtitle = Instantiate(row.Label, row.transform);
         subtitle.name = "Route Hint";
         subtitle.raycastTarget = false;
         subtitle.text = hint;
-        subtitle.fontSizeMin = 15;
-        subtitle.fontSizeMax = 20;
-        subtitle.rectTransform.offsetMin = new Vector2(28, -48);
-        subtitle.rectTransform.offsetMax = new Vector2(-24, -8);
+        subtitle.fontSizeMin = 13;
+        subtitle.fontSizeMax = 17;
+        subtitle.textWrappingMode = TextWrappingModes.Normal;
         choice.RouteHint = subtitle;
+    }
+
+    private static void Stretch(RectTransform rect, float left, float bottom, float right, float top)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(left, bottom);
+        rect.offsetMax = new Vector2(-right, -top);
+    }
+
+    private int ColumnCount()
+    {
+        if (IsShowingSaved || DemoBuild.IsActive || rows.Count == 0) return 1;
+        float width = ((RectTransform)transform).rect.width;
+        return width >= 2020 ? 4 : width >= 1680 ? 3 : 2;
+    }
+
+    private void LayoutCards()
+    {
+        columns = ColumnCount();
+        float extra = Mathf.Max(0, columns - 2) * 280;
+        var panel = (RectTransform)soloTab.transform.parent;
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 1320 + extra);
+        var list = (RectTransform)mapList.transform.parent.parent;
+        list.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 572 + extra);
+        ((RectTransform)panel.Find("Map Details Container")).anchoredPosition = new Vector2(680 + extra, -204);
+        ((RectTransform)panel.Find("ContextBadge")).anchoredPosition = new Vector2(1044 + extra, -52);
+        ((RectTransform)confirmButton.transform).anchoredPosition = new Vector2(924 + extra, -754);
+        var content = mapList.content;
+        content.GetComponent<VerticalLayoutGroup>().enabled = columns == 1;
+        content.GetComponent<ContentSizeFitter>().enabled = columns == 1;
+        if (columns == 1) return;
+        const float gap = 12;
+        bool singleLine = rows.Count <= columns;
+        float height = singleLine ? 320 : CourseHeight;
+        float width = (538 + extra - gap * (columns + 1)) / columns;
+        content.sizeDelta = new Vector2(0, gap + Mathf.CeilToInt((float)rows.Count / columns) * (CourseHeight + gap));
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var rect = (RectTransform)rows[i].Button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+            rect.sizeDelta = new Vector2(width, height);
+            var hint = rows[i].Choice.RouteHint;
+            float footer = singleLine ? 130 : 94;
+            Stretch((RectTransform)rect.Find("Stage Preview"), 16, footer, 16, 16);
+            Stretch(rows[i].Button.Label.rectTransform, 16, footer - 36, 16, height - footer);
+            Stretch(hint.rectTransform, 16, 12, 16, height - footer + 36);
+            hint.fontSizeMax = singleLine ? 21 : 17;
+            rect.anchoredPosition = new Vector2(gap + i % columns * (width + gap), -(singleLine ? 90 : gap) - i / columns * (CourseHeight + gap));
+        }
     }
 
     private static TMP_Text AddRowBadge(PixelButton row, string text, Color32 backgroundColor, Color32 textColor)
@@ -378,6 +450,11 @@ public sealed class MapSelectionDialog : MonoBehaviour
     private void Update()
     {
         if (flow == null) return;
+        if (columns != ColumnCount())
+        {
+            LayoutCards();
+            UpdateNavigation();
+        }
         if (AnyGamepad.WasPressedThisFrame(pad => pad.leftShoulder) && activeTab > MapTab.Solo)
             ShowTab(activeTab - 1);
         else if (AnyGamepad.WasPressedThisFrame(pad => pad.rightShoulder) && activeTab < LastTab)
@@ -473,6 +550,7 @@ public sealed class MapSelectionDialog : MonoBehaviour
                     notice.color = SoftInkColor;
                     notice.text = lobbyAtOpen != null
                         ? GameLanguage.Source("확정 시 로비 맵이 바뀌고 모든 준비가 초기화됩니다.")
+                        : isOnlineCreation ? GameLanguage.Get("front.hostMap")
                         : GameLanguage.Source("확정하면 이 맵으로 오프라인 준비가 갱신됩니다.");
                 }
             }
@@ -526,9 +604,10 @@ public sealed class MapSelectionDialog : MonoBehaviour
         for (int i = 0; i < rows.Count; i++)
         {
             SetNavigation(rows[i].Button.Button,
-                up: i > 0 ? rows[i - 1].Button.Button : ActiveTab.Button,
-                down: i + 1 < rows.Count ? rows[i + 1].Button.Button : primaryFooter,
-                right: primaryFooter);
+                up: i >= columns ? rows[i - columns].Button.Button : ActiveTab.Button,
+                down: i + columns < rows.Count ? rows[i + columns].Button.Button : primaryFooter,
+                left: i % columns > 0 ? rows[i - 1].Button.Button : null,
+                right: i % columns + 1 < columns && i + 1 < rows.Count ? rows[i + 1].Button.Button : primaryFooter);
         }
 
         if (emptyAction != null)

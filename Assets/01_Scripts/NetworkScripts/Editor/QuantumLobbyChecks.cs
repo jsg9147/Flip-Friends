@@ -160,6 +160,7 @@ public static class QuantumLobbyChecks
             await CheckOnlineEntry(flow);
             using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(45));
             await QuantumProductChecks.Click("Start Button");
+            await QuantumProductChecks.Click("Configure Host Button");
             await QuantumProductChecks.Click("Host Lobby Button");
             await WaitUntil(() => flow.Lobby != null || !flow.IsDevelopmentLobbyPending, "Main 방 만들기");
             var host = flow.Lobby;

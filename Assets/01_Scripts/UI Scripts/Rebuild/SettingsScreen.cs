@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 
 // 설정 트리의 루트 화면. 하위 창과 같은 내비게이터를 쓰되 화면별 로직을 담을 자리를 분리해 둔다.
 public class SettingsScreen : NavigableScreen
@@ -8,6 +10,21 @@ public class SettingsScreen : NavigableScreen
     protected override void Awake()
     {
         base.Awake();
+        var controller = GetComponent<ButtonSelectController>();
+        var template = (Button)controller.tagetButtonList[0];
+        var game = Instantiate(template, template.transform.parent);
+        game.name = "Gameplay Settings Button";
+        if (game.TryGetComponent<ScreenNavigationButton>(out var navigation)) Destroy(navigation);
+        game.onClick = new Button.ButtonClickedEvent();
+        game.onClick.AddListener(() => Navigator.OpenSettingsDialog(game, null)?.ShowGameplay());
+        var label = game.GetComponentInChildren<TMP_Text>(true);
+        if (!label.TryGetComponent<LocalizedLabel>(out var localized))
+            localized = label.gameObject.AddComponent<LocalizedLabel>();
+        localized.SetKey("front.game");
+        controller.InsertSelectable(1, game);
+        game.transform.SetSiblingIndex(1);
+        for (int i = 0; i < controller.tagetButtonList.Count; i++)
+            ((RectTransform)controller.tagetButtonList[i].transform).anchoredPosition = new Vector2(0, 180 - i * 72);
 
         if (settingManager == null)
         {
