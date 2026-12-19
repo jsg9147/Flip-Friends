@@ -184,6 +184,18 @@ namespace FlipFriends.Network
                     PlayerPrefs.SetInt(NumbersKey, ShowNumbers ? 1 : 0);
                     Display(Page.Options, Page.Options);
                 });
+                if (!online)
+                {
+                    var splitSetting = OfflineCameraModeResolver.SanitizeSetting(
+                        PlayerPrefs.GetInt(OfflineCameraModeResolver.PreferenceKey, (int)OfflineCameraSetting.Auto));
+                    Add("Split Mode Button", SettingsDialog.FormatSplitSettingLabel(splitSetting), Page.Controls, () =>
+                    {
+                        var cycled = OfflineCameraModeResolver.CycleSetting(splitSetting);
+                        PlayerPrefs.SetInt(OfflineCameraModeResolver.PreferenceKey, (int)cycled);
+                        PlayerPrefs.Save();
+                        Display(Page.Options, Page.Controls);
+                    });
+                }
                 Add("Options Back Button", Text("back"), Page.Closed, NavigateBack);
             }
             else

@@ -5,13 +5,42 @@ using NUnit.Framework;
 public class OfflineCameraLayoutTests
 {
     [Test]
-    public void GetSplitLayout_MapsPlayerCountToSingleTwoOrQuad()
+    public void GetSplitLayout_MapsPlayerCountAndAspectToSingleTwoThreeColumnOrQuad()
     {
         Assert.AreEqual(OfflineCameraLayoutKind.Single, OfflineCameraLayout.GetSplitLayout(0));
         Assert.AreEqual(OfflineCameraLayoutKind.Single, OfflineCameraLayout.GetSplitLayout(1));
-        Assert.AreEqual(OfflineCameraLayoutKind.TwoSplit, OfflineCameraLayout.GetSplitLayout(2));
-        Assert.AreEqual(OfflineCameraLayoutKind.QuadSplit, OfflineCameraLayout.GetSplitLayout(3));
-        Assert.AreEqual(OfflineCameraLayoutKind.QuadSplit, OfflineCameraLayout.GetSplitLayout(4));
+        Assert.AreEqual(OfflineCameraLayoutKind.TwoSplit, OfflineCameraLayout.GetSplitLayout(2, 4f / 3f));
+        Assert.AreEqual(OfflineCameraLayoutKind.TwoSplit, OfflineCameraLayout.GetSplitLayout(2, 16f / 9f));
+        Assert.AreEqual(OfflineCameraLayoutKind.QuadSplit, OfflineCameraLayout.GetSplitLayout(3, 4f / 3f));
+        Assert.AreEqual(OfflineCameraLayoutKind.QuadSplit, OfflineCameraLayout.GetSplitLayout(3, 16f / 9f));
+        Assert.AreEqual(OfflineCameraLayoutKind.ThreeColumnSplit, OfflineCameraLayout.GetSplitLayout(3, 2560f / 1080f));
+        Assert.AreEqual(OfflineCameraLayoutKind.ThreeColumnSplit, OfflineCameraLayout.GetSplitLayout(3, 5120f / 1440f));
+        Assert.AreEqual(OfflineCameraLayoutKind.QuadSplit, OfflineCameraLayout.GetSplitLayout(4, 2560f / 1080f));
+    }
+
+    [Test]
+    public void BuildPaneAssignments_ThreeColumnSplit_AssignsThreeFullHeightColumnsInSlotOrder()
+    {
+        OfflinePlayerState[] players =
+        {
+            new(slot: 2, playerId: 2, hasEntity: true, isFinished: false, isRespawnPending: false),
+            new(slot: 0, playerId: 0, hasEntity: true, isFinished: false, isRespawnPending: false),
+            new(slot: 1, playerId: 1, hasEntity: true, isFinished: false, isRespawnPending: false)
+        };
+        var panes = new List<OfflineCameraPaneAssignment>();
+
+        OfflineCameraLayout.BuildPaneAssignments(players, OfflineCameraLayoutKind.ThreeColumnSplit, panes);
+
+        Assert.AreEqual(3, panes.Count);
+        Assert.AreEqual(0, panes[0].Slot);
+        Assert.AreEqual(new CameraViewportRect(0f, 0f, 1f / 3f, 1f), panes[0].Rect);
+        Assert.AreEqual(1, panes[1].Slot);
+        Assert.AreEqual(new CameraViewportRect(1f / 3f, 0f, 1f / 3f, 1f), panes[1].Rect);
+        Assert.AreEqual(2, panes[2].Slot);
+        Assert.AreEqual(new CameraViewportRect(2f / 3f, 0f, 1f / 3f, 1f), panes[2].Rect);
+        var dividers = OfflineCameraLayout.GetVerticalDividerPositions(OfflineCameraLayoutKind.ThreeColumnSplit);
+        Assert.AreEqual(2, dividers.Count);
+        Assert.IsFalse(OfflineCameraLayout.HasHorizontalDivider(OfflineCameraLayoutKind.ThreeColumnSplit));
     }
 
     [Test]

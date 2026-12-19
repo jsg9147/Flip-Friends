@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -10,20 +12,50 @@ public class MainMenuScreen : UIScreen
     private const string MapEditorButtonName = "Map Editor Button";
     [SerializeField] private GameObject titleLogo;
 
+    private readonly Dictionary<GameObject, string> buttonHintKeys = new();
+    private LocalizedLabel hintLabel;
+    private GameObject hoveredButton;
+    private string activeHintKey;
+
     protected override void Awake()
     {
         base.Awake();
         CreateMenuButtons();
+        var offlineSetup = FindAnyObjectByType<OfflineSetupScreen>(FindObjectsInactive.Include);
+        if (offlineSetup != null && offlineSetup.SlimeSprite != null)
+            TitleCoopSlimeShow.Attach(transform, offlineSetup.SlimeSprite);
     }
 
     protected override void OnShow()
     {
         if (titleLogo != null) titleLogo.SetActive(true);
+        hoveredButton = null;
+        ApplyHintKey("front.titleHint");
     }
 
     protected override void OnHide()
     {
         if (titleLogo != null) titleLogo.SetActive(false);
+        hoveredButton = null;
+    }
+
+    private void Update()
+    {
+        if (!IsVisible || hintLabel == null) return;
+        GameObject target = UIInputModeController.IsPointerMode
+            ? hoveredButton
+            : EventSystem.current?.currentSelectedGameObject;
+        string nextKey = target != null && buttonHintKeys.TryGetValue(target, out string mapped)
+            ? mapped
+            : "front.titleHint";
+        ApplyHintKey(nextKey);
+    }
+
+    private void ApplyHintKey(string key)
+    {
+        if (hintLabel == null || activeHintKey == key) return;
+        activeHintKey = key;
+        hintLabel.SetKey(key);
     }
 
     public void OpenMapEditor()
@@ -67,11 +99,13 @@ public class MainMenuScreen : UIScreen
         hint.alignment = TextAlignmentOptions.Center;
         hint.color = new Color32(176, 226, 225, 255);
         if (!hint.TryGetComponent<LocalizedLabel>(out var help)) help = hint.gameObject.AddComponent<LocalizedLabel>();
-        help.SetKey("front.titleHint");
+        hintLabel = help;
+        ApplyHintKey("front.titleHint");
 
         for (int i = 0; i < controller.tagetButtonList.Count; i++)
         {
             var button = controller.tagetButtonList[i];
+            RegisterButtonHint(button.gameObject);
             bool primary = i < 2;
             if (!button.TryGetComponent<LayoutElement>(out var layout))
                 layout = button.gameObject.AddComponent<LayoutElement>();
@@ -134,5 +168,29 @@ public class MainMenuScreen : UIScreen
         if (button.transform.GetSiblingIndex() < siblingIndex) siblingIndex--;
         button.transform.SetSiblingIndex(siblingIndex);
         controller.InsertSelectable(insertionIndex, button);
+    }
+
+    private void RegisterButtonHint(GameObject buttonObject)
+    {
+        if (buttonObject == null) return;
+        string key = buttonObject.name switch
+        {
+            "Start Button" => "play3.hintOnline",
+            "Offline Button" => "play3.hintLocal",
+            "Setting Button" => "play3.hintSettings",
+            MapEditorButtonName => "play3.hintEditor",
+            "Exit Button" => "play3.hintExit",
+            _ => "front.titleHint"
+        };
+        buttonHintKeys[buttonObject] = key;
+
+        if (!buttonObject.TryGetComponent<EventTrigger>(out var trigger))
+            trigger = buttonObject.AddComponent<EventTrigger>();
+        var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ => hoveredButton = buttonObject);
+        trigger.triggers.Add(enter);
+        var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ => { if (hoveredButton == buttonObject) hoveredButton = null; });
+        trigger.triggers.Add(exit);
     }
 }

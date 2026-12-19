@@ -231,4 +231,91 @@ public class OfflineCameraModeResolverTests
         };
         Assert.IsFalse(OfflineCameraModeResolver.CanEvaluateSharedMaximum(onlyOneUnfinished));
     }
+
+    [Test]
+    public void Evaluate_AutoMode_StartsSharedSplitsOnExceedAndMergesBackOnlyAfterHysteresisHold()
+    {
+        OfflinePlayerState[] twoActive =
+        {
+            new(0, 0, hasEntity: true, isFinished: false, isRespawnPending: false),
+            new(1, 1, hasEntity: true, isFinished: false, isRespawnPending: false)
+        };
+
+        var startPref = OfflineCameraModeResolver.InitialPreference(OfflineCameraSetting.Auto);
+        Assert.AreEqual(OfflineCameraPreference.AutoShared, startPref);
+
+        // 시작 직후 가까우면 공유 화면을 유지한다.
+        var initial = OfflineCameraModeResolver.Evaluate(
+            twoActive, startPref, CameraViewRequest.None,
+            hasExceededSharedMaximum: false, isWithinAutoMergeRange: true,
+            currentAutoMergeSeconds: 0f, deltaTime: 0.1f, autoMergeHoldSeconds: 0.85f);
+        Assert.AreEqual(OfflineCameraMode.Shared, initial.Mode);
+        Assert.AreEqual(OfflineCameraLayoutKind.Single, initial.LayoutKind);
+
+        // 시야 한계를 초과하면 즉시 분할 화면으로 전환한다.
+        var split = OfflineCameraModeResolver.Evaluate(
+            twoActive, initial.NextPreference, CameraViewRequest.None,
+            hasExceededSharedMaximum: true, isWithinAutoMergeRange: false,
+            currentAutoMergeSeconds: 0f, deltaTime: 0.1f, autoMergeHoldSeconds: 0.85f);
+        Assert.AreEqual(OfflineCameraMode.Split, split.Mode);
+        Assert.AreEqual(OfflineCameraLayoutKind.TwoSplit, split.LayoutKind);
+        Assert.AreEqual(OfflineCameraPreference.AutoSplit, split.NextPreference);
+
+        // 여유 구간(히스테리시스 대역) 안에서는 상한 이하라도 분할을 유지하고 타이머가 쌓이지 않는다.
+        var hysteresis = OfflineCameraModeResolver.Evaluate(
+            twoActive, split.NextPreference, CameraViewRequest.None,
+            hasExceededSharedMaximum: false, isWithinAutoMergeRange: false,
+            currentAutoMergeSeconds: split.NextAutoMergeSeconds, deltaTime: 0.5f, autoMergeHoldSeconds: 0.85f);
+        Assert.AreEqual(OfflineCameraMode.Split, hysteresis.Mode);
+        Assert.AreEqual(0f, hysteresis.NextAutoMergeSeconds);
+
+        // 병합 범위 안에 들어와도 대기 시간 전에는 분할을 유지한다.
+        var waiting = OfflineCameraModeResolver.Evaluate(
+            twoActive, hysteresis.NextPreference, CameraViewRequest.None,
+            hasExceededSharedMaximum: false, isWithinAutoMergeRange: true,
+            currentAutoMergeSeconds: 0f, deltaTime: 0.5f, autoMergeHoldSeconds: 0.85f);
+        Assert.AreEqual(OfflineCameraMode.Split, waiting.Mode);
+        Assert.AreEqual(0.5f, waiting.NextAutoMergeSeconds, 0.001f);
+
+        // 중간에 다시 벌어지면 타이머를 0으로 되돌린다.
+        var interrupted = OfflineCameraModeResolver.Evaluate(
+            twoActive, waiting.NextPreference, CameraViewRequest.None,
+            hasExceededSharedMaximum: false, isWithinAutoMergeRange: false,
+            currentAutoMergeSeconds: waiting.NextAutoMergeSeconds, deltaTime: 0.2f, autoMergeHoldSeconds: 0.85f);
+        Assert.AreEqual(OfflineCameraMode.Split, interrupted.Mode);
+        Assert.AreEqual(0f, interrupted.NextAutoMergeSeconds);
+
+        // 연속으로 대기 시간을 채우면 다시 공유 화면으로 합쳐진다.
+        var step1 = OfflineCameraModeResolver.Evaluate(
+            twoActive, interrupted.NextPreference, CameraViewRequest.None,
+            hasExceededSharedMaximum: false, isWithinAutoMergeRange: true,
+            currentAutoMergeSeconds: 0f, deltaTime: 0.45f, autoMergeHoldSeconds: 0.85f);
+        var merged = OfflineCameraModeResolver.Evaluate(
+            twoActive, step1.NextPreference, CameraViewRequest.None,
+            hasExceededSharedMaximum: false, isWithinAutoMergeRange: true,
+            currentAutoMergeSeconds: step1.NextAutoMergeSeconds, deltaTime: 0.45f, autoMergeHoldSeconds: 0.85f);
+        Assert.AreEqual(OfflineCameraMode.Shared, merged.Mode);
+        Assert.AreEqual(OfflineCameraLayoutKind.Single, merged.LayoutKind);
+        Assert.AreEqual(OfflineCameraPreference.AutoShared, merged.NextPreference);
+        Assert.AreEqual(0f, merged.NextAutoMergeSeconds);
+    }
+
+    [Test]
+    public void Evaluate_AutoModeThreePlayersOnUltraWide_UsesThreeColumnSplit()
+    {
+        OfflinePlayerState[] threeActive =
+        {
+            new(0, 0, hasEntity: true, isFinished: false, isRespawnPending: false),
+            new(1, 1, hasEntity: true, isFinished: false, isRespawnPending: false),
+            new(2, 2, hasEntity: true, isFinished: false, isRespawnPending: false)
+        };
+
+        var split = OfflineCameraModeResolver.Evaluate(
+            threeActive, OfflineCameraPreference.AutoShared, CameraViewRequest.None,
+            hasExceededSharedMaximum: true, isWithinAutoMergeRange: false,
+            currentAutoMergeSeconds: 0f, deltaTime: 0.1f, autoMergeHoldSeconds: 0.85f,
+            screenAspect: 2560f / 1080f);
+        Assert.AreEqual(OfflineCameraMode.Split, split.Mode);
+        Assert.AreEqual(OfflineCameraLayoutKind.ThreeColumnSplit, split.LayoutKind);
+    }
 }

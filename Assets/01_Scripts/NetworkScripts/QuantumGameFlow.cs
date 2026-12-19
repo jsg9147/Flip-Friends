@@ -1070,6 +1070,10 @@ namespace FlipFriends.Network
             else await StartAsync(false);
         }
 
+        internal bool IsFinalPlayerStage => !IsEditorTest && Session != null && IsPlayerStage(RunningOfficialStage) &&
+            StageSequence.NextId(OfficialStages.Where(IsPlayerStage)
+                .Select(stage => (stage.StageId, stage.MinimumPlayers)), RunningOfficialStage.StageId, Session.PlayerCount) == null;
+
         internal QuantumOfficialStageAsset NextStage
         {
             get

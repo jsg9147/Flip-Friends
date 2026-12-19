@@ -1,4 +1,5 @@
 using System;
+using FlipFriends.Network;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -58,8 +59,8 @@ public sealed class SettingsDialog : MonoBehaviour
         item.Label.GetComponent<LocalizedLabel>()?.SetKey(null);
         var rect = (RectTransform)item.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 1);
-        rect.sizeDelta = new Vector2(560, 68);
-        rect.anchoredPosition = new Vector2(0, -108 - controller.tagetButtonList.Count * 84);
+        rect.sizeDelta = new Vector2(560, 64);
+        rect.anchoredPosition = new Vector2(0, -104 - controller.tagetButtonList.Count * 76);
         item.Button.onClick = new Button.ButtonClickedEvent();
         item.Button.onClick.AddListener(() => action());
         if (id != "Close Options") item.SetIcon(null, 0);
@@ -68,13 +69,33 @@ public sealed class SettingsDialog : MonoBehaviour
         return item;
     }
 
+    internal static string FormatSplitSettingLabel(OfflineCameraSetting setting)
+    {
+        string valueKey = setting == OfflineCameraSetting.Auto ? "play3.splitAuto"
+            : setting == OfflineCameraSetting.Shared ? "play3.splitShared"
+            : "play3.splitFixed";
+        return GameLanguage.Get("play3.splitMode") + "   " + GameLanguage.Get(valueKey);
+    }
+
     internal void ShowGameplay()
     {
-        panel.sizeDelta = new Vector2(680, 560);
+        panel.sizeDelta = new Vector2(680, 588);
         title.text = GameLanguage.Get("front.game");
         AddToggle("Play.ShowHints", "play1.hints");
         AddToggle("Play.ShowNumbers", "play1.numbers");
         AddToggle("Play.ShowClock", "front.timer");
+        PixelButton split = null;
+        var currentSplit = OfflineCameraModeResolver.SanitizeSetting(
+            PlayerPrefs.GetInt(OfflineCameraModeResolver.PreferenceKey, (int)OfflineCameraSetting.Auto));
+        void RefreshSplit() => split.Text = FormatSplitSettingLabel(currentSplit);
+        split = Add("Split Mode", () =>
+        {
+            currentSplit = OfflineCameraModeResolver.CycleSetting(currentSplit);
+            PlayerPrefs.SetInt(OfflineCameraModeResolver.PreferenceKey, (int)currentSplit);
+            PlayerPrefs.Save();
+            RefreshSplit();
+        });
+        RefreshSplit();
         PixelButton scale = null;
         void RefreshScale() => scale.Text = GameLanguage.Get("front.scale") + $"   {ResponsiveLayoutController.Scale}%";
         scale = Add("UI Scale", () => { ResponsiveLayoutController.CycleScale(); RefreshScale(); });

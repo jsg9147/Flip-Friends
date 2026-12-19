@@ -22,6 +22,8 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
     private readonly Dictionary<EntityRef, (Image Body, RectTransform Plate, TMP_Text Name, TMP_Text Ready)> characters = new();
     private readonly HashSet<EntityRef> visible = new();
     private readonly List<EntityRef> removed = new();
+    private readonly Dictionary<EntityRef, bool> wasReadyByEntity = new();
+    private readonly Dictionary<EntityRef, float> readyPopAt = new();
     private RectTransform canvas;
     [SerializeField] private Image leftBackdrop;
     [SerializeField] private Image rightBackdrop;
@@ -140,6 +142,17 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
                 view.Name.text = label.Name;
                 view.Ready.text = label.IsReady ? GameLanguage.Source("준비 완료") : GameLanguage.Source("준비 전");
                 view.Ready.color = label.IsReady ? ReadyColor : LabelColor;
+                if (wasReadyByEntity.TryGetValue(entity, out bool prevReady) && !prevReady && label.IsReady)
+                    readyPopAt[entity] = Time.unscaledTime;
+                wasReadyByEntity[entity] = label.IsReady;
+                float badgeScale = 1f;
+                if (readyPopAt.TryGetValue(entity, out float popStart))
+                {
+                    float u = (Time.unscaledTime - popStart) / 0.28f;
+                    if (u >= 1f) readyPopAt.Remove(entity);
+                    else badgeScale = 1f + 0.16f * Mathf.Sin(u * Mathf.PI);
+                }
+                view.Ready.transform.parent.localScale = Vector3.one * badgeScale;
             }
         }
         removed.Clear();
@@ -148,6 +161,8 @@ internal sealed class QuantumWaitingRoomView : MonoBehaviour
             if (visible.Contains(pair.Key)) continue;
             Destroy(pair.Value.Body.gameObject);
             Destroy(pair.Value.Plate.gameObject);
+            wasReadyByEntity.Remove(pair.Key);
+            readyPopAt.Remove(pair.Key);
             removed.Add(pair.Key);
         }
         foreach (var entity in removed) characters.Remove(entity);

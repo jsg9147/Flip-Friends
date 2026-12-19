@@ -46,7 +46,8 @@ namespace FlipFriends.Network
     {
         Single = 0,
         TwoSplit = 1,
-        QuadSplit = 2
+        QuadSplit = 2,
+        ThreeColumnSplit = 3
     }
 
     public enum OfflineCameraPaneContentKind
@@ -104,7 +105,9 @@ namespace FlipFriends.Network
     public static class OfflineCameraLayout
     {
         public const int MaxPaneCount = 4;
+        public const float UltraWideThreeColumnAspect = 2.1f;
         private const int TwoSplitPlayerCount = 2;
+        private const int ThreeSplitPlayerCount = 3;
         private const int UnassignedSlot = -1;
         private const int UnassignedPlayerId = -1;
 
@@ -121,6 +124,13 @@ namespace FlipFriends.Network
             new(0.5f, 0f, 0.5f, 1f)
         };
 
+        private static readonly CameraViewportRect[] ThreeColumnRects =
+        {
+            new(0f, 0f, 1f / 3f, 1f),
+            new(1f / 3f, 0f, 1f / 3f, 1f),
+            new(2f / 3f, 0f, 1f / 3f, 1f)
+        };
+
         // Unity viewport는 왼쪽 아래가 원점이므로 1P(왼쪽 위)·2P(오른쪽 위)·3P(왼쪽 아래)·4P(오른쪽 아래) 순으로 배치한다.
         private static readonly CameraViewportRect[] QuadSplitRects =
         {
@@ -130,10 +140,16 @@ namespace FlipFriends.Network
             new(0.5f, 0f, 0.5f, 0.5f)
         };
 
-        public static OfflineCameraLayoutKind GetSplitLayout(int localPlayerCount)
+        private static readonly float[] NoDividers = Array.Empty<float>();
+        private static readonly float[] CenterVerticalDivider = { 0.5f };
+        private static readonly float[] ThreeColumnVerticalDividers = { 1f / 3f, 2f / 3f };
+
+        public static OfflineCameraLayoutKind GetSplitLayout(int localPlayerCount, float screenAspect = 16f / 9f)
         {
             if (localPlayerCount <= 1) return OfflineCameraLayoutKind.Single;
             if (localPlayerCount == TwoSplitPlayerCount) return OfflineCameraLayoutKind.TwoSplit;
+            if (localPlayerCount == ThreeSplitPlayerCount && screenAspect >= UltraWideThreeColumnAspect)
+                return OfflineCameraLayoutKind.ThreeColumnSplit;
             return OfflineCameraLayoutKind.QuadSplit;
         }
 
@@ -145,10 +161,26 @@ namespace FlipFriends.Network
             {
                 case OfflineCameraLayoutKind.TwoSplit:
                     return TwoSplitRects;
+                case OfflineCameraLayoutKind.ThreeColumnSplit:
+                    return ThreeColumnRects;
                 case OfflineCameraLayoutKind.QuadSplit:
                     return QuadSplitRects;
                 default:
                     return SingleRects;
+            }
+        }
+
+        public static IReadOnlyList<float> GetVerticalDividerPositions(OfflineCameraLayoutKind layoutKind)
+        {
+            switch (layoutKind)
+            {
+                case OfflineCameraLayoutKind.TwoSplit:
+                case OfflineCameraLayoutKind.QuadSplit:
+                    return CenterVerticalDivider;
+                case OfflineCameraLayoutKind.ThreeColumnSplit:
+                    return ThreeColumnVerticalDividers;
+                default:
+                    return NoDividers;
             }
         }
 

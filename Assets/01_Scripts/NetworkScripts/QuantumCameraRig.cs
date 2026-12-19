@@ -37,6 +37,11 @@ namespace FlipFriends.Network
             [SerializeField] private float followSmoothTime = 0.15f;
             [Tooltip("목표와 이 거리 이상 떨어지면(복귀·첫 프레임·관전 전환) 부드럽게 따라가지 않고 바로 옮긴다.")]
             [SerializeField] private float snapDistance = 10f;
+            [Header("자동 공유·분할 전환")]
+            [Tooltip("분할 상태에서 다시 공유 화면으로 합쳐지려면 공유 상한보다 이만큼 더 안쪽으로 들어와야 한다.")]
+            [SerializeField] private float autoMergeSizeMargin = 1.5f;
+            [Tooltip("병합 범위 안에 연속으로 머물러야 하는 최소 시간(초).")]
+            [SerializeField] private float autoMergeHoldSeconds = 0.85f;
             [SerializeField] private float dividerWidth = 6f;
             [SerializeField] private Color dividerColor = new(0.08f, 0.08f, 0.1f, 1f);
 
@@ -54,6 +59,8 @@ namespace FlipFriends.Network
             public int PixelsPerUnit => pixelsPerUnit;
             public float FollowSmoothTime => followSmoothTime;
             public float SnapDistance => snapDistance;
+            public float AutoMergeSizeMargin => autoMergeSizeMargin;
+            public float AutoMergeHoldSeconds => autoMergeHoldSeconds;
             public float DividerWidth => dividerWidth;
             public Color DividerColor => dividerColor;
         }
@@ -113,11 +120,13 @@ namespace FlipFriends.Network
         // 공중 플레이어의 화면 세로 기준. 분할 중에도 갱신해 공유로 바뀐 순간 오래된 높이를 쓰지 않게 한다.
         private readonly Dictionary<int, float> lastGroundedHeights = new(QuantumGameContent.MaxPlayers);
         private GameObject dividerCanvas;
-        private GameObject verticalDivider;
+        private readonly List<GameObject> verticalDividers = new(2);
         private GameObject horizontalDivider;
         private Camera boundMainCamera;
         private OfflineCameraLayoutKind activeLayout = OfflineCameraLayoutKind.Single;
-        private OfflineCameraPreference offlineViewPreference = OfflineCameraPreference.Split;
+        private OfflineCameraSetting appliedSetting;
+        private OfflineCameraPreference offlineViewPreference;
+        private float autoMergeSeconds;
         private PlayerRef? spectatedPlayer;
 
         public PlayerRef? SpectatedPlayer => spectatedPlayer;
@@ -138,7 +147,13 @@ namespace FlipFriends.Network
             this.settings = settings ?? new Settings();
             for (int index = 0; index < views.Length; index++)
                 views[index] = new FollowView();
+            appliedSetting = ReadSavedSetting();
+            offlineViewPreference = OfflineCameraModeResolver.InitialPreference(appliedSetting);
         }
+
+        private static OfflineCameraSetting ReadSavedSetting() =>
+            OfflineCameraModeResolver.SanitizeSetting(
+                PlayerPrefs.GetInt(OfflineCameraModeResolver.PreferenceKey, (int)OfflineCameraSetting.Auto));
 
         public void Draw(
             Frame frame,
@@ -207,15 +222,31 @@ namespace FlipFriends.Network
             IReadOnlyList<(int Slot, PlayerRef Player)> targets,
             CameraViewRequest viewRequest)
         {
+            var currentSetting = ReadSavedSetting();
+            if (currentSetting != appliedSetting)
+            {
+                appliedSetting = currentSetting;
+                offlineViewPreference = OfflineCameraModeResolver.InitialPreference(appliedSetting);
+                autoMergeSeconds = 0f;
+            }
+
             CollectOfflineStates(frame, targets);
             UpdateGroundedHeights(frame);
-            bool hasExceededSharedMaximum = HasExceededSharedMaximum(main);
+            float screenAspect = GetFullScreenAspect(main);
+            EvaluateSharedDistances(screenAspect, out bool hasExceededSharedMaximum, out bool isWithinAutoMergeRange);
             var decision = OfflineCameraModeResolver.Evaluate(
                 offlinePlayerStates,
                 offlineViewPreference,
                 viewRequest,
-                hasExceededSharedMaximum);
+                hasExceededSharedMaximum,
+                isWithinAutoMergeRange,
+                autoMergeSeconds,
+                Time.deltaTime,
+                settings.AutoMergeHoldSeconds,
+                screenAspect,
+                appliedSetting);
             offlineViewPreference = decision.NextPreference;
+            autoMergeSeconds = decision.NextAutoMergeSeconds;
 
             ApplyLayout(decision.LayoutKind, main);
             if (decision.Mode != OfflineCameraMode.Split)
@@ -261,10 +292,17 @@ namespace FlipFriends.Network
             }
         }
 
-        private bool HasExceededSharedMaximum(Camera main)
+        private void EvaluateSharedDistances(
+            float screenAspect,
+            out bool hasExceededSharedMaximum,
+            out bool isWithinAutoMergeRange)
         {
             if (!OfflineCameraModeResolver.CanEvaluateSharedMaximum(offlinePlayerStates))
-                return false;
+            {
+                hasExceededSharedMaximum = false;
+                isWithinAutoMergeRange = false;
+                return;
+            }
 
             var min = new Vector2(float.MaxValue, float.MaxValue);
             var max = new Vector2(float.MinValue, float.MinValue);
@@ -278,12 +316,14 @@ namespace FlipFriends.Network
                 max = Vector2.Max(max, point);
             }
 
-            float requiredSize = CalculateSharedSize(min, max, GetFullScreenAspect(main));
-            return requiredSize > settings.SharedMaximumSize;
+            float requiredSize = CalculateSharedSize(min, max, screenAspect);
+            hasExceededSharedMaximum = requiredSize > settings.SharedMaximumSize;
+            float mergeCeiling = Mathf.Max(settings.SharedMinimumSize, settings.SharedMaximumSize - Mathf.Max(0f, settings.AutoMergeSizeMargin));
+            isWithinAutoMergeRange = requiredSize <= mergeCeiling;
         }
 
         private float GetTargetVisibleHeight(OfflineCameraLayoutKind layoutKind) =>
-            layoutKind == OfflineCameraLayoutKind.TwoSplit
+            layoutKind == OfflineCameraLayoutKind.TwoSplit || layoutKind == OfflineCameraLayoutKind.ThreeColumnSplit
                 ? settings.SplitTargetVisibleHeight
                 : settings.FullScreenTargetVisibleHeight;
 
@@ -494,6 +534,23 @@ namespace FlipFriends.Network
         private void ApplyLayout(OfflineCameraLayoutKind layoutKind, Camera main)
         {
             if (layoutKind == activeLayout && boundMainCamera == main) return;
+            var previousLayout = activeLayout;
+            bool hadSharedOrigin = previousLayout == OfflineCameraLayoutKind.Single && views[0].HasSharedFraming;
+            Vector2 sharedOrigin = hadSharedOrigin ? views[0].SmoothedPosition : Vector2.zero;
+            bool hadSplitPanes = previousLayout != OfflineCameraLayoutKind.Single && layoutKind == OfflineCameraLayoutKind.Single;
+            Vector2 splitAverage = Vector2.zero;
+            int splitActiveCount = 0;
+            if (hadSplitPanes)
+            {
+                int prevPanes = OfflineCameraLayout.GetPaneCount(previousLayout);
+                for (int index = 0; index < prevPanes; index++)
+                {
+                    if (!views[index].HasSmoothedPosition) continue;
+                    splitAverage += views[index].SmoothedPosition;
+                    splitActiveCount++;
+                }
+            }
+
             activeLayout = layoutKind;
             boundMainCamera = main;
 
@@ -521,6 +578,22 @@ namespace FlipFriends.Network
                 views[index].ResetSharedFraming();
             }
 
+            // 공유↔분할 전환 시 이전 중심에서 부드럽게 이어지도록 초기 보간 기준점을 넘긴다(snapDistance 밖이면 즉시 스냅된다).
+            if (hadSharedOrigin && layoutKind != OfflineCameraLayoutKind.Single)
+            {
+                for (int index = 0; index < paneRects.Count; index++)
+                {
+                    views[index].HasPosition = true;
+                    WriteSnappedPosition(views[index], sharedOrigin);
+                }
+            }
+            else if (hadSplitPanes && splitActiveCount > 0)
+            {
+                views[0].HasSharedFraming = true;
+                main.orthographicSize = settings.SharedMaximumSize;
+                WriteSnappedPosition(views[0], splitAverage / splitActiveCount);
+            }
+
             ApplyDividers(layoutKind);
         }
 
@@ -539,9 +612,9 @@ namespace FlipFriends.Network
 
         private void ApplyDividers(OfflineCameraLayoutKind layoutKind)
         {
-            bool hasVertical = OfflineCameraLayout.HasVerticalDivider(layoutKind);
+            var verticalPositions = OfflineCameraLayout.GetVerticalDividerPositions(layoutKind);
             bool hasHorizontal = OfflineCameraLayout.HasHorizontalDivider(layoutKind);
-            if (!hasVertical && !hasHorizontal)
+            if (verticalPositions.Count == 0 && !hasHorizontal)
             {
                 if (dividerCanvas != null) dividerCanvas.SetActive(false);
                 return;
@@ -550,15 +623,26 @@ namespace FlipFriends.Network
             EnsureDividerCanvas();
             dividerCanvas.SetActive(true);
 
-            if (hasVertical && verticalDivider == null)
+            while (verticalDividers.Count < verticalPositions.Count)
             {
-                verticalDivider = CreateDividerLine(
-                    "Vertical Split Divider",
+                verticalDividers.Add(CreateDividerLine(
+                    $"Vertical Split Divider {verticalDividers.Count + 1}",
                     new Vector2(0.5f, 0f),
                     new Vector2(0.5f, 1f),
-                    new Vector2(settings.DividerWidth, 0f));
+                    new Vector2(settings.DividerWidth, 0f)));
             }
-            if (verticalDivider != null) verticalDivider.SetActive(hasVertical);
+            for (int index = 0; index < verticalDividers.Count; index++)
+            {
+                bool isActive = index < verticalPositions.Count;
+                var line = verticalDividers[index];
+                line.SetActive(isActive);
+                if (!isActive) continue;
+                var rect = (RectTransform)line.transform;
+                float x = verticalPositions[index];
+                rect.anchorMin = new Vector2(x, 0f);
+                rect.anchorMax = new Vector2(x, 1f);
+                rect.anchoredPosition = Vector2.zero;
+            }
 
             if (hasHorizontal && horizontalDivider == null)
             {

@@ -111,7 +111,11 @@ namespace FlipFriends.Network
         private const float ResultButtonWidth = 248f;
         private const float ResultButtonWidthWithNext = 208f;
         private const float ResultButtonGap = 48f;
+        private const float ResultBannerBaseWidth = 740f;
         private const float ResultBannerWidthWithNext = 840f;
+        private const float ResultBannerHeight = 364f;
+        private const float ResultBannerGuestHeight = 392f;
+        private TMP_Text guestResultNotice;
         private InputManager inputManager;
 
         private void Start()
@@ -213,6 +217,8 @@ namespace FlipFriends.Network
             stageTitle = mapTitleText.text;
             displayedSeconds = -1;
             if (finishFrames > 0 && flow.Session != null) RefreshTimeResult(flow.Session.PlayerCount);
+            if (guestResultNotice != null && guestResultNotice.gameObject.activeSelf)
+                guestResultNotice.text = GameLanguage.Get("play3.guestWait");
             Array.Clear(displayedHints, 0, displayedHints.Length);
             ResizeStatusPanel();
         }
@@ -940,15 +946,82 @@ namespace FlipFriends.Network
             returnButton.gameObject.SetActive(false);
             bool canRetry = flow.CanRetryStage;
             bool hasNext = flow.NextStage != null;
+            bool isFinalStage = flow.IsFinalPlayerStage;
+            bool isOnlineGuest = session.Client != null && !canRetry;
             retryButton.gameObject.SetActive(canRetry);
             nextButton.gameObject.SetActive(hasNext);
-            ArrangeResultButtons(hasNext, canRetry);
+            var bannerRect = (RectTransform)resultBanner.transform;
+            LayoutResultBanner(bannerRect, hasNext, canRetry, isFinalStage, isOnlineGuest, session.PlayerCount);
             resultBanner.SetActive(true);
-            StartCoroutine(StageClearCelebration.Play((RectTransform)resultBanner.transform));
+            StartCoroutine(StageClearCelebration.Play(bannerRect, isFinalStage));
             UIInputModeController.RequestSelection((hasNext ? nextButton : canRetry ? retryButton : resultMenuButton).gameObject);
         }
 
-        private void ArrangeResultButtons(bool hasNext, bool canRetry)
+        private void LayoutResultBanner(
+            RectTransform bannerRect,
+            bool hasNext,
+            bool canRetry,
+            bool isFinalStage,
+            bool isOnlineGuest,
+            int playerCount)
+        {
+            float bannerWidth = hasNext ? ResultBannerWidthWithNext : ResultBannerBaseWidth;
+            float bannerHeight = isOnlineGuest ? ResultBannerGuestHeight : ResultBannerHeight;
+            bannerRect.sizeDelta = new Vector2(bannerWidth, bannerHeight);
+
+            var titleTransform = bannerRect.Find("ResultTitle") as RectTransform;
+            if (titleTransform != null)
+            {
+                titleTransform.anchoredPosition = new Vector2(0f, isOnlineGuest ? 128f : 114f);
+                if (isFinalStage && titleTransform.TryGetComponent<LocalizedLabel>(out var titleLoc))
+                    titleLoc.SetKey("play3.allClear");
+            }
+
+            ClearSlimeChorus.Show(
+                bannerRect,
+                theme.PlayerSprite,
+                theme.Expressions?.Cheer,
+                playerCount,
+                PlayerColorPalette.ReadSavedColor(),
+                footY: isOnlineGuest ? 34f : 22f);
+
+            if (resultMessageText != null)
+            {
+                resultMessageText.enableAutoSizing = true;
+                resultMessageText.fontSizeMin = 15f;
+                resultMessageText.rectTransform.sizeDelta = new Vector2(bannerWidth - 100f, 48f);
+                resultMessageText.rectTransform.anchoredPosition = new Vector2(0f, isOnlineGuest ? -10f : -18f);
+            }
+
+            if (isOnlineGuest)
+            {
+                if (guestResultNotice == null && resultMessageText != null)
+                {
+                    guestResultNotice = Instantiate(resultMessageText, bannerRect);
+                    guestResultNotice.name = "ResultGuestNotice";
+                    guestResultNotice.GetComponent<LocalizedLabel>()?.SetKey(null);
+                    guestResultNotice.enableAutoSizing = true;
+                    guestResultNotice.fontSizeMin = 13f;
+                    guestResultNotice.fontSizeMax = 18f;
+                    guestResultNotice.color = new Color32(44, 89, 93, 255);
+                }
+                if (guestResultNotice != null)
+                {
+                    guestResultNotice.gameObject.SetActive(true);
+                    guestResultNotice.rectTransform.sizeDelta = new Vector2(bannerWidth - 96f, 32f);
+                    guestResultNotice.rectTransform.anchoredPosition = new Vector2(0f, -46f);
+                    guestResultNotice.text = GameLanguage.Get("play3.guestWait");
+                }
+            }
+            else if (guestResultNotice != null)
+            {
+                guestResultNotice.gameObject.SetActive(false);
+            }
+
+            ArrangeResultButtons(hasNext, canRetry, isOnlineGuest ? -116f : -102f);
+        }
+
+        private void ArrangeResultButtons(bool hasNext, bool canRetry, float buttonY)
         {
             var buttons = new List<Button>();
             if (hasNext) buttons.Add(nextButton);
@@ -957,7 +1030,6 @@ namespace FlipFriends.Network
 
             if (hasNext)
             {
-                ((RectTransform)resultBanner.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, ResultBannerWidthWithNext);
                 // 강조색은 기본 동작 하나에만 남긴다.
                 retryButton.image.sprite = resultMenuButton.image.sprite;
                 retryButton.GetComponentInChildren<TMP_Text>(true).color = resultMenuButton.GetComponentInChildren<TMP_Text>(true).color;
@@ -967,7 +1039,7 @@ namespace FlipFriends.Network
             {
                 var rect = (RectTransform)buttons[i].transform;
                 rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
-                rect.anchoredPosition = new Vector2((i - (buttons.Count - 1) * 0.5f) * (width + ResultButtonGap), rect.anchoredPosition.y);
+                rect.anchoredPosition = new Vector2((i - (buttons.Count - 1) * 0.5f) * (width + ResultButtonGap), buttonY);
                 buttons[i].navigation = new UnityEngine.UI.Navigation
                 {
                     mode = UnityEngine.UI.Navigation.Mode.Explicit,

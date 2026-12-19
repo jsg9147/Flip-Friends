@@ -80,8 +80,14 @@ public sealed class OfflineSetupScreen : NavigableScreen
     private int openedFrame;
     private int lastCount;
     private float joinedAt;
+    private float readyCheerAt;
+    private bool wasStartReady;
 
     protected override string FallbackScreenId => "main-menu";
+
+    internal Sprite SlimeSprite => slotViews is { Length: > 0 } && slotViews[0]?.slimeIcon != null
+        ? slotViews[0].slimeIcon.sprite
+        : null;
 
     internal void SetMapPickerOpen(bool isOpen) => mapPickerBackground.alpha = isOpen ? 0f : 1f;
 
@@ -144,6 +150,8 @@ public sealed class OfflineSetupScreen : NavigableScreen
         cachedPreviewEncoded = null;
         pendingSlotFocusIndex = -1;
         pendingFocusAddButton = false;
+        wasStartReady = false;
+        readyCheerAt = 0f;
         if (flow != null) flow.Changed += Refresh;
         GameLanguage.Changed += OnLanguageChanged;
         Refresh();
@@ -205,10 +213,33 @@ public sealed class OfflineSetupScreen : NavigableScreen
 
     private void LateUpdate()
     {
-        if (joinedAt <= 0 || lastCount <= 0) return;
-        float t = Mathf.Clamp01((Time.unscaledTime - joinedAt) / .32f);
-        slotViews[lastCount - 1].slimeIcon.transform.localScale = Vector3.one * (1 + .22f * Mathf.Sin(t * Mathf.PI));
-        if (t >= 1) joinedAt = 0;
+        float now = Time.unscaledTime;
+        float joinBoost = 0f;
+        if (joinedAt > 0f)
+        {
+            float jt = Mathf.Clamp01((now - joinedAt) / 0.32f);
+            joinBoost = 0.22f * Mathf.Sin(jt * Mathf.PI);
+            if (jt >= 1f) joinedAt = 0f;
+        }
+
+        float readyBoost = 0f;
+        if (readyCheerAt > 0f)
+        {
+            float rt = Mathf.Clamp01((now - readyCheerAt) / 0.36f);
+            readyBoost = 0.14f * Mathf.Sin(rt * Mathf.PI);
+            if (rt >= 1f) readyCheerAt = 0f;
+        }
+
+        for (int i = 0; i < slotViews.Length; i++)
+        {
+            var icon = slotViews[i]?.slimeIcon;
+            if (icon == null || !icon.gameObject.activeInHierarchy) continue;
+            float breathe = 0.035f * Mathf.Sin(now * 3.4f + i * 1.1f);
+            float pop = readyBoost + (i == lastCount - 1 ? joinBoost : 0f);
+            float sy = 1f + breathe + pop;
+            float sx = 1f - breathe * 0.6f + pop * 0.5f;
+            icon.transform.localScale = new Vector3(sx, sy, 1f);
+        }
     }
 
     private void OpenMapSelection()
@@ -470,6 +501,9 @@ public sealed class OfflineSetupScreen : NavigableScreen
 
     private void RefreshFooter(string blockReason, bool canStart, bool isBusy)
     {
+        if (canStart && !wasStartReady && Time.frameCount > openedFrame)
+            readyCheerAt = Time.unscaledTime;
+        wasStartReady = canStart;
         if (startButton != null) startButton.Button.interactable = canStart;
         if (backButton != null)
         {
